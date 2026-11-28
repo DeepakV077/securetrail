@@ -1,19 +1,19 @@
-# ⚡ Envguard
+# ⚡ securetrail
 
 > Static analysis for environment variables — finds dead, missing, empty, duplicate vars and security issues by scanning your actual source code using AST parsing.
 
-[![npm version](https://img.shields.io/npm/v/@akshitaa11/envguard.svg)](https://www.npmjs.com/package/@akshitaa11/envguard)
-[![CI](https://github.com/akshitaa011/envguard/actions/workflows/envguard.yml/badge.svg)](https://github.com/akshitaa011/envguard/actions)
+[![npm version](https://img.shields.io/npm/v/@DeepakV077/securetrail.svg)](https://www.npmjs.com/package/@DeepakV077/securetrail)
+[![CI](https://github.com/akshitaa011/securetrail/actions/workflows/securetrail.yml/badge.svg)](https://github.com/akshitaa011/securetrail/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
 
 ---
 
-## Why Envguard?
+## Why securetrail?
 
 Most `.env` linters only check the `.env` file itself — formatting, duplicates, syntax.
 
-**Envguard does something fundamentally different.**
+**securetrail does something fundamentally different.**
 
 It parses your actual source code using a full AST parser (Babel) and cross-references every `process.env.X` call against your declared variables. This means it catches real bugs — variables that will be `undefined` at runtime, secrets that are dead weight, and framework-specific misconfigurations that would only surface in production.
 
@@ -23,10 +23,10 @@ It parses your actual source code using a full AST parser (Babel) and cross-refe
 
 ```bash
 # Global install
-npm install -g @akshitaa11/envguard
+npm install -g @DeepakV077/securetrail
 
 # Local install
-npm install --save-dev @akshitaa11/envguard
+npm install --save-dev @DeepakV077/securetrail
 ```
 
 ---
@@ -35,13 +35,13 @@ npm install --save-dev @akshitaa11/envguard
 
 ```bash
 # Scan current directory
-npx @akshitaa11/envguard check .
+npx @DeepakV077/securetrail check .
 
 # Scan a specific project
-npx @akshitaa11/envguard check ./my-app
+npx @DeepakV077/securetrail check ./my-app
 
 # Framework override
-npx @akshitaa11/envguard check . --framework nextjs
+npx @DeepakV077/securetrail check . --framework nextjs
 ```
 
 ---
@@ -50,11 +50,11 @@ npx @akshitaa11/envguard check . --framework nextjs
 
 ### Missing, dead, empty and duplicate variable detection
 
-![envguard output](./assets/output-1.png)
+![securetrail output](./assets/output-1.png)
 
 ### Duplicate and healthy variable reporting
 
-![envguard output](./assets/output-2.png)
+![securetrail output](./assets/output-2.png)
 
 ---
 
@@ -63,21 +63,21 @@ npx @akshitaa11/envguard check . --framework nextjs
 ### Output Formats
 
 ```bash
-envguard check . --output table
-envguard check . --output json
-envguard check . --output sarif > results.sarif
+securetrail check . --output table
+securetrail check . --output json
+securetrail check . --output sarif > results.sarif
 ```
 
 ### CI Integration
 
 ```bash
-envguard check . --fail-on missing
+securetrail check . --fail-on missing
 ```
 
 ### Monorepo Support
 
 ```bash
-envguard check . --monorepo
+securetrail check . --monorepo
 ```
 
 ---
@@ -117,7 +117,7 @@ name: Check Environment Variables
 on: [pull_request]
 
 jobs:
-  envguard:
+  securetrail:
     runs-on: ubuntu-latest
 
     steps:
@@ -127,7 +127,7 @@ jobs:
         with:
           node-version: '22'
 
-      - run: npx @akshitaa11/envguard check . --fail-on missing
+      - run: npx @DeepakV077/securetrail check . --fail-on missing
 ```
 
 ---
@@ -135,7 +135,7 @@ jobs:
 ## API Usage
 
 ```ts
-import { analyze } from '@akshitaa11/envguard';
+import { analyze } from '@DeepakV077/securetrail';
 
 const result = await analyze({
   root: './project',
@@ -151,9 +151,9 @@ console.log(result.missing);
 ## Contributing
 
 ```bash
-git clone https://github.com/akshitaa011/envguard
+git clone https://github.com/akshitaa011/securetrail
 
-cd envguard
+cd securetrail
 
 npm install
 npm run build

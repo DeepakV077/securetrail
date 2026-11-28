@@ -5,7 +5,7 @@ import * as os from 'os';
 import { analyze } from '../src/analyzer';
 
 function createTestProject(files: Record<string, string>): string {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-proj-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-proj-'));
   for (const [name, content] of Object.entries(files)) {
     const fullPath = path.join(tmpDir, name);
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });

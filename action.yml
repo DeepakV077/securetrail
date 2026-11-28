@@ -1,8 +1,8 @@
 # action.yml
-# This makes envguard usable as a GitHub Action directly:
-#   uses: akshitaa011/envguard@v1
+# This makes securetrail usable as a GitHub Action directly:
+#   uses: akshitaa011/securetrail@v1
 
-name: 'envguard'
+name: 'securetrail'
 description: 'Static analysis for environment variables — dead vars, missing vars, framework misconfigurations'
 author: 'Your Name'
 
@@ -50,24 +50,24 @@ runs:
       with:
         node-version: '20'
 
-    - name: Install envguard
+    - name: Install securetrail
       shell: bash
-      run: npm install -g envguard
+      run: npm install -g securetrail
 
-    - name: Run envguard
+    - name: Run securetrail
       shell: bash
-      id: run-envguard
+      id: run-securetrail
       run: |
-        envguard check ${{ inputs.root }} \
+        securetrail check ${{ inputs.root }} \
           ${{ inputs.env-file && format('--env-file {0}', inputs.env-file) || '' }} \
           ${{ inputs.framework && format('--framework {0}', inputs.framework) || '' }} \
           --output ${{ inputs.output }} \
           --fail-on ${{ inputs.fail-on }} \
-          > envguard-results.sarif 2>&1 || true
+          > securetrail-results.sarif 2>&1 || true
 
     - name: Upload SARIF
       if: inputs.upload-sarif == 'true'
       uses: github/codeql-action/upload-sarif@v3
       with:
-        sarif_file: envguard-results.sarif
-        category: envguard
+        sarif_file: securetrail-results.sarif
+        category: securetrail

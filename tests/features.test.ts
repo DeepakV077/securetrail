@@ -7,7 +7,7 @@ import { compareEnvAndExample, parseEnvFile } from '../src/parser/envFileParser'
 import { checkGitignore, detectExposedSecrets } from '../src/security';
 
 function createProject(files: Record<string, string>): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-feat-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-feat-'));
   for (const [name, content] of Object.entries(files)) {
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -67,7 +67,7 @@ describe('Duplicate variable detection', () => {
 
 describe('.env.example mismatch detection', () => {
   test('detects key in .env but not .env.example', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-ex-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-ex-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc\nSECRET_KEY=xyz');
     fs.writeFileSync(path.join(dir, '.env.example'), 'API_KEY=');
     const mismatches = compareEnvAndExample(
@@ -78,7 +78,7 @@ describe('.env.example mismatch detection', () => {
   });
 
   test('detects key in .env.example but not .env', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-ex-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-ex-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc');
     fs.writeFileSync(path.join(dir, '.env.example'), 'API_KEY=\nREQUIRED_VAR=');
     const mismatches = compareEnvAndExample(
@@ -89,7 +89,7 @@ describe('.env.example mismatch detection', () => {
   });
 
   test('returns no mismatches when files match', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-ex-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-ex-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc\nDB_URL=postgres://localhost');
     fs.writeFileSync(path.join(dir, '.env.example'), 'API_KEY=\nDB_URL=');
     const mismatches = compareEnvAndExample(
@@ -104,7 +104,7 @@ describe('.env.example mismatch detection', () => {
 
 describe('.gitignore safety check', () => {
   test('raises critical issue when .gitignore missing', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-git-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-git-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc');
     const issue = checkGitignore(dir, path.join(dir, '.env'));
     expect(issue).not.toBeNull();
@@ -113,7 +113,7 @@ describe('.gitignore safety check', () => {
   });
 
   test('raises critical issue when .env not in .gitignore', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-git-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-git-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc');
     fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules/\ndist/');
     const issue = checkGitignore(dir, path.join(dir, '.env'));
@@ -121,7 +121,7 @@ describe('.gitignore safety check', () => {
   });
 
   test('no issue when .env* is in .gitignore', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-git-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-git-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc');
     fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules/\n.env*\ndist/');
     const issue = checkGitignore(dir, path.join(dir, '.env'));
@@ -129,7 +129,7 @@ describe('.gitignore safety check', () => {
   });
 
   test('no issue when .env is directly listed in .gitignore', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-git-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-git-'));
     fs.writeFileSync(path.join(dir, '.env'), 'API_KEY=abc');
     fs.writeFileSync(path.join(dir, '.gitignore'), '.env\nnode_modules/');
     const issue = checkGitignore(dir, path.join(dir, '.env'));

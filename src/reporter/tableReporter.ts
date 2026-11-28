@@ -8,10 +8,10 @@ import { AnalysisResult } from '../types';
 
 export function printTableReport(result: AnalysisResult, quiet: boolean = false): void {
   const { framework, projectRoot, healthy, dead, missing, dynamic,
-          warnings, empty, duplicates, exampleMismatches, securityIssues } = result;
+    warnings, empty, duplicates, exampleMismatches, securityIssues } = result;
 
   console.log('');
-  console.log(chalk.bold.cyan('  ⚡ envguard') + chalk.dim(' — environment variable analysis'));
+  console.log(chalk.bold.cyan('  ⚡ securetrail') + chalk.dim(' — environment variable analysis'));
   console.log(chalk.dim(`  Framework: ${chalk.white(framework)} | Root: ${chalk.white(path.relative(process.cwd(), projectRoot) || '.')}`));
   console.log('');
 

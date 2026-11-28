@@ -1,10 +1,10 @@
 {
-  "name": "@akshitaa11/envguard",
+  "name": "@DeepakV077/securetrail",
   "version": "1.0.0",
   "description": "Static analysis for environment variables — finds dead vars, missing vars, and framework misconfigurations by scanning your source code",
   "main": "dist/index.js",
   "bin": {
-    "envguard": "dist/cli.js"
+    "securetrail": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -16,12 +16,19 @@
     "test": "jest",
     "lint": "eslint src --ext .ts"
   },
-  "keywords": ["env", "dotenv", "linter", "static-analysis", "cli", "devtools"],
+  "keywords": [
+    "env",
+    "dotenv",
+    "linter",
+    "static-analysis",
+    "cli",
+    "devtools"
+  ],
   "author": "Akshita",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/akshitaa011/envguard.git"
+    "url": "https://github.com/akshitaa011/securetrail.git"
   },
   "dependencies": {
     "@babel/parser": "^7.23.0",
@@ -44,6 +51,8 @@
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
-    "testMatch": ["**/tests/**/*.test.ts"]
+    "testMatch": [
+      "**/tests/**/*.test.ts"
+    ]
   }
 }

@@ -6,9 +6,9 @@
 import { AnalysisResult, EnvVar, EnvUsage, FrameworkWarning } from '../types';
 import * as path from 'path';
 
-const TOOL_NAME = 'envguard';
+const TOOL_NAME = 'securetrail';
 const TOOL_VERSION = '1.0.0';
-const TOOL_URI = 'https://github.com/akshitaa011/envguard';
+const TOOL_URI = 'https://github.com/akshitaa011/securetrail';
 
 export function generateSarifReport(result: AnalysisResult): object {
   const results: object[] = [];
@@ -40,33 +40,33 @@ export function generateSarifReport(result: AnalysisResult): object {
             informationUri: TOOL_URI,
             rules: [
               {
-                id: 'ENVGUARD001',
+                id: 'securetrail001',
                 name: 'DeadEnvVariable',
                 shortDescription: { text: 'Dead environment variable' },
                 fullDescription: {
                   text: 'An environment variable is declared in .env but never referenced in source code.',
                 },
-                helpUri: `${TOOL_URI}#ENVGUARD001`,
+                helpUri: `${TOOL_URI}#securetrail001`,
                 properties: { tags: ['correctness', 'maintainability'] },
               },
               {
-                id: 'ENVGUARD002',
+                id: 'securetrail002',
                 name: 'MissingEnvVariable',
                 shortDescription: { text: 'Missing environment variable' },
                 fullDescription: {
                   text: 'An environment variable is referenced in source code but not declared in .env.',
                 },
-                helpUri: `${TOOL_URI}#ENVGUARD002`,
+                helpUri: `${TOOL_URI}#securetrail002`,
                 properties: { tags: ['correctness', 'reliability'] },
               },
               {
-                id: 'ENVGUARD003',
+                id: 'securetrail003',
                 name: 'FrameworkMisconfiguration',
                 shortDescription: { text: 'Framework env var misconfiguration' },
                 fullDescription: {
                   text: 'An environment variable is used in a way that violates framework conventions.',
                 },
-                helpUri: `${TOOL_URI}#ENVGUARD003`,
+                helpUri: `${TOOL_URI}#securetrail003`,
                 properties: { tags: ['correctness', 'security'] },
               },
             ],
@@ -87,7 +87,7 @@ export function printSarifReport(result: AnalysisResult): void {
 
 function makeDeadVarResult(v: EnvVar, projectRoot: string): object {
   return {
-    ruleId: 'ENVGUARD001',
+    ruleId: 'securetrail001',
     level: 'warning',
     message: {
       text: `"${v.key}" is declared in .env but never used in source code. Consider removing it.`,
@@ -110,7 +110,7 @@ function makeDeadVarResult(v: EnvVar, projectRoot: string): object {
 
 function makeMissingVarResult(u: EnvUsage, projectRoot: string): object {
   return {
-    ruleId: 'ENVGUARD002',
+    ruleId: 'securetrail002',
     level: 'error',
     message: {
       text: `"${u.key}" is accessed via ${u.accessPattern} but is not declared in .env. This will be undefined at runtime.`,
@@ -134,21 +134,21 @@ function makeMissingVarResult(u: EnvUsage, projectRoot: string): object {
 
 function makeWarningResult(w: FrameworkWarning, projectRoot: string): object {
   return {
-    ruleId: 'ENVGUARD003',
+    ruleId: 'securetrail003',
     level: w.severity === 'error' ? 'error' : 'warning',
     message: { text: w.message },
     locations: w.file
       ? [
-          {
-            physicalLocation: {
-              artifactLocation: {
-                uri: path.relative(projectRoot, w.file),
-                uriBaseId: 'SRCROOT',
-              },
-              region: { startLine: w.line ?? 1 },
+        {
+          physicalLocation: {
+            artifactLocation: {
+              uri: path.relative(projectRoot, w.file),
+              uriBaseId: 'SRCROOT',
             },
+            region: { startLine: w.line ?? 1 },
           },
-        ]
+        },
+      ]
       : [],
   };
 }

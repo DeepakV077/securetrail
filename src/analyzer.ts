@@ -53,7 +53,7 @@ export async function analyze(options: ScanOptions): Promise<AnalysisResult> {
     (v) => v.value === '' || v.value === undefined
   );
 
-  // ── 4. Scan source files (merge .envguardignore exclusions) ───────────────
+  // ── 4. Scan source files (merge .securetrailignore exclusions) ───────────────
   const ignoreList = loadIgnoreList(root);
   const allUsages = await scanSourceFiles(root, options.include, [
     ...(options.exclude || []),

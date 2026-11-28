@@ -5,7 +5,7 @@ import * as os from 'os';
 import { scanFile } from '../src/scanner/sourceScanner';
 
 function writeTempFile(content: string, ext = '.js'): string {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-scan-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-scan-'));
   const filePath = path.join(tmpDir, `test${ext}`);
   fs.writeFileSync(filePath, content);
   return filePath;

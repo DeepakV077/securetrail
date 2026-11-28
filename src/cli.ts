@@ -13,7 +13,7 @@ import { Framework } from './types';
 const program = new Command();
 
 program
-  .name('envguard')
+  .name('securetrail')
   .description('Static analysis for environment variables — dead, missing, empty, duplicate, and security checks')
   .version('1.1.0');
 
@@ -73,12 +73,12 @@ program
         }
 
         const failed =
-          (failOn.includes('dead')       && result.dead.length > 0) ||
-          (failOn.includes('missing')    && result.missing.length > 0) ||
-          (failOn.includes('empty')      && result.empty.length > 0) ||
+          (failOn.includes('dead') && result.dead.length > 0) ||
+          (failOn.includes('missing') && result.missing.length > 0) ||
+          (failOn.includes('empty') && result.empty.length > 0) ||
           (failOn.includes('duplicates') && result.duplicates.length > 0) ||
-          (failOn.includes('security')   && result.securityIssues.some(s => s.severity === 'critical')) ||
-          (failOn.includes('warnings')   && result.warnings.some(w => w.severity === 'error'));
+          (failOn.includes('security') && result.securityIssues.some(s => s.severity === 'critical')) ||
+          (failOn.includes('warnings') && result.warnings.some(w => w.severity === 'error'));
 
         if (failed) anyFailed = true;
       }
@@ -86,7 +86,7 @@ program
       if (anyFailed) process.exit(1);
 
     } catch (err) {
-      console.error(chalk.red('\n  ✖ Error running envguard:'));
+      console.error(chalk.red('\n  ✖ Error running securetrail:'));
       console.error(chalk.dim(`  ${(err as Error).message}\n`));
       process.exit(2);
     }

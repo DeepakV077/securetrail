@@ -1,4 +1,4 @@
-name: envguard — Env Variable Analysis
+name: securetrail — Env Variable Analysis
 
 on:
   push:
@@ -30,6 +30,6 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Run envguard on itself
+      - name: Run securetrail on itself
         run: node dist/cli.js check . --quiet
         continue-on-error: true

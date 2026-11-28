@@ -5,7 +5,7 @@ import * as os from 'os';
 import { parseEnvFile } from '../src/parser/envFileParser';
 
 function writeTempEnv(content: string): string {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'envguard-test-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-test-'));
   const filePath = path.join(tmpDir, '.env');
   fs.writeFileSync(filePath, content);
   return filePath;
