@@ -2,6 +2,7 @@
 // Types and configuration for the Milestone 2 Secret Detection Service.
 
 import { Confidence, Severity } from '../../core/findings/finding';
+import { GitFileStatus } from '../../utils/git/gitContext';
 
 export interface SecretRuleDefinition {
   id: string;
@@ -49,6 +50,8 @@ export interface ContextSignals {
   isExampleOrDoc: boolean;
   isPlaceholder: boolean;
   isEnvTemplate: boolean;
+  isEnvFile?: boolean;
+  gitStatus?: GitFileStatus;
   surroundingText: string;
 }
 

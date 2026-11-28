@@ -1,0 +1,203 @@
+// src/utils/git/gitContext.ts
+// Safe, batched Git repository context inspection (tracked, ignored, untracked).
+// Supports nested Git repositories and subdirectory scans using execFile with argument arrays.
+
+import { execFile } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { sanitizeErrorMessage } from '../redaction/redactor';
+
+export type GitFileStatus = 'tracked' | 'ignored' | 'untracked' | 'unknown';
+
+export interface GitContextResult {
+  isGitRepo: boolean;
+  gitAvailable: boolean;
+  trackedFiles: Set<string>;
+  ignoredFiles: Set<string>;
+  warnings: string[];
+  getStatus(relPosixPath: string): GitFileStatus;
+}
+
+function execFileAsync(
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  stdinData?: string,
+  timeoutMs = 5000
+): Promise<{ stdout: string; stderr: string; exitCode: number; errorCode?: string }> {
+  return new Promise((resolve) => {
+    const child = execFile(
+      command,
+      [...args],
+      { cwd, timeout: timeoutMs, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (err) {
+          const errno = err as NodeJS.ErrnoException;
+          resolve({
+            stdout: stdout ?? '',
+            stderr: stderr ?? '',
+            exitCode: typeof errno.code === 'number' ? errno.code : 1,
+            errorCode: typeof errno.code === 'string' ? errno.code : undefined,
+          });
+          return;
+        }
+        resolve({ stdout: stdout ?? '', stderr: stderr ?? '', exitCode: 0 });
+      }
+    );
+
+    if (stdinData !== undefined && child.stdin) {
+      child.stdin.write(stdinData);
+      child.stdin.end();
+    }
+  });
+}
+
+function findGitRoot(startPath: string): string | null {
+  let current = path.resolve(startPath);
+  try {
+    if (fs.existsSync(current) && fs.statSync(current).isFile()) {
+      current = path.dirname(current);
+    }
+  } catch {
+    current = path.dirname(current);
+  }
+  while (true) {
+    if (fs.existsSync(path.join(current, '.git'))) {
+      return current;
+    }
+    const parent = path.dirname(current);
+    if (parent === current) return null;
+    current = parent;
+  }
+}
+
+/**
+ * Inspect Git tracked and ignored status for a batch of relative POSIX paths
+ * relative to projectRoot, grouping by nearest enclosing Git root (handles nested repos).
+ */
+export async function inspectGitContext(
+  projectRoot: string,
+  relPosixPaths: readonly string[]
+): Promise<GitContextResult> {
+  const absRoot = path.resolve(projectRoot);
+  if (relPosixPaths.length === 0) {
+    const hasRootGit = Boolean(findGitRoot(absRoot));
+    return {
+      isGitRepo: hasRootGit,
+      gitAvailable: true,
+      trackedFiles: new Set(),
+      ignoredFiles: new Set(),
+      warnings: [],
+      getStatus: () => 'unknown',
+    };
+  }
+
+  // Group files by their nearest enclosing .git root so nested repos are handled accurately
+  const byGitRoot = new Map<string, Array<{ projectRel: string; gitRel: string }>>();
+  for (const rel of relPosixPaths) {
+    const normProjectRel = rel.replace(/\\/g, '/');
+    const absFile = path.resolve(absRoot, normProjectRel);
+    const gitRoot = findGitRoot(absFile);
+    if (!gitRoot) continue;
+    const gitRel = path.relative(gitRoot, absFile).replace(/\\/g, '/');
+    if (!byGitRoot.has(gitRoot)) byGitRoot.set(gitRoot, []);
+    byGitRoot.get(gitRoot)!.push({ projectRel: normProjectRel, gitRel });
+  }
+
+  if (byGitRoot.size === 0) {
+    return {
+      isGitRepo: false,
+      gitAvailable: true,
+      trackedFiles: new Set(),
+      ignoredFiles: new Set(),
+      warnings: [],
+      getStatus: () => 'unknown',
+    };
+  }
+
+  const warnings: string[] = [];
+  const trackedFiles = new Set<string>();
+  const ignoredFiles = new Set<string>();
+  const failedRoots = new Set<string>();
+  let gitAvailable = true;
+
+  for (const [gitRoot, entries] of byGitRoot.entries()) {
+    const lsRes = await execFileAsync('git', ['ls-files', '-z'], gitRoot);
+    if (lsRes.errorCode === 'ENOENT') {
+      gitAvailable = false;
+      warnings.push('Git executable not found; Git context verification skipped.');
+      return {
+        isGitRepo: true,
+        gitAvailable: false,
+        trackedFiles,
+        ignoredFiles,
+        warnings,
+        getStatus: () => 'unknown',
+      };
+    }
+
+    if (lsRes.exitCode !== 0 && !lsRes.stdout) {
+      failedRoots.add(gitRoot);
+      warnings.push(`git ls-files failed: ${sanitizeErrorMessage(lsRes.stderr || 'unknown error')}`);
+      continue;
+    }
+
+    const rootTracked = new Set<string>();
+    for (const entry of lsRes.stdout.split('\0')) {
+      const norm = entry.trim().replace(/\\/g, '/');
+      if (norm) rootTracked.add(norm);
+    }
+
+    const untrackedCandidates: Array<{ projectRel: string; gitRel: string }> = [];
+    for (const item of entries) {
+      if (rootTracked.has(item.gitRel)) {
+        trackedFiles.add(item.projectRel);
+      } else {
+        untrackedCandidates.push(item);
+      }
+    }
+
+    if (untrackedCandidates.length > 0) {
+      const stdinPayload = untrackedCandidates.map((c) => c.gitRel).join('\0') + '\0';
+      const igRes = await execFileAsync(
+        'git',
+        ['check-ignore', '-z', '--stdin'],
+        gitRoot,
+        stdinPayload
+      );
+      if (igRes.exitCode === 0 && igRes.stdout) {
+        const rootIgnored = new Set(
+          igRes.stdout
+            .split('\0')
+            .map((e) => e.trim().replace(/\\/g, '/'))
+            .filter(Boolean)
+        );
+        for (const cand of untrackedCandidates) {
+          if (rootIgnored.has(cand.gitRel)) {
+            ignoredFiles.add(cand.projectRel);
+          }
+        }
+      } else if (igRes.exitCode > 1) {
+        failedRoots.add(gitRoot);
+        warnings.push(`git check-ignore failed: ${sanitizeErrorMessage(igRes.stderr || 'unknown error')}`);
+      }
+    }
+  }
+
+  return {
+    isGitRepo: true,
+    gitAvailable,
+    trackedFiles,
+    ignoredFiles,
+    warnings,
+    getStatus: (relPosixPath: string): GitFileStatus => {
+      const norm = relPosixPath.replace(/\\/g, '/');
+      if (trackedFiles.has(norm)) return 'tracked';
+      if (ignoredFiles.has(norm)) return 'ignored';
+      const absFile = path.resolve(absRoot, norm);
+      const gitRoot = findGitRoot(absFile);
+      if (!gitRoot || failedRoots.has(gitRoot)) return 'unknown';
+      return 'untracked';
+    },
+  };
+}

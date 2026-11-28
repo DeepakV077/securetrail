@@ -2,6 +2,7 @@
 // Context analysis for reducing false positives (placeholders, examples, comments, test fixtures).
 
 import { ContextSignals } from '../types';
+import { GitFileStatus } from '../../../utils/git/gitContext';
 
 const DEFAULT_PLACEHOLDERS = [
   'example',
@@ -83,7 +84,8 @@ export function analyzeMatchContext(
   relPosixFile: string,
   lineText: string,
   matchedValue: string,
-  extraPlaceholders: readonly string[] = []
+  extraPlaceholders: readonly string[] = [],
+  gitStatus?: GitFileStatus
 ): ContextSignals {
   const trimmed = lineText.trim();
   const isComment =
@@ -94,6 +96,9 @@ export function analyzeMatchContext(
 
   const variableName = extractVariableName(lineText);
   const isAssignment = Boolean(variableName);
+  const baseName = relPosixFile.split('/').pop()?.toLowerCase() ?? '';
+  const isEnvTemplate = ENV_TEMPLATE_FILE_RE.test(relPosixFile);
+  const isEnvFile = !isEnvTemplate && baseName.startsWith('.env');
 
   return {
     variableName,
@@ -102,7 +107,9 @@ export function analyzeMatchContext(
     isTestFixture: TEST_FIXTURE_FILE_RE.test(relPosixFile),
     isExampleOrDoc: DOC_FILE_RE.test(relPosixFile),
     isPlaceholder: isPlaceholderValue(matchedValue, extraPlaceholders),
-    isEnvTemplate: ENV_TEMPLATE_FILE_RE.test(relPosixFile),
+    isEnvTemplate,
+    isEnvFile,
+    gitStatus,
     surroundingText: lineText,
   };
 }

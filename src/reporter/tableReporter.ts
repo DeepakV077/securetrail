@@ -173,15 +173,93 @@ export function printTableReport(result: AnalysisResult, quiet: boolean = false)
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function getTerminalWidth(): number {
+  const cols = process.stdout?.columns;
+  if (typeof cols === 'number' && Number.isFinite(cols) && cols > 20) {
+    return cols;
+  }
+  return 100;
+}
+
+/**
+ * Truncate a file path from the left while preserving the filename.
+ */
+export function truncatePathLeft(filePath: string, maxWidth: number): string {
+  const match = filePath.match(/^((?:\x1b\[[0-9;]*m)*)([\s\S]*?)((?:\x1b\[[0-9;]*m)*)$/);
+  const prefix = match?.[1] ?? '';
+  const inner = (match?.[2] ?? filePath).replace(/\x1b\[[0-9;]*m/g, '');
+  const suffix = match?.[3] ?? '';
+
+  const chars = Array.from(inner.replace(/\\/g, '/'));
+  if (maxWidth <= 3 || chars.length <= maxWidth) {
+    return filePath;
+  }
+
+  const tail = chars.slice(-(maxWidth - 3)).join('');
+  const slashIdx = tail.indexOf('/');
+  const shortened =
+    slashIdx > 0 && slashIdx < tail.length - 4 ? '...' + tail.slice(slashIdx) : '...' + tail;
+  return `${prefix}${shortened}${suffix}`;
+}
+
+function computeColumnWidths(colCount: number, termWidth: number): Record<number, { width: number; wrapWord: boolean }> {
+  // Account for 2-space indent + table borders/padding (~3 chars per column + 1)
+  const overhead = 2 + colCount * 3 + 1;
+  const usable = Math.max(24, termWidth - overhead);
+
+  if (colCount === 4) {
+    // [Key, Access Pattern / Value, File, Line]
+    const lineW = Math.max(4, Math.min(6, Math.floor(usable * 0.1)));
+    const keyW = Math.max(8, Math.min(26, Math.floor(usable * 0.25)));
+    const fileW = Math.max(10, Math.min(36, Math.floor(usable * 0.35)));
+    const midW = Math.max(8, usable - lineW - keyW - fileW);
+    return {
+      0: { width: keyW, wrapWord: true },
+      1: { width: midW, wrapWord: true },
+      2: { width: fileW, wrapWord: true },
+      3: { width: lineW, wrapWord: false },
+    };
+  }
+
+  if (colCount === 3) {
+    // [Key, File, Line]
+    const lineW = Math.max(4, Math.min(6, Math.floor(usable * 0.12)));
+    const keyW = Math.max(10, Math.min(30, Math.floor(usable * 0.35)));
+    const fileW = Math.max(10, usable - lineW - keyW);
+    return {
+      0: { width: keyW, wrapWord: true },
+      1: { width: fileW, wrapWord: true },
+      2: { width: lineW, wrapWord: false },
+    };
+  }
+
+  const evenW = Math.max(8, Math.floor(usable / colCount));
+  const cols: Record<number, { width: number; wrapWord: boolean }> = {};
+  for (let i = 0; i < colCount; i++) cols[i] = { width: evenW, wrapWord: true };
+  return cols;
+}
+
 function printTable(rows: string[][]): void {
   const [header, ...body] = rows;
+  const colCount = header.length;
+  const termWidth = getTerminalWidth();
+  const columns = computeColumnWidths(colCount, termWidth);
+
+  const fileColIdx = colCount === 4 ? 2 : colCount === 3 ? 1 : -1;
+  const maxFileW = fileColIdx >= 0 ? columns[fileColIdx].width : 40;
+
+  const styledBody = body.map((row) =>
+    row.map((cell, idx) => (idx === fileColIdx ? truncatePathLeft(cell, maxFileW) : cell))
+  );
+
   const styledRows = [
     header.map((h) => chalk.bold(h)),
-    ...body,
+    ...styledBody,
   ];
   const out = table(styledRows, {
     border: getBorderCharacters('norc'),
-    columnDefault: { paddingLeft: 2, paddingRight: 2 },
+    columnDefault: { paddingLeft: 1, paddingRight: 1 },
+    columns,
     drawHorizontalLine: (i, total) => i === 0 || i === 1 || i === total,
   });
   console.log(out.replace(/^/gm, '  '));

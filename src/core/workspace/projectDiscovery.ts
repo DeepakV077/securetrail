@@ -1,0 +1,143 @@
+// src/core/workspace/projectDiscovery.ts
+// Discovers project boundaries in single-package repositories and monorepos
+// (backend/frontend pairs, npm/yarn workspaces, nested packages).
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { normalizeRelativePath } from '../findings/fingerprint';
+
+export interface ProjectScope {
+  projectRoot: string;
+  relRoot: string;
+  name: string;
+  isWorkspaceRoot: boolean;
+  files: string[];
+}
+
+function readPackageMeta(manifestPath: string): { name?: string; hasWorkspaces: boolean } {
+  try {
+    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Record<string, unknown>;
+    const hasWorkspaces = Boolean(
+      Array.isArray(raw.workspaces) ||
+        (raw.workspaces &&
+          typeof raw.workspaces === 'object' &&
+          Array.isArray((raw.workspaces as Record<string, unknown>).packages))
+    );
+    return {
+      name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : undefined,
+      hasWorkspaces,
+    };
+  } catch {
+    return { hasWorkspaces: false };
+  }
+}
+
+/**
+ * Partition scanned files into distinct project scopes based on package.json boundaries.
+ * Each file is assigned to its deepest enclosing package.json directory so frontend/backend
+ * or workspace packages never leak env references or .env files across boundaries.
+ */
+export function discoverProjects(
+  root: string,
+  candidateFiles: readonly string[]
+): ProjectScope[] {
+  const absRoot = path.resolve(root);
+
+  const manifestDirs = new Map<string, { name?: string; hasWorkspaces: boolean }>();
+  for (const filePath of candidateFiles) {
+    if (path.basename(filePath).toLowerCase() !== 'package.json') continue;
+    const norm = filePath.replace(/\\/g, '/');
+    if (norm.includes('/node_modules/')) continue;
+
+    const dir = path.resolve(path.dirname(filePath));
+    manifestDirs.set(dir, readPackageMeta(filePath));
+  }
+
+  // Single-project or no-package.json repository
+  if (manifestDirs.size <= 1) {
+    const onlyEntry = Array.from(manifestDirs.entries())[0];
+    return [
+      {
+        projectRoot: absRoot,
+        relRoot: '.',
+        name: onlyEntry?.[1].name ?? path.basename(absRoot),
+        isWorkspaceRoot: false,
+        files: [...candidateFiles],
+      },
+    ];
+  }
+
+  // Sort deepest paths first so each file maps to its nearest enclosing project root
+  const sortedRoots = Array.from(manifestDirs.keys()).sort((a, b) => {
+    const depthDiff = b.split(/[\\/]/).length - a.split(/[\\/]/).length;
+    return depthDiff !== 0 ? depthDiff : a.localeCompare(b);
+  });
+
+  const filesByScope = new Map<string, string[]>();
+  for (const r of sortedRoots) filesByScope.set(r, []);
+
+  for (const filePath of candidateFiles) {
+    const absFile = path.resolve(filePath);
+    const owner = sortedRoots.find((projDir) => {
+      const rel = path.relative(projDir, absFile);
+      return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+    });
+    if (owner) {
+      filesByScope.get(owner)!.push(filePath);
+    } else {
+      // Fallback to top-level root if file is outside sub-packages
+      if (!filesByScope.has(absRoot)) filesByScope.set(absRoot, []);
+      filesByScope.get(absRoot)!.push(filePath);
+    }
+  }
+
+  const scopes: ProjectScope[] = [];
+  for (const [projDir, scopedFiles] of filesByScope.entries()) {
+    const meta = manifestDirs.get(projDir);
+    const isTopWorkspaceRoot =
+      path.resolve(projDir) === absRoot &&
+      Boolean(meta?.hasWorkspaces) &&
+      sortedRoots.length > 1;
+
+    // Skip an empty workspace root that only wraps sub-packages (no own source or .env files)
+    const hasOwnEnvOrCode = scopedFiles.some((f) => {
+      const base = path.basename(f).toLowerCase();
+      const ext = path.extname(f).toLowerCase();
+      return (
+        base.startsWith('.env') ||
+        ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'].includes(ext)
+      );
+    });
+    if (isTopWorkspaceRoot && !hasOwnEnvOrCode) {
+      continue;
+    }
+
+    const relRoot =
+      path.resolve(projDir) === absRoot
+        ? '.'
+        : normalizeRelativePath(absRoot, projDir);
+
+    scopes.push({
+      projectRoot: projDir,
+      relRoot,
+      name: meta?.name ?? (relRoot === '.' ? path.basename(absRoot) : relRoot),
+      isWorkspaceRoot: isTopWorkspaceRoot,
+      files: scopedFiles,
+    });
+  }
+
+  // Sort deterministically by relRoot
+  scopes.sort((a, b) => a.relRoot.localeCompare(b.relRoot));
+
+  return scopes.length > 0
+    ? scopes
+    : [
+        {
+          projectRoot: absRoot,
+          relRoot: '.',
+          name: path.basename(absRoot),
+          isWorkspaceRoot: false,
+          files: [...candidateFiles],
+        },
+      ];
+}

@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PathBoundaryError } from '../../core/errors/scanErrors';
+import { hasBinaryMagicBytes, isKnownBinaryExtension } from './fileClassifier';
 
 export interface FileDiagnostic {
   file: string;
@@ -16,6 +17,7 @@ export interface WalkOptions {
   excludeDirs?: readonly string[];
   extensions?: readonly string[];
   followSymlinks?: boolean;
+  skipBinaryFiles?: boolean;
   maxFileSizeBytes?: number;
   maxFiles?: number;
 }
@@ -195,13 +197,34 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
     }
   }
 
+  async function isOversizedBinaryByMagic(fullPath: string): Promise<boolean> {
+    let fh: fs.promises.FileHandle | undefined;
+    try {
+      fh = await fs.promises.open(fullPath, 'r');
+      const buf = Buffer.alloc(512);
+      const { bytesRead } = await fh.read(buf, 0, 512, 0);
+      return hasBinaryMagicBytes(buf.subarray(0, bytesRead));
+    } catch {
+      return false;
+    } finally {
+      if (fh) {
+        await fh.close().catch(() => undefined);
+      }
+    }
+  }
+
   async function handleFile(fullPath: string, relPosix: string, stat: fs.Stats): Promise<void> {
     if (extSet) {
       const ext = path.extname(fullPath).toLowerCase();
       if (!extSet.has(ext)) return;
+    } else if ((options.skipBinaryFiles ?? true) && isKnownBinaryExtension(fullPath)) {
+      return;
     }
 
     if (stat.size > maxFileSizeBytes) {
+      if (!extSet && (options.skipBinaryFiles ?? true) && (await isOversizedBinaryByMagic(fullPath))) {
+        return;
+      }
       diagnostics.push({
         file: relPosix,
         code: 'FILE_TOO_LARGE',

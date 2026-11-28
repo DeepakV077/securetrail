@@ -20,6 +20,55 @@ import { DEPENDENCY_RULE_MAP } from './rules/dependencyRules';
 import { DependencyScannerConfig, ParsedLockfile } from './types';
 import { VulnerabilityCache } from './utils/cache';
 
+function computeDependencyPaths(
+  edges: Map<string, string[]>,
+  allRecords: ReadonlyArray<{ name: string; installedVersion: string | null }>,
+  directIntroducers: readonly string[],
+  targetPkgId: string
+): string[][] {
+  const paths: string[][] = [];
+  const versionByName = new Map<string, string[]>();
+  for (const r of allRecords) {
+    if (r.installedVersion) {
+      versionByName.set(r.name, [...(versionByName.get(r.name) ?? []), `${r.name}@${r.installedVersion}`]);
+    }
+  }
+
+  for (const rootName of directIntroducers) {
+    const startIds = versionByName.get(rootName) ?? [];
+    for (const startId of startIds) {
+      if (startId === targetPkgId) {
+        paths.push([targetPkgId]);
+        continue;
+      }
+      // BFS shortest path in graph.edges from startId to targetPkgId
+      const queue: string[][] = [[startId]];
+      const visited = new Set<string>([startId]);
+      let found: string[] | null = null;
+      while (queue.length > 0 && !found) {
+        const curPath = queue.shift()!;
+        const tail = curPath[curPath.length - 1];
+        const children = edges.get(tail) ?? [];
+        for (const child of children) {
+          if (child === targetPkgId) {
+            found = [...curPath, child];
+            break;
+          }
+          if (!visited.has(child) && curPath.length < 12) {
+            visited.add(child);
+            queue.push([...curPath, child]);
+          }
+        }
+      }
+      if (found) {
+        paths.push(found);
+      }
+    }
+  }
+
+  return paths;
+}
+
 function mapSeverityToVulnRuleId(severity: Severity): string {
   switch (severity) {
     case 'critical': return 'DEP-001';
@@ -325,6 +374,21 @@ export class DependencyScanner implements Scanner {
             const rec = matchingRecs[0];
             if (!rec.installedVersion) continue;
 
+            const isDirect = matchingRecs.some((r) => r.isDirect);
+            const allIntroducedBy = Array.from(
+              new Set(matchingRecs.flatMap((r) => r.introducedBy))
+            ).sort();
+            const targetPkgId = `${rec.name}@${rec.installedVersion}`;
+            const dependencyPaths = isDirect
+              ? [[targetPkgId]]
+              : computeDependencyPaths(graph.edges, graph.records, allIntroducedBy, targetPkgId);
+            const fallbackPaths =
+              dependencyPaths.length > 0
+                ? dependencyPaths
+                : allIntroducedBy.length > 0
+                  ? allIntroducedBy.map((intro) => [intro, targetPkgId])
+                  : [[targetPkgId]];
+
             // Deduplicate advisories by canonical ID
             const seenAdvIds = new Set<string>();
             for (const adv of advisories) {
@@ -347,6 +411,27 @@ export class DependencyScanner implements Scanner {
               const vulnRule = DEPENDENCY_RULE_MAP.get(vulnRuleId)!;
               const targetFile = parsedLockfile?.filePath ?? manifestPath;
 
+              const parentPkg = allIntroducedBy[0] ?? null;
+              const remediationType =
+                evalRes.fixedVersions.length === 0
+                  ? 'no_fix_available'
+                  : isDirect
+                    ? 'direct_upgrade'
+                    : allIntroducedBy.length > 0
+                      ? 'parent_upgrade'
+                      : 'npm_update';
+
+              const remediationMsg =
+                remediationType === 'direct_upgrade'
+                  ? `Upgrade direct dependency ${rec.name} from ${rec.installedVersion} to ${evalRes.fixedVersions[0]}.`
+                  : remediationType === 'parent_upgrade'
+                    ? `Upgrade parent package (${allIntroducedBy.join(' / ')}) or verify compatibility before overriding ${rec.name} to ${evalRes.fixedVersions[0]}.`
+                    : remediationType === 'npm_update'
+                      ? `Run npm update or upgrade ${rec.name} to ${evalRes.fixedVersions[0]}.`
+                      : `No verified patched version available yet for ${adv.id}; monitor upstream or apply compensating controls.`;
+
+              const pathSummary = fallbackPaths.map((p) => p.join(' -> ')).join(' | ');
+
               rawFindings.push({
                 ruleId: vulnRule.id,
                 scanner: 'dependencies',
@@ -355,45 +440,49 @@ export class DependencyScanner implements Scanner {
                 severity,
                 confidence: adv.severity?.normalizedSeverity ? 'high' : 'medium',
                 location: { file: targetFile, startLine: 1 },
-                evidence: `${rec.name}@${rec.installedVersion} (${evalRes.matchedRange ?? 'affected'})`,
-                remediation:
-                  evalRes.fixedVersions.length > 0
-                    ? `Upgrade ${rec.name} to ${evalRes.fixedVersions.join(' or ')}.`
-                    : vulnRule.remediation,
+                evidence: `${pathSummary} (${evalRes.matchedRange ?? 'affected'})`,
+                remediation: remediationMsg,
                 references: adv.references,
                 fingerprintDiscriminator: `vuln:${rec.name}:${rec.installedVersion}:${adv.id}`,
                 metadata: {
                   packageName: rec.name,
                   installedVersion: rec.installedVersion,
+                  ecosystem: rec.ecosystem,
                   advisoryId: adv.id,
                   aliases: adv.aliases,
-                  isDirect: rec.isDirect,
-                  introducedBy: rec.introducedBy,
+                  isDirect,
+                  parentPackage: parentPkg,
+                  introducedBy: allIntroducedBy,
+                  dependencyPaths: fallbackPaths,
                   affectedRange: evalRes.matchedRange,
                   fixedVersions: evalRes.fixedVersions,
+                  remediationType,
+                  groupKey: `${adv.id}::${targetPkgId}`,
                 },
               });
 
               // DEP-005: Vulnerable transitive dependency
-              if (!rec.isDirect && rec.introducedBy.length > 0) {
+              if (!isDirect && allIntroducedBy.length > 0) {
                 const dep005 = DEPENDENCY_RULE_MAP.get('DEP-005')!;
                 rawFindings.push({
                   ruleId: dep005.id,
                   scanner: 'dependencies',
                   title: `Vulnerable transitive dependency: ${rec.name}@${rec.installedVersion}`,
-                  description: `${adv.id} affects transitive dependency ${rec.name}@${rec.installedVersion}, introduced via ${rec.introducedBy.join(', ')}.`,
+                  description: `${adv.id} affects transitive dependency ${rec.name}@${rec.installedVersion}, introduced via ${allIntroducedBy.join(', ')}.`,
                   severity,
                   confidence: 'high',
                   location: { file: targetFile, startLine: 1 },
-                  evidence: `${rec.introducedBy.join(', ')} -> ${rec.name}@${rec.installedVersion}`,
-                  remediation: `Upgrade ${rec.introducedBy.join(' / ')} or override ${rec.name} to a patched version.`,
+                  evidence: pathSummary,
+                  remediation: `Upgrade ${allIntroducedBy.join(' / ')} or override ${rec.name} to a patched version.`,
                   references: adv.references,
                   fingerprintDiscriminator: `transitive:${rec.name}:${rec.installedVersion}:${adv.id}`,
                   metadata: {
                     packageName: rec.name,
                     installedVersion: rec.installedVersion,
                     advisoryId: adv.id,
-                    introducedBy: rec.introducedBy,
+                    introducedBy: allIntroducedBy,
+                    dependencyPaths: fallbackPaths,
+                    groupKey: `${adv.id}::${targetPkgId}`,
                   },
                 });
               }
@@ -416,6 +505,9 @@ export class DependencyScanner implements Scanner {
                     installedVersion: rec.installedVersion,
                     advisoryId: adv.id,
                     fixedVersions: evalRes.fixedVersions,
+                    introducedBy: allIntroducedBy,
+                    dependencyPaths: fallbackPaths,
+                    groupKey: `${adv.id}::${targetPkgId}`,
                   },
                 });
               }

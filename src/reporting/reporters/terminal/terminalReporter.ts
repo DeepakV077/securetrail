@@ -70,6 +70,11 @@ export function formatTerminalReport(
         ? c.yellow('PARTIAL')
         : c.red('FAILED');
   lines.push(`Status:    ${statusLabel}`);
+  if (report.scan.hasFailures || report.scan.status !== 'success') {
+    lines.push(
+      `Coverage:  ${c.yellow('INCOMPLETE')} ${c.dim('(some scanners failed, timed out, or external intelligence was unavailable)')}`
+    );
+  }
   lines.push(`Timestamp: ${sanitizeReportText(report.scan.timestamp, 64)}`);
   lines.push(`Duration:  ${formatDuration(report.scan.durationMs)}`);
   lines.push(`Risk Mode: ${report.riskAssessment ? c.magenta('ENABLED') : c.dim('DISABLED')}`);

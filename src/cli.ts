@@ -193,6 +193,7 @@ program
   .option('--no-color', 'Disable ANSI colors in terminal output')
   .option('--verbose', 'Show detailed findings and remediations in terminal output')
   .option('--fail-on <severity>', 'Fail threshold: critical|high|medium|low|info', 'high')
+  .option('--fail-on-incomplete', 'Exit with code 1 if any required scanner is partial, failed, timed out, or unregistered')
   .option('-q, --quiet', 'Suppress informational diagnostics')
   .action(async (root: string | undefined, options) => {
     const projectRoot = root || process.cwd();
@@ -264,7 +265,22 @@ program
         (f) => !f.suppression?.suppressed && SEVERITY_ORDER[f.severity] >= thresholdScore
       );
 
-      if (report.hasFailures || report.riskAssessment?.status === 'failed' || hasBlockingFinding) {
+      const hasIncompleteCoverage =
+        Boolean(options.failOnIncomplete) &&
+        (report.overallStatus !== 'success' ||
+          report.scanners.some(
+            (r) =>
+              r.status !== 'success' &&
+              (r.status !== 'skipped' ||
+                r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
+          ));
+
+      if (
+        report.hasFailures ||
+        report.riskAssessment?.status === 'failed' ||
+        hasBlockingFinding ||
+        hasIncompleteCoverage
+      ) {
         process.exit(1);
       }
     } catch (err) {
@@ -290,6 +306,7 @@ program
   .option('--offline', 'Run without external vulnerability network lookups')
   .option('--sast', 'Include opt-in SAST scanner')
   .option('--no-dependencies', 'Exclude Dependency Vulnerability scanner')
+  .option('--fail-on-incomplete', 'Exit with code 1 if any required scanner is partial, failed, timed out, or unregistered')
   .option('-c, --config <path>', 'Path to .securetrailrc.json config file')
   .action(async (root: string | undefined, options) => {
     const projectRoot = root || process.cwd();
@@ -333,7 +350,17 @@ program
         process.stdout.write(rendered + '\n');
       }
 
-      if (report.hasFailures || report.riskAssessment?.status === 'failed') {
+      const hasIncompleteCoverage =
+        Boolean(options.failOnIncomplete) &&
+        (report.overallStatus !== 'success' ||
+          report.scanners.some(
+            (r) =>
+              r.status !== 'success' &&
+              (r.status !== 'skipped' ||
+                r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
+          ));
+
+      if (report.hasFailures || report.riskAssessment?.status === 'failed' || hasIncompleteCoverage) {
         process.exit(1);
       }
     } catch (err) {

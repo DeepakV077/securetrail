@@ -131,10 +131,9 @@ export function scanFile(filePath: string, preloadedContent?: string): EnvUsage[
     }
   }
 
-  // ── Pass 1: Build a constant string map for this file ──────────────────────
-  // Finds all: const KEY = "VALUE" and var KEY = "VALUE" declarations
-  // so we can resolve process.env[KEY] → "VALUE" in Pass 2.
+  // ── Pass 1: Build constant string map & local env-wrapper names ────────────
   const constantStrings = buildConstantStringMap(ast);
+  const envWrapperNames = collectEnvWrapperNames(ast);
 
   // ── Pass 2: Traverse AST and collect env usages ────────────────────────────
   const usages: EnvUsage[] = [];
@@ -179,6 +178,18 @@ export function scanFile(filePath: string, preloadedContent?: string): EnvUsage[
           }
         }
       }
+    },
+
+    // Pattern 4: requireEnv("KEY"), getEnv("KEY"), readEnv("KEY"), env("KEY"), env.get("KEY"), etc.
+    CallExpression(nodePath) {
+      const usage = extractWrapperCallUsage(
+        nodePath.node,
+        filePath,
+        nodePath,
+        constantStrings,
+        envWrapperNames
+      );
+      if (usage) usages.push(usage);
     },
   });
 
@@ -268,6 +279,178 @@ function resolveIdentifierToString(
   return null;
 }
 
+const KNOWN_ENV_WRAPPER_NAMES = new Set([
+  'requireEnv',
+  'getEnv',
+  'readEnv',
+  'getEnvVar',
+  'requireEnvVar',
+  'getRequiredEnv',
+  'mustGetEnv',
+  'getEnvironmentVariable',
+  'readEnvVar',
+]);
+
+const KNOWN_ENV_METHOD_NAMES = new Set(['get', 'require', 'read', 'getEnv', 'requireEnv', 'readEnv']);
+const KNOWN_ENV_OBJECT_NAMES = new Set(['env', 'processEnv', 'envVars']);
+const ENV_KEY_SHAPE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * Collect local wrapper function names that take a parameter `p` and read `process.env[p]`
+ * or `import.meta.env[p]`, plus simple aliases of known env wrappers.
+ */
+function collectEnvWrapperNames(ast: t.File): Set<string> {
+  const wrappers = new Set<string>(KNOWN_ENV_WRAPPER_NAMES);
+
+  function bodyReadsEnvParam(fnNode: t.Function, paramName: string): boolean {
+    let found = false;
+    traverse(
+      t.file(t.program([t.isBlockStatement(fnNode.body) ? fnNode.body : t.returnStatement(fnNode.body)])),
+      {
+        MemberExpression(innerPath) {
+          const m = innerPath.node;
+          if (
+            (isProcessEnvAccess(m) || isImportMetaEnvAccess(m)) &&
+            m.computed &&
+            t.isIdentifier(m.property, { name: paramName })
+          ) {
+            found = true;
+            innerPath.stop();
+          }
+        },
+      }
+    );
+    return found;
+  }
+
+  traverse(ast, {
+    FunctionDeclaration(nodePath) {
+      const fn = nodePath.node;
+      if (!fn.id || fn.params.length === 0) return;
+      const firstParam = fn.params[0];
+      if (t.isIdentifier(firstParam) && bodyReadsEnvParam(fn, firstParam.name)) {
+        wrappers.add(fn.id.name);
+      }
+    },
+    VariableDeclarator(nodePath) {
+      const { id, init } = nodePath.node;
+      if (!t.isIdentifier(id) || !init) return;
+      if ((t.isArrowFunctionExpression(init) || t.isFunctionExpression(init)) && init.params.length > 0) {
+        const firstParam = init.params[0];
+        if (t.isIdentifier(firstParam) && bodyReadsEnvParam(init, firstParam.name)) {
+          wrappers.add(id.name);
+        }
+      } else if (t.isIdentifier(init) && wrappers.has(init.name)) {
+        wrappers.add(id.name);
+      }
+    },
+  });
+
+  return wrappers;
+}
+
+function getWrapperCallLabel(
+  callee: t.Expression | t.V8IntrinsicIdentifier,
+  wrappers: Set<string>
+): string | null {
+  if (t.isIdentifier(callee) && wrappers.has(callee.name)) {
+    return callee.name;
+  }
+  if (
+    t.isMemberExpression(callee) &&
+    !callee.computed &&
+    t.isIdentifier(callee.property) &&
+    KNOWN_ENV_METHOD_NAMES.has(callee.property.name) &&
+    t.isIdentifier(callee.object) &&
+    KNOWN_ENV_OBJECT_NAMES.has(callee.object.name)
+  ) {
+    return `${callee.object.name}.${callee.property.name}`;
+  }
+  return null;
+}
+
+function extractWrapperCallUsage(
+  node: t.CallExpression,
+  filePath: string,
+  nodePath: NodePath,
+  constantStrings: Map<string, string>,
+  wrappers: Set<string>
+): EnvUsage | null {
+  const label = getWrapperCallLabel(node.callee, wrappers);
+  if (!label || node.arguments.length === 0) return null;
+
+  const arg = node.arguments[0];
+  const line = node.loc?.start.line ?? 0;
+  const column = node.loc?.start.column ?? 0;
+
+  if (t.isStringLiteral(arg) && arg.value.trim()) {
+    if (!ENV_KEY_SHAPE_RE.test(arg.value.trim())) {
+      return null;
+    }
+    return {
+      key: arg.value,
+      file: filePath,
+      line,
+      column,
+      isDynamic: false,
+      accessPattern: `${label}("${arg.value}")`,
+    };
+  }
+
+  if (t.isTemplateLiteral(arg) && arg.expressions.length === 0) {
+    const val = arg.quasis[0]?.value.cooked ?? '';
+    if (val.trim()) {
+      if (!ENV_KEY_SHAPE_RE.test(val.trim())) {
+        return null;
+      }
+      return {
+        key: val,
+        file: filePath,
+        line,
+        column,
+        isDynamic: false,
+        accessPattern: `${label}(\`${val}\`)`,
+      };
+    }
+  }
+
+  if (t.isIdentifier(arg)) {
+    // Ignore the internal `process.env[name]` parameter inside the wrapper definition itself
+    const binding = nodePath.scope.getBinding(arg.name);
+    if (binding && binding.kind === 'param') {
+      return null;
+    }
+    const resolved = resolveIdentifierToString(arg.name, nodePath, constantStrings);
+    if (resolved) {
+      return {
+        key: resolved,
+        file: filePath,
+        line,
+        column,
+        isDynamic: false,
+        accessPattern: `${label}(${arg.name}) → "${resolved}" (resolved)`,
+      };
+    }
+    return {
+      key: '__dynamic__',
+      file: filePath,
+      line,
+      column,
+      isDynamic: true,
+      accessPattern: `${label}(${arg.name}) (unresolvable)`,
+    };
+  }
+
+  return {
+    key: '__dynamic__',
+    file: filePath,
+    line,
+    column,
+    isDynamic: true,
+    accessPattern: `${label}(<expression>)`,
+  };
+}
+
 // ─── Pattern matchers ─────────────────────────────────────────────────────────
 
 function isProcessEnvAccess(node: t.MemberExpression): boolean {
@@ -328,6 +511,23 @@ function extractProcessEnvUsage(
 
   // process.env[variable] — try to resolve via constant folding ✨
   if (node.computed && t.isIdentifier(node.property)) {
+    const binding = nodePath.scope.getBinding(node.property.name);
+    if (binding && binding.kind === 'param') {
+      const fnParent = nodePath.getFunctionParent();
+      const fnName =
+        fnParent && t.isFunctionDeclaration(fnParent.node) && fnParent.node.id
+          ? fnParent.node.id.name
+          : fnParent &&
+              (t.isArrowFunctionExpression(fnParent.node) || t.isFunctionExpression(fnParent.node)) &&
+              t.isVariableDeclarator(fnParent.parent) &&
+              t.isIdentifier(fnParent.parent.id)
+            ? fnParent.parent.id.name
+            : undefined;
+      if (fnName && KNOWN_ENV_WRAPPER_NAMES.has(fnName)) {
+        return null;
+      }
+    }
+
     const resolved = resolveIdentifierToString(
       node.property.name,
       nodePath,

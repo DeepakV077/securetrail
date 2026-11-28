@@ -6,6 +6,7 @@ import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../co
 import { RawFinding } from '../../core/findings/finding';
 import { normalizeRelativePath } from '../../core/findings/fingerprint';
 import { readFileSafe, walkFilesSafe } from '../../utils/filesystem/safeFs';
+import { GitFileStatus, inspectGitContext } from '../../utils/git/gitContext';
 import { redactEvidence } from '../../utils/redaction/redactor';
 import { detectConnectionStrings } from './detectors/connectionStringDetector';
 import { detectHighEntropySecrets } from './detectors/entropyDetector';
@@ -22,7 +23,7 @@ const DEFAULT_ALLOWED_EXTENSIONS = new Set([
   '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
   '.json', '.yaml', '.yml', '.toml',
   '.py', '.sh', '.bash', '.zsh',
-  '.env', '.ini', '.conf', '.config', '.properties', '.xml',
+  '.env', '.ini', '.conf', '.config', '.properties', '.xml', '.svg',
 ]);
 
 const DEFAULT_ALLOWED_FILENAMES = new Set([
@@ -33,11 +34,11 @@ const DEFAULT_ALLOWED_FILENAMES = new Set([
 ]);
 
 const BINARY_EXTENSIONS = new Set([
-  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
   '.pdf', '.zip', '.gz', '.tar', '.7z', '.rar',
   '.woff', '.woff2', '.ttf', '.eot', '.otf',
   '.exe', '.dll', '.so', '.dylib', '.bin', '.lockb',
-  '.mp3', '.mp4', '.wav', '.mov', '.avi',
+  '.mp3', '.mp4', '.wav', '.mov', '.avi', '.wasm',
 ]);
 
 const PROVIDER_RULE_IDS = new Set([
@@ -76,7 +77,7 @@ export class SecretScanner implements Scanner {
   // Empty means ScanEngine walks all non-excluded files; SecretScanner filters by allowlist + .env*/Dockerfile*
   public readonly supportedExtensions: readonly string[] = [];
 
-  constructor(private readonly defaultConfig: SecretScannerConfig = {}) {}
+  constructor(private readonly defaultConfig: SecretScannerConfig = {}) { }
 
   async scan(context: ScanContext): Promise<ScannerOutput> {
     const cfg: SecretScannerConfig = {
@@ -129,10 +130,21 @@ export class SecretScanner implements Scanner {
     const rawFindings: RawFinding[] = [];
     const knownSecrets: string[] = [];
 
-    for (const filePath of files) {
-      if (!isAllowedTargetFile(filePath, allowedExtensions, allowedFilenames)) {
-        continue;
-      }
+    const targetFiles = files.filter((f) => isAllowedTargetFile(f, allowedExtensions, allowedFilenames));
+    const targetRelPaths = targetFiles.map((f) => normalizeRelativePath(context.projectRoot, f));
+    const gitCtx = await inspectGitContext(context.projectRoot, targetRelPaths);
+    for (const w of gitCtx.warnings) {
+      diagnostics.push({
+        level: 'info',
+        code: 'GIT_CONTEXT_UNAVAILABLE',
+        message: w,
+      });
+    }
+
+    for (let idx = 0; idx < targetFiles.length; idx++) {
+      const filePath = targetFiles[idx];
+      const relPosix = targetRelPaths[idx];
+      const gitStatus = gitCtx.getStatus(relPosix);
 
       const readRes = readFileSafe(filePath, context.projectRoot, context.config.maxFileSizeBytes);
       if (!readRes.ok || readRes.content === undefined) {
@@ -140,7 +152,7 @@ export class SecretScanner implements Scanner {
           diagnostics.push({
             level:
               readRes.diagnostic.code === 'PERMISSION_DENIED' ||
-              readRes.diagnostic.code === 'READ_ERROR'
+                readRes.diagnostic.code === 'READ_ERROR'
                 ? 'error'
                 : 'warning',
             message: readRes.diagnostic.message,
@@ -161,7 +173,6 @@ export class SecretScanner implements Scanner {
         continue;
       }
 
-      const relPosix = normalizeRelativePath(context.projectRoot, filePath);
       const isEnvFile = path.basename(filePath).toLowerCase().startsWith('.env');
       const lines = readRes.content.split(/\r?\n/);
 
@@ -187,7 +198,9 @@ export class SecretScanner implements Scanner {
         allowlistValues,
         allowlistRegexes,
         rawFindings,
-        knownSecrets
+        knownSecrets,
+        undefined,
+        gitStatus
       );
     }
 
@@ -237,7 +250,8 @@ export class SecretScanner implements Scanner {
     allowlistRegexes: RegExp[],
     outFindings: RawFinding[],
     outKnownSecrets: string[],
-    commitHash?: string
+    commitHash?: string,
+    gitStatus?: GitFileStatus
   ): void {
     for (const match of candidates) {
       if (enabledSet && !enabledSet.has(match.ruleId)) continue;
@@ -257,7 +271,8 @@ export class SecretScanner implements Scanner {
         relPosix,
         match.lineText,
         match.matchedValue,
-        cfg.placeholderValues
+        cfg.placeholderValues,
+        gitStatus
       );
       const isProviderSpecific = PROVIDER_RULE_IDS.has(match.ruleId);
       const classification = classifySecretConfidence(
@@ -295,6 +310,10 @@ export class SecretScanner implements Scanner {
         metadata: {
           ...(match.variableName ? { variableName: match.variableName } : {}),
           ...(commitHash ? { commitHash } : {}),
+          ...(gitStatus ? { gitStatus } : {}),
+          contextClassification: classification.contextClassification,
+          contextDimensions: classification.contextDimensions,
+          reasonForDetection: classification.rationale,
           isTestFixture: signals.isTestFixture,
         },
       });
