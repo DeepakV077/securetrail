@@ -1,14 +1,18 @@
-name: securetrail — Env Variable Analysis
+name: SecureTrail CI & Security Self-Scan
 
 on:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: Build & Test
+  build-and-test:
+    name: Build, Typecheck & Test
     runs-on: ubuntu-latest
 
     steps:
@@ -24,12 +28,65 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
 
       - name: Build
         run: npm run build
 
-      - name: Run securetrail on itself
-        run: node dist/cli.js check . --quiet
-        continue-on-error: true
+      - name: Run tests
+        run: npm test
+
+      - name: Verify npm package dry-run
+        run: npm pack --dry-run
+
+  self-scan:
+    name: SecureTrail Self-Scan (SARIF)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run SecureTrail unified scan
+        id: self-scan
+        run: |
+          set +e
+          rm -f securetrail-results.sarif
+          node dist/cli.js scan src --all --risk --offline --format sarif --output securetrail-results.sarif --overwrite --fail-on critical
+          EXIT_CODE=$?
+          SARIF_VALID="false"
+          if [ -f securetrail-results.sarif ]; then
+            node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("securetrail-results.sarif","utf8"));if(d.version!=="2.1.0"||!Array.isArray(d.runs))process.exit(1);' && SARIF_VALID="true"
+          fi
+          echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          echo "sarif-valid=$SARIF_VALID" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: steps.self-scan.outputs.sarif-valid == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: securetrail-results.sarif
+          category: securetrail-self-scan
+
+      - name: Enforce scan exit code
+        run: |
+          if [ "${{ steps.self-scan.outputs.exit-code }}" -ne 0 ]; then
+            exit "${{ steps.self-scan.outputs.exit-code }}"
+          fi

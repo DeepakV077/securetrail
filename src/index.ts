@@ -11,3 +11,14 @@ export type {
   AnalysisResult, EnvVar, EnvUsage, Framework, FrameworkWarning,
   ScanOptions, DuplicateVar, ExampleMismatch, SecurityIssue,
 } from './types';
+
+// Unified Core Engine API (v1.1+)
+export * from './core';
+export * from './scanners/secrets';
+export * from './scanners/environment';
+export * from './scanners/dependencies';
+export * from './scanners/sast';
+export * from './risk';
+export * from './reporting';
+export * from './utils/redaction/redactor';
+export * from './utils/filesystem/safeFs';

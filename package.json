@@ -1,20 +1,21 @@
 {
   "name": "@DeepakV077/securetrail",
-  "version": "1.0.0",
-  "description": "Static analysis for environment variables — finds dead vars, missing vars, and framework misconfigurations by scanning your source code",
+  "version": "1.1.0",
+  "description": "Developer-first security intelligence — secrets, environment, dependencies, SAST, risk scoring, and SARIF reporting",
   "main": "dist/index.js",
   "bin": {
     "securetrail": "dist/cli.js"
   },
   "files": [
     "dist",
+    "schemas",
     "README.md"
   ],
   "scripts": {
     "build": "tsc",
     "dev": "ts-node src/cli.ts",
     "test": "jest",
-    "lint": "eslint src --ext .ts"
+    "lint": "tsc --noEmit"
   },
   "keywords": [
     "env",
@@ -28,7 +29,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/akshitaa011/securetrail.git"
+    "url": "https://github.com/DeepakV077/securetrail.git"
   },
   "dependencies": {
     "@babel/parser": "^7.23.0",
@@ -36,8 +37,6 @@
     "@babel/types": "^7.23.0",
     "chalk": "^4.1.2",
     "commander": "^11.1.0",
-    "dotenv": "^16.3.1",
-    "glob": "^10.3.10",
     "table": "^6.8.1"
   },
   "devDependencies": {

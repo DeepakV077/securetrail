@@ -1,5 +1,5 @@
 // src/types.ts
-export type Framework = 'nextjs' | 'vite' | 'react' | 'express' | 'node' | 'nestjs' | 'remix' | 'nuxt' | 'astro' | 'unknown';
+export type Framework = 'nextjs' | 'vite' | 'react' | 'express' | 'node' | 'nestjs' | 'remix' | 'nuxt' | 'astro' | 'angular' | 'sveltekit' | 'unknown';
 
 export interface EnvVar {
   key: string;

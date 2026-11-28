@@ -24,6 +24,8 @@ export function detectFramework(root: string): Framework {
 
   // Order matters — check most specific first
   if (d.includes('next'))                                          return 'nextjs';
+  if (d.includes('@sveltejs/kit'))                                 return 'sveltekit';
+  if (d.includes('@angular/core'))                                 return 'angular';
   if (d.includes('@remix-run/react') || d.includes('@remix-run/node')) return 'remix';
   if (d.includes('nuxt') || d.includes('nuxt3'))                  return 'nuxt';
   if (d.includes('astro'))                                         return 'astro';

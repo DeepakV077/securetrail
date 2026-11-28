@@ -1,46 +1,82 @@
 # action.yml
-# This makes securetrail usable as a GitHub Action directly:
-#   uses: akshitaa011/securetrail@v1
+# SecureTrail GitHub Action (composite)
+# Default mode is 'check' for backward compatibility; opt into 'scan' for unified M1-M7 scanning.
 
 name: 'securetrail'
-description: 'Static analysis for environment variables — dead vars, missing vars, framework misconfigurations'
-author: 'Your Name'
+description: 'Developer-first security intelligence: secrets, environment, dependencies, SAST, risk & SARIF 2.1.0'
+author: 'DeepakV077'
 
 branding:
   icon: 'shield'
   color: 'blue'
 
 inputs:
+  mode:
+    description: 'Execution mode: check (legacy env check, default) | scan (unified security scan)'
+    required: false
+    default: 'check'
   root:
     description: 'Project root directory'
     required: false
     default: '.'
   env-file:
-    description: 'Path to .env file (default: auto-detected)'
+    description: 'Path to .env file (check mode)'
     required: false
   framework:
-    description: 'Framework: nextjs | vite | react | express | node'
+    description: 'Framework override (check mode)'
     required: false
   output:
-    description: 'Output format: table | json | sarif'
+    description: 'Output format in check mode (table|json|sarif) or SARIF file path'
     required: false
     default: 'sarif'
+  sarif-file:
+    description: 'SARIF output file path'
+    required: false
+    default: 'securetrail-results.sarif'
+  scanners:
+    description: 'Comma-separated scanners for scan mode (e.g. secrets,environment,dependencies,sast)'
+    required: false
+  all:
+    description: 'Enable all scanners including SAST in scan mode (true|false)'
+    required: false
+    default: 'false'
+  risk:
+    description: 'Enable Risk Intelligence Engine in scan mode (true|false)'
+    required: false
+    default: 'false'
+  offline:
+    description: 'Disable external OSV network lookups in scan mode (true|false)'
+    required: false
+    default: 'false'
+  config:
+    description: 'Path to .securetrailrc.json or securetrail.config.json'
+    required: false
+  overwrite:
+    description: 'Overwrite existing SARIF output file (true|false)'
+    required: false
+    default: 'true'
   fail-on:
-    description: 'Comma-separated: dead,missing,warnings'
+    description: 'Failure threshold (check: dead,missing,warnings | scan: critical,high,medium,low,info)'
     required: false
     default: 'missing'
   upload-sarif:
-    description: 'Upload SARIF results to GitHub Code Scanning'
+    description: 'Upload valid SARIF results to GitHub Code Scanning (true|false)'
     required: false
     default: 'true'
 
 outputs:
   dead-count:
-    description: 'Number of dead env variables found'
+    description: 'Number of dead env variables found (populated in check mode with output: json; empty otherwise)'
+    value: ${{ steps.run-securetrail.outputs.dead-count }}
   missing-count:
-    description: 'Number of missing env variables found'
+    description: 'Number of missing env variables found (populated in check mode with output: json; empty otherwise)'
+    value: ${{ steps.run-securetrail.outputs.missing-count }}
   passed:
-    description: 'true if no issues were found'
+    description: 'true if execution exited with code 0'
+    value: ${{ steps.run-securetrail.outputs.passed }}
+  sarif-valid:
+    description: 'true if a valid SARIF 2.1.0 file was generated'
+    value: ${{ steps.run-securetrail.outputs.sarif-valid }}
 
 runs:
   using: 'composite'
@@ -50,24 +86,117 @@ runs:
       with:
         node-version: '20'
 
-    - name: Install securetrail
+    - name: Prepare SecureTrail CLI
       shell: bash
-      run: npm install -g securetrail
-
-    - name: Run securetrail
-      shell: bash
-      id: run-securetrail
       run: |
-        securetrail check ${{ inputs.root }} \
-          ${{ inputs.env-file && format('--env-file {0}', inputs.env-file) || '' }} \
-          ${{ inputs.framework && format('--framework {0}', inputs.framework) || '' }} \
-          --output ${{ inputs.output }} \
-          --fail-on ${{ inputs.fail-on }} \
-          > securetrail-results.sarif 2>&1 || true
+        if [ ! -f "${{ github.action_path }}/dist/cli.js" ]; then
+          npm --prefix "${{ github.action_path }}" ci --ignore-scripts
+          npm --prefix "${{ github.action_path }}" run build
+        elif [ ! -d "${{ github.action_path }}/node_modules" ]; then
+          npm --prefix "${{ github.action_path }}" ci --omit=dev --ignore-scripts
+        fi
 
-    - name: Upload SARIF
-      if: inputs.upload-sarif == 'true'
-      uses: github/codeql-action/upload-sarif@v3
+    - name: Run SecureTrail
+      id: run-securetrail
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_ENV_FILE: ${{ inputs.env-file }}
+        INPUT_FRAMEWORK: ${{ inputs.framework }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_SCANNERS: ${{ inputs.scanners }}
+        INPUT_ALL: ${{ inputs.all }}
+        INPUT_RISK: ${{ inputs.risk }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_OVERWRITE: ${{ inputs.overwrite }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        CLI_JS: ${{ github.action_path }}/dist/cli.js
+      run: |
+        set +e
+        rm -f "$INPUT_SARIF_FILE"
+
+        if [ "$INPUT_MODE" != "check" ] && [ "$INPUT_MODE" != "scan" ]; then
+          echo "::error::Invalid mode '$INPUT_MODE'. Expected 'check' or 'scan'."
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+          echo "sarif-valid=false" >> "$GITHUB_OUTPUT"
+          exit 2
+        fi
+
+        EXIT_CODE=0
+        if [ "$INPUT_MODE" = "check" ]; then
+          ARGS=("check" "$INPUT_ROOT" "--output" "$INPUT_OUTPUT" "--fail-on" "$INPUT_FAIL_ON")
+          if [ -n "$INPUT_ENV_FILE" ]; then ARGS+=("--env-file" "$INPUT_ENV_FILE"); fi
+          if [ -n "$INPUT_FRAMEWORK" ]; then ARGS+=("--framework" "$INPUT_FRAMEWORK"); fi
+
+          DEAD_COUNT=""
+          MISSING_COUNT=""
+          if [ "$INPUT_OUTPUT" = "sarif" ]; then
+            node "$CLI_JS" "${ARGS[@]}" > "$INPUT_SARIF_FILE"
+            EXIT_CODE=$?
+          elif [ "$INPUT_OUTPUT" = "json" ]; then
+            TMP_JSON=$(mktemp)
+            node "$CLI_JS" "${ARGS[@]}" > "$TMP_JSON"
+            EXIT_CODE=$?
+            cat "$TMP_JSON"
+            DEAD_COUNT=$(node -e 'try{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(d&&d.summary&&d.summary.dead!==undefined?d.summary.dead:""));}catch{}' "$TMP_JSON")
+            MISSING_COUNT=$(node -e 'try{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(d&&d.summary&&d.summary.missing!==undefined?d.summary.missing:""));}catch{}' "$TMP_JSON")
+            rm -f "$TMP_JSON"
+          else
+            node "$CLI_JS" "${ARGS[@]}"
+            EXIT_CODE=$?
+          fi
+          echo "dead-count=$DEAD_COUNT" >> "$GITHUB_OUTPUT"
+          echo "missing-count=$MISSING_COUNT" >> "$GITHUB_OUTPUT"
+        else
+          ARGS=("scan" "$INPUT_ROOT" "--format" "sarif" "--output" "$INPUT_SARIF_FILE")
+          if [ "$INPUT_OVERWRITE" = "true" ]; then ARGS+=("--overwrite"); fi
+          if [ "$INPUT_ALL" = "true" ]; then ARGS+=("--all"); fi
+          if [ -n "$INPUT_SCANNERS" ]; then ARGS+=("--scanner" "$INPUT_SCANNERS"); fi
+          if [ "$INPUT_RISK" = "true" ]; then ARGS+=("--risk"); fi
+          if [ "$INPUT_OFFLINE" = "true" ]; then ARGS+=("--offline"); fi
+          if [ -n "$INPUT_CONFIG" ]; then ARGS+=("--config" "$INPUT_CONFIG"); fi
+          if [ -n "$INPUT_FAIL_ON" ] && [ "$INPUT_FAIL_ON" != "missing" ]; then
+            ARGS+=("--fail-on" "$INPUT_FAIL_ON")
+          fi
+
+          node "$CLI_JS" "${ARGS[@]}"
+          EXIT_CODE=$?
+          echo "dead-count=" >> "$GITHUB_OUTPUT"
+          echo "missing-count=" >> "$GITHUB_OUTPUT"
+        fi
+
+        SARIF_VALID="false"
+        if [ -f "$INPUT_SARIF_FILE" ]; then
+          node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(d.version!=="2.1.0"||!Array.isArray(d.runs))process.exit(1);' "$INPUT_SARIF_FILE" 2>/dev/null
+          if [ $? -eq 0 ]; then
+            SARIF_VALID="true"
+          fi
+        fi
+
+        echo "sarif-valid=$SARIF_VALID" >> "$GITHUB_OUTPUT"
+        if [ "$EXIT_CODE" -eq 0 ]; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+        fi
+        echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: inputs.upload-sarif == 'true' && steps.run-securetrail.outputs.sarif-valid == 'true'
+      uses: github/codeql-action/upload-sarif@v4
       with:
-        sarif_file: securetrail-results.sarif
+        sarif_file: ${{ inputs.sarif-file }}
         category: securetrail
+
+    - name: Enforce Scan Exit Code
+      shell: bash
+      env:
+        EXIT_CODE: ${{ steps.run-securetrail.outputs.exit-code }}
+      run: |
+        if [ -n "$EXIT_CODE" ] && [ "$EXIT_CODE" -ne 0 ]; then
+          exit "$EXIT_CODE"
+        fi

@@ -5,6 +5,7 @@ import chalk from 'chalk';
 import { table, getBorderCharacters } from 'table';
 import * as path from 'path';
 import { AnalysisResult } from '../types';
+import { redactSecret } from '../utils/redaction/redactor';
 
 export function printTableReport(result: AnalysisResult, quiet: boolean = false): void {
   const { framework, projectRoot, healthy, dead, missing, dynamic,
@@ -190,7 +191,9 @@ function rel(root: string, filePath: string): string {
   return path.relative(root, filePath) || filePath;
 }
 
-function maskValue(value: string): string {
-  if (value.length <= 4) return '****';
-  return value.substring(0, 3) + '****';
+/**
+ * Redact variable values completely without disclosing prefix or suffix characters.
+ */
+export function maskValue(value: string): string {
+  return redactSecret(value);
 }

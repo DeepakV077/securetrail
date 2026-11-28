@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { scanFile } from '../src/scanner/sourceScanner';
+import { scanFile, scanSourceFiles } from '../src/scanner/sourceScanner';
 
 function writeTempFile(content: string, ext = '.js'): string {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-scan-'));
@@ -149,5 +149,99 @@ describe('constant folding (resolving dynamic access)', () => {
     `);
     const usages = scanFile(file);
     expect(usages.find((u) => u.key === 'DATABASE_URL')).toBeDefined();
+  });
+});
+
+describe('scanSourceFiles (safeFs traversal)', () => {
+  test('discovers source files across supported extensions and respects include patterns', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-srcfiles-'));
+    try {
+      fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+      fs.writeFileSync(path.join(tmpDir, 'src', 'a.ts'), 'const a = process.env.VAR_A;\n');
+      fs.writeFileSync(path.join(tmpDir, 'src', 'b.mjs'), 'const b = process.env.VAR_B;\n');
+      fs.writeFileSync(path.join(tmpDir, 'notes.txt'), 'process.env.IGNORED_TXT\n');
+
+      const all = await scanSourceFiles(tmpDir);
+      const keys = all.map((u) => u.key);
+      expect(keys).toContain('VAR_A');
+      expect(keys).toContain('VAR_B');
+      expect(keys).not.toContain('IGNORED_TXT');
+
+      const onlyTs = await scanSourceFiles(tmpDir, ['src/**/*.ts']);
+      expect(onlyTs.map((u) => u.key)).toEqual(['VAR_A']);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('ignores default excluded directories and custom exclude entries', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-exclude-'));
+    try {
+      fs.mkdirSync(path.join(tmpDir, 'node_modules', 'pkg'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'dist'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'vendor'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+
+      fs.writeFileSync(path.join(tmpDir, 'node_modules', 'pkg', 'index.js'), 'process.env.NM_VAR;\n');
+      fs.writeFileSync(path.join(tmpDir, 'dist', 'out.js'), 'process.env.DIST_VAR;\n');
+      fs.writeFileSync(path.join(tmpDir, 'vendor', 'lib.js'), 'process.env.VENDOR_VAR;\n');
+      fs.writeFileSync(path.join(tmpDir, 'src', 'app.js'), 'process.env.APP_VAR;\n');
+
+      const usages = await scanSourceFiles(tmpDir, undefined, ['vendor', 'src/skip.js']);
+      const keys = usages.map((u) => u.key);
+      expect(keys).toEqual(['APP_VAR']);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('skips symlinks and enforces path boundaries without escaping root', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-sym-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-outside-'));
+    try {
+      fs.writeFileSync(path.join(tmpDir, 'local.js'), 'process.env.LOCAL_VAR;\n');
+      const outsideFile = path.join(outsideDir, 'secret.js');
+      fs.writeFileSync(outsideFile, 'process.env.OUTSIDE_VAR;\n');
+
+      try {
+        fs.symlinkSync(outsideFile, path.join(tmpDir, 'linked.js'));
+      } catch {
+        // Symlink creation may require elevated privileges on some Windows setups
+      }
+
+      const usages = await scanSourceFiles(tmpDir);
+      const keys = usages.map((u) => u.key);
+      expect(keys).toContain('LOCAL_VAR');
+      expect(keys).not.toContain('OUTSIDE_VAR');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(outsideDir, { recursive: true, force: true });
+    }
+  });
+
+  test('skips files larger than maxFileSizeBytes (1 MB) safely', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-large-'));
+    try {
+      fs.writeFileSync(path.join(tmpDir, 'small.js'), 'process.env.SMALL_VAR;\n');
+      const bigContent = '// ' + 'x'.repeat(1024 * 1024 + 512) + '\nprocess.env.BIG_VAR;\n';
+      fs.writeFileSync(path.join(tmpDir, 'large.js'), bigContent);
+
+      const usages = await scanSourceFiles(tmpDir);
+      const keys = usages.map((u) => u.key);
+      expect(keys).toContain('SMALL_VAR');
+      expect(keys).not.toContain('BIG_VAR');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('returns empty array for empty repositories', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-empty-'));
+    try {
+      const usages = await scanSourceFiles(tmpDir);
+      expect(usages).toEqual([]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

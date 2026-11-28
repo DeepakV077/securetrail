@@ -4,11 +4,12 @@
 // appear as inline annotations on your PR diffs.
 
 import { AnalysisResult, EnvVar, EnvUsage, FrameworkWarning } from '../types';
-import * as path from 'path';
+import { computeFingerprint } from '../core/findings/fingerprint';
+import { normalizeReportPath, toSarifUri } from '../reporting/utils/pathNormalizer';
 
 const TOOL_NAME = 'securetrail';
-const TOOL_VERSION = '1.0.0';
-const TOOL_URI = 'https://github.com/akshitaa011/securetrail';
+const TOOL_VERSION = '1.1.0';
+const TOOL_URI = 'https://github.com/DeepakV077/securetrail';
 
 export function generateSarifReport(result: AnalysisResult): object {
   const results: object[] = [];
@@ -73,9 +74,6 @@ export function generateSarifReport(result: AnalysisResult): object {
           },
         },
         results,
-        originalUriBaseIds: {
-          SRCROOT: { uri: `file://${result.projectRoot}/` },
-        },
       },
     ],
   };
@@ -85,70 +83,91 @@ export function printSarifReport(result: AnalysisResult): void {
   console.log(JSON.stringify(generateSarifReport(result), null, 2));
 }
 
+function buildLocation(projectRoot: string, rawFile: string, startLine: number, startColumn?: number) {
+  const relPosix = normalizeReportPath(projectRoot, rawFile);
+  const uri = toSarifUri(relPosix);
+  const region: { startLine: number; startColumn?: number } = {
+    startLine: Math.max(1, startLine),
+  };
+  if (startColumn !== undefined && startColumn >= 1) {
+    region.startColumn = startColumn;
+  }
+  return {
+    relPosix,
+    location: {
+      physicalLocation: {
+        artifactLocation: {
+          uri,
+        },
+        region,
+      },
+    },
+  };
+}
+
+function buildPartialFingerprints(
+  ruleId: string,
+  relPosix: string,
+  startLine: number,
+  discriminator: string
+): Record<string, string> {
+  const fp = computeFingerprint({
+    scanner: 'legacy-env',
+    ruleId,
+    file: relPosix,
+    startLine: Math.max(1, startLine),
+    discriminator,
+  });
+  return {
+    'securetrail/v1': fp,
+  };
+}
+
 function makeDeadVarResult(v: EnvVar, projectRoot: string): object {
+  const line = v.line ?? 1;
+  const { relPosix, location } = buildLocation(projectRoot, v.file, line);
   return {
     ruleId: 'securetrail001',
     level: 'warning',
     message: {
       text: `"${v.key}" is declared in .env but never used in source code. Consider removing it.`,
     },
-    locations: [
-      {
-        physicalLocation: {
-          artifactLocation: {
-            uri: path.relative(projectRoot, v.file),
-            uriBaseId: 'SRCROOT',
-          },
-          region: {
-            startLine: v.line ?? 1,
-          },
-        },
-      },
-    ],
+    locations: [location],
+    partialFingerprints: buildPartialFingerprints('securetrail001', relPosix, line, v.key),
   };
 }
 
 function makeMissingVarResult(u: EnvUsage, projectRoot: string): object {
+  const line = u.line ?? 1;
+  const { relPosix, location } = buildLocation(projectRoot, u.file, line, u.column + 1);
   return {
     ruleId: 'securetrail002',
     level: 'error',
     message: {
       text: `"${u.key}" is accessed via ${u.accessPattern} but is not declared in .env. This will be undefined at runtime.`,
     },
-    locations: [
-      {
-        physicalLocation: {
-          artifactLocation: {
-            uri: path.relative(projectRoot, u.file),
-            uriBaseId: 'SRCROOT',
-          },
-          region: {
-            startLine: u.line,
-            startColumn: u.column + 1,
-          },
-        },
-      },
-    ],
+    locations: [location],
+    partialFingerprints: buildPartialFingerprints('securetrail002', relPosix, line, u.key),
   };
 }
 
 function makeWarningResult(w: FrameworkWarning, projectRoot: string): object {
+  const line = w.line ?? 1;
+  const relPosix = w.file ? normalizeReportPath(projectRoot, w.file) : '.';
+  const locations = w.file
+    ? [buildLocation(projectRoot, w.file, line).location]
+    : [];
+
   return {
     ruleId: 'securetrail003',
     level: w.severity === 'error' ? 'error' : 'warning',
     message: { text: w.message },
-    locations: w.file
-      ? [
-        {
-          physicalLocation: {
-            artifactLocation: {
-              uri: path.relative(projectRoot, w.file),
-              uriBaseId: 'SRCROOT',
-            },
-            region: { startLine: w.line ?? 1 },
-          },
-        },
-      ]
-      : [],
+    locations,
+    partialFingerprints: buildPartialFingerprints(
+      'securetrail003',
+      relPosix,
+      line,
+      `${w.key}:${w.severity}`
+    ),
   };
 }

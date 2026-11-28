@@ -8,8 +8,8 @@ import * as path from 'path';
 import { parse, ParserPlugin } from '@babel/parser';
 import traverse, { NodePath, Scope } from '@babel/traverse';
 import * as t from '@babel/types';
-import { glob } from 'glob';
 import { EnvUsage } from '../types';
+import { readFileSafe, walkFilesSafe } from '../utils/filesystem/safeFs';
 
 const SOURCE_EXTENSIONS = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'];
 
@@ -21,39 +21,83 @@ const DEFAULT_EXCLUDE_DIRS = [
   '.cache',
   'coverage',
   '__pycache__',
+  '.git',
 ];
+
+function globPatternToRegExp(pattern: string): RegExp {
+  const normalized = pattern.replace(/\\/g, '/').replace(/^\.\//, '');
+  let regexStr = '^';
+  let i = 0;
+  while (i < normalized.length) {
+    const ch = normalized[i];
+    if (ch === '*' && normalized[i + 1] === '*') {
+      if (normalized[i + 2] === '/') {
+        regexStr += '(?:.*/)?';
+        i += 3;
+      } else {
+        regexStr += '.*';
+        i += 2;
+      }
+    } else if (ch === '*') {
+      regexStr += '[^/]*';
+      i += 1;
+    } else if (ch === '?') {
+      regexStr += '[^/]';
+      i += 1;
+    } else {
+      regexStr += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      i += 1;
+    }
+  }
+  regexStr += '$';
+  return new RegExp(regexStr);
+}
 
 /**
  * Scan all source files in a directory and return every env var usage.
+ * Uses walkFilesSafe() to enforce path-boundary, symlink, and file-size protections.
  */
 export async function scanSourceFiles(
   root: string,
   include?: string[],
   exclude?: string[]
 ): Promise<EnvUsage[]> {
-  const patterns = include?.length
-    ? include
-    : SOURCE_EXTENSIONS.map((ext) => `**/*${ext}`);
+  const excludeDirs = [
+    ...DEFAULT_EXCLUDE_DIRS,
+    ...(exclude || []).map((entry) =>
+      entry.replace(/\\/g, '/').replace(/^\*\*\//, '').replace(/\/\*\*$/, '')
+    ),
+  ];
 
-  const excludeDirs = [...DEFAULT_EXCLUDE_DIRS, ...(exclude || [])];
-  const ignorePattern = excludeDirs.map((d) => `**/${d}/**`);
+  const hasInclude = Boolean(include && include.length > 0);
+  const walkResult = await walkFilesSafe(root, {
+    excludeDirs,
+    extensions: hasInclude ? undefined : SOURCE_EXTENSIONS,
+    followSymlinks: false,
+  });
 
+  const includeMatchers = hasInclude ? include!.map(globPatternToRegExp) : null;
+  const resolvedRoot = fs.existsSync(root) ? fs.realpathSync(root) : path.resolve(root);
   const allUsages: EnvUsage[] = [];
 
-  for (const pattern of patterns) {
-    const files = await glob(pattern, {
-      cwd: root,
-      ignore: ignorePattern,
-      absolute: true,
-    });
-
-    for (const file of files) {
-      try {
-        const usages = scanFile(file);
-        allUsages.push(...usages);
-      } catch {
-        // Silently skip files that can't be parsed
+  for (const file of walkResult.files) {
+    if (includeMatchers) {
+      const relPosix = path.relative(resolvedRoot, file).replace(/\\/g, '/');
+      if (!includeMatchers.some((re) => re.test(relPosix))) {
+        continue;
       }
+    }
+
+    const readRes = readFileSafe(file, resolvedRoot);
+    if (!readRes.ok || readRes.content === undefined) {
+      continue;
+    }
+
+    try {
+      const usages = scanFile(file, readRes.content);
+      allUsages.push(...usages);
+    } catch {
+      // Silently skip files that can't be parsed
     }
   }
 
@@ -71,8 +115,8 @@ export async function scanSourceFiles(
  *   - import.meta.env.KEY                      → static (Vite)
  *   - const { KEY } = process.env              → static (destructuring)
  */
-export function scanFile(filePath: string): EnvUsage[] {
-  const code = fs.readFileSync(filePath, 'utf-8');
+export function scanFile(filePath: string, preloadedContent?: string): EnvUsage[] {
+  const code = preloadedContent ?? fs.readFileSync(filePath, 'utf-8');
   const ext = path.extname(filePath).toLowerCase();
   const plugins = getBabelPlugins(ext);
 
