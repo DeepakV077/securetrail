@@ -1,32 +1,53 @@
 {
-  "name": "@DeepakV077/securetrail",
+  "name": "securetrail",
   "version": "1.1.0",
   "description": "Developer-first security intelligence — secrets, environment, dependencies, SAST, risk scoring, and SARIF reporting",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schemas/report.schema.json": "./schemas/report.schema.json"
+  },
   "bin": {
     "securetrail": "dist/cli.js"
   },
   "files": [
-    "dist",
-    "schemas",
-    "README.md"
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "schemas/report.schema.json",
+    "README.md",
+    "LICENSE"
   ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "build": "tsc",
     "dev": "ts-node src/cli.ts",
     "test": "jest",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "keywords": [
+    "security",
+    "sast",
+    "secrets",
+    "sarif",
+    "devsecops",
     "env",
-    "dotenv",
-    "linter",
+    "dependency-scanner",
     "static-analysis",
-    "cli",
-    "devtools"
+    "cli"
   ],
-  "author": "Akshita",
+  "author": "Deepak V",
   "license": "MIT",
+  "homepage": "https://github.com/DeepakV077/securetrail#readme",
+  "bugs": {
+    "url": "https://github.com/DeepakV077/securetrail/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/DeepakV077/securetrail.git"
