@@ -35,7 +35,7 @@ const program = new Command();
 program
   .name('securetrail')
   .description('Static analysis for environment variables — dead, missing, empty, duplicate, and security checks')
-  .version('1.1.0');
+  .version('1.2.0');
 
 program
   .command('check [root]', { isDefault: true })

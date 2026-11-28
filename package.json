@@ -1,6 +1,6 @@
 {
   "name": "securetrail",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Developer-first security intelligence — secrets, environment, dependencies, SAST, risk scoring, and SARIF reporting",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

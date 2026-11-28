@@ -34,7 +34,7 @@ describe('M8 Stage 3: GitHub Action, CI Workflow & Package Metadata', () => {
   test('package.json metadata and CLI version are aligned', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));
     expect(pkg.name).toBe('securetrail');
-    expect(pkg.version).toBe('1.1.0');
+    expect(pkg.version).toBe('1.2.0');
     expect(pkg.repository.url).toBe('https://github.com/DeepakV077/securetrail.git');
     expect(pkg.bin.securetrail).toBe('dist/cli.js');
     expect(pkg.files).toEqual(
