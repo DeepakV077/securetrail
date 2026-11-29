@@ -11,16 +11,22 @@ export function detectFramework(root: string): Framework {
 
   let pkg: Record<string, unknown>;
   try {
-    pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return 'unknown';
+    }
+    pkg = parsed as Record<string, unknown>;
   } catch {
     return 'unknown';
   }
 
-  const deps = {
-    ...((pkg.dependencies as Record<string, string>) || {}),
-    ...((pkg.devDependencies as Record<string, string>) || {}),
-  };
-  const d = Object.keys(deps);
+  const rawDeps = pkg.dependencies && typeof pkg.dependencies === 'object' && !Array.isArray(pkg.dependencies)
+    ? (pkg.dependencies as Record<string, unknown>)
+    : {};
+  const rawDevDeps = pkg.devDependencies && typeof pkg.devDependencies === 'object' && !Array.isArray(pkg.devDependencies)
+    ? (pkg.devDependencies as Record<string, unknown>)
+    : {};
+  const d = Array.from(new Set([...Object.keys(rawDeps), ...Object.keys(rawDevDeps)]));
 
   // Order matters — check most specific first
   if (d.includes('next'))                                          return 'nextjs';
@@ -59,7 +65,11 @@ export function findWorkspaceRoots(root: string): string[] {
 
   let pkg: Record<string, unknown>;
   try {
-    pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return [root];
+    }
+    pkg = parsed as Record<string, unknown>;
   } catch {
     return [root];
   }

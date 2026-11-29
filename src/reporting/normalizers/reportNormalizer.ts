@@ -137,7 +137,12 @@ export function normalizeScanReport(scanReport: ScanReport): NormalizedReport {
   for (const fd of scanReport.fileDiagnostics) {
     diagnostics.push({
       source: 'filesystem',
-      level: fd.code === 'PERMISSION_DENIED' || fd.code === 'READ_ERROR' ? 'error' : 'warning',
+      level:
+        fd.code === 'PERMISSION_DENIED' || fd.code === 'READ_ERROR'
+          ? 'error'
+          : fd.code === 'GENERATED_FILE_SKIPPED'
+            ? 'info'
+            : 'warning',
       code: fd.code,
       message: sanitizeReportText(fd.message, 500),
       file: normalizeReportPath(projectRoot, fd.file),
@@ -178,7 +183,8 @@ export function normalizeScanReport(scanReport: ScanReport): NormalizedReport {
       a.message.localeCompare(b.message)
   );
 
-  const totalDurationMs = scanners.reduce((acc, s) => acc + s.durationMs, 0);
+  const aggregateScannerMs = scanners.reduce((acc, s) => acc + s.durationMs, 0);
+  const totalDurationMs = scanReport.totalDurationMs ?? aggregateScannerMs;
 
   return {
     schemaVersion: REPORT_FORMAT_SCHEMA_VERSION,
@@ -192,6 +198,8 @@ export function normalizeScanReport(scanReport: ScanReport): NormalizedReport {
       hasFailures: scanReport.hasFailures,
       timestamp: scanReport.timestamp,
       durationMs: totalDurationMs,
+      aggregateScannerMs,
+      ...(scanReport.coverage ? { coverage: scanReport.coverage } : {}),
       scanners,
     },
     summary,

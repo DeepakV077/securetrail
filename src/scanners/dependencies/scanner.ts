@@ -4,6 +4,7 @@
 
 import * as path from 'path';
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
+import { SECURETRAIL_VERSION } from '../../core/version';
 import { RawFinding, Severity } from '../../core/findings/finding';
 import { normalizeRelativePath } from '../../core/findings/fingerprint';
 import { readFileSafe, walkFilesSafe } from '../../utils/filesystem/safeFs';
@@ -19,6 +20,7 @@ import { VulnerabilityProvider, VulnerabilityQuery } from './providers/vulnerabi
 import { DEPENDENCY_RULE_MAP } from './rules/dependencyRules';
 import { DependencyScannerConfig, ParsedLockfile } from './types';
 import { VulnerabilityCache } from './utils/cache';
+import { WorkspaceLockfileResolver } from './utils/lockfileResolver';
 
 function computeDependencyPaths(
   edges: Map<string, string[]>,
@@ -72,22 +74,36 @@ function computeDependencyPaths(
 function mapSeverityToVulnRuleId(severity: Severity): string {
   switch (severity) {
     case 'critical': return 'DEP-001';
-    case 'high':     return 'DEP-002';
-    case 'medium':   return 'DEP-003';
-    default:         return 'DEP-004';
+    case 'high': return 'DEP-002';
+    case 'medium': return 'DEP-003';
+    default: return 'DEP-004';
   }
 }
 
 export class DependencyScanner implements Scanner {
   public readonly id = 'dependencies' as const;
   public readonly name = 'Dependency Vulnerability Scanner';
-  public readonly version = '1.2.0';
+  public readonly version = SECURETRAIL_VERSION;
   public readonly supportedExtensions: readonly string[] = [];
+
+  private defaultProviderCacheTtlMs?: number;
+  private defaultProvider?: OsvProvider;
 
   constructor(
     private readonly defaultConfig: DependencyScannerConfig = {},
     private readonly injectedProvider?: VulnerabilityProvider
-  ) {}
+  ) { }
+
+  private getProvider(cacheTtlMs?: number): VulnerabilityProvider {
+    if (this.injectedProvider) return this.injectedProvider;
+    if (!this.defaultProvider || this.defaultProviderCacheTtlMs !== cacheTtlMs) {
+      this.defaultProviderCacheTtlMs = cacheTtlMs;
+      this.defaultProvider = new OsvProvider({
+        cache: new VulnerabilityCache({ ttlMs: cacheTtlMs }),
+      });
+    }
+    return this.defaultProvider;
+  }
 
   async scan(context: ScanContext): Promise<ScannerOutput> {
     const cfg: DependencyScannerConfig = {
@@ -147,13 +163,39 @@ export class DependencyScanner implements Scanner {
     }
 
     const rawFindings: RawFinding[] = [];
-    const lookupProvider =
-      this.injectedProvider ??
-      new OsvProvider({
-        cache: new VulnerabilityCache({ ttlMs: cfg.cacheTtlMs }),
+    const emitFinding = (finding: RawFinding) => {
+      rawFindings.push(finding);
+      context.onPartialFinding?.(finding);
+    };
+
+    if (context.abortSignal?.aborted) {
+      diagnostics.push({
+        level: 'warning',
+        code: 'SCANNER_CANCELLED',
+        message: 'Dependency scanner cancelled before scanning manifests.',
       });
+      return { findings: rawFindings, diagnostics, partial: true };
+    }
+
+    const lookupProvider = this.getProvider(cfg.cacheTtlMs);
+    const lockfileResolver = new WorkspaceLockfileResolver(context.projectRoot, files);
+    const parsedLockfileCache = new Map<string, ParsedLockfile | null>();
+    const reportedAmbiguousDirs = new Set<string>();
+    const reportedBadLockfiles = new Set<string>();
 
     for (const manifestPath of manifestFiles) {
+      if (
+        context.abortSignal?.aborted ||
+        (context.deadlineAt !== undefined && Date.now() >= context.deadlineAt)
+      ) {
+        partial = true;
+        diagnostics.push({
+          level: 'warning',
+          code: 'SCANNER_CANCELLED',
+          message: 'Dependency scanner aborted before completing all manifests.',
+        });
+        return { findings: rawFindings, diagnostics, partial: true };
+      }
       const relManifest = normalizeRelativePath(context.projectRoot, manifestPath);
       const manifestRead = readFileSafe(manifestPath, context.projectRoot, context.config.maxFileSizeBytes);
       if (!manifestRead.ok || manifestRead.content === undefined) {
@@ -183,7 +225,7 @@ export class DependencyScanner implements Scanner {
 
       // License analysis (DEP-012)
       const licenseRes = analyzeLicenses(manifest, cfg);
-      rawFindings.push(...licenseRes.findings);
+      for (const lf of licenseRes.findings) emitFinding(lf);
       if (licenseRes.missingLicenseMetadata) {
         diagnostics.push({
           level: 'info',
@@ -193,44 +235,62 @@ export class DependencyScanner implements Scanner {
         });
       }
 
-      // Find sibling lockfile (npm > pnpm > yarn)
-      const dir = path.dirname(manifestPath);
-      const lockCandidates: Array<{ name: string; pm: 'npm' | 'pnpm' | 'yarn' }> = [
-        { name: 'package-lock.json', pm: 'npm' },
-        { name: 'pnpm-lock.yaml', pm: 'pnpm' },
-        { name: 'yarn.lock', pm: 'yarn' },
-      ];
+      // Resolve sibling or ancestor workspace-root lockfile (without re-parsing shared lockfiles)
+      const resolution = lockfileResolver.resolveForManifest(manifestPath);
+      if (resolution.ambiguousInDir && resolution.ambiguousInDir.length > 1) {
+        const ambigDir = path.dirname(resolution.ambiguousInDir[0].filePath);
+        if (!reportedAmbiguousDirs.has(ambigDir)) {
+          reportedAmbiguousDirs.add(ambigDir);
+          const names = resolution.ambiguousInDir.map((c) => c.name).join(', ');
+          diagnostics.push({
+            level: 'warning',
+            code: 'AMBIGUOUS_LOCKFILE',
+            file: normalizeRelativePath(context.projectRoot, resolution.ambiguousInDir[0].filePath),
+            message: `Multiple lockfiles detected (${names}) in ${normalizeRelativePath(context.projectRoot, ambigDir) || '.'}; using ${resolution.selected?.name}.`,
+          });
+        }
+      }
 
       let parsedLockfile: ParsedLockfile | undefined;
-      for (const cand of lockCandidates) {
-        const candPath = path.join(dir, cand.name);
-        if (!files.some((f) => path.resolve(f) === path.resolve(candPath))) continue;
-
-        const lockRead = readFileSafe(candPath, context.projectRoot, Math.max(context.config.maxFileSizeBytes, 5 * 1024 * 1024));
-        if (!lockRead.ok || lockRead.content === undefined) {
-          if (lockRead.diagnostic) {
-            diagnostics.push({
-              level: 'error',
-              code: lockRead.diagnostic.code,
-              file: lockRead.diagnostic.file,
-              message: lockRead.diagnostic.message,
-            });
-            partial = true;
+      if (resolution.selected) {
+        const absLockPath = path.resolve(resolution.selected.filePath);
+        if (parsedLockfileCache.has(absLockPath)) {
+          parsedLockfile = parsedLockfileCache.get(absLockPath) ?? undefined;
+        } else {
+          const lockRead = readFileSafe(
+            absLockPath,
+            context.projectRoot,
+            Math.max(context.config.maxFileSizeBytes, 5 * 1024 * 1024)
+          );
+          if (!lockRead.ok || lockRead.content === undefined) {
+            if (lockRead.diagnostic) {
+              diagnostics.push({
+                level: 'error',
+                code: lockRead.diagnostic.code,
+                file: lockRead.diagnostic.file,
+                message: lockRead.diagnostic.message,
+              });
+              partial = true;
+            }
+            parsedLockfileCache.set(absLockPath, null);
+          } else {
+            const relLock = normalizeRelativePath(context.projectRoot, absLockPath);
+            if (resolution.selected.pm === 'npm') {
+              parsedLockfile = parsePackageLock(lockRead.content, absLockPath, relLock);
+            } else if (resolution.selected.pm === 'pnpm') {
+              parsedLockfile = parsePnpmLock(lockRead.content, absLockPath, relLock);
+            } else {
+              parsedLockfile = parseYarnLock(lockRead.content, absLockPath, relLock);
+            }
+            parsedLockfileCache.set(absLockPath, parsedLockfile);
           }
-          continue;
         }
-
-        const relLock = normalizeRelativePath(context.projectRoot, candPath);
-        if (cand.pm === 'npm') parsedLockfile = parsePackageLock(lockRead.content, candPath, relLock);
-        else if (cand.pm === 'pnpm') parsedLockfile = parsePnpmLock(lockRead.content, candPath, relLock);
-        else parsedLockfile = parseYarnLock(lockRead.content, candPath, relLock);
-        break;
       }
 
       // DEP-007: Manifest without lockfile
       if (!parsedLockfile) {
         const rule = DEPENDENCY_RULE_MAP.get('DEP-007')!;
-        rawFindings.push({
+        emitFinding({
           ruleId: rule.id,
           scanner: 'dependencies',
           title: 'Dependency manifest exists without a lockfile',
@@ -241,11 +301,12 @@ export class DependencyScanner implements Scanner {
           remediation: rule.remediation,
           fingerprintDiscriminator: `no-lockfile:${relManifest}`,
         });
-      } else if (parsedLockfile.malformed || parsedLockfile.unsupported) {
+      } else if ((parsedLockfile.malformed || parsedLockfile.unsupported) && !reportedBadLockfiles.has(parsedLockfile.filePath)) {
         // DEP-008: Malformed or unsupported lockfile
+        reportedBadLockfiles.add(parsedLockfile.filePath);
         const rule = DEPENDENCY_RULE_MAP.get('DEP-008')!;
         partial = true;
-        rawFindings.push({
+        emitFinding({
           ruleId: rule.id,
           scanner: 'dependencies',
           title: parsedLockfile.unsupported ? 'Unsupported lockfile version' : 'Malformed lockfile',
@@ -258,7 +319,10 @@ export class DependencyScanner implements Scanner {
         });
       }
 
-      const graph = buildDependencyGraph(manifest, parsedLockfile, cfg);
+      const graph = buildDependencyGraph(manifest, parsedLockfile, cfg, {
+        filterToReachable:
+          resolution.isSharedWorkspaceLockfile || Boolean(resolution.isWorkspaceRootManifest),
+      });
 
       // DEP-009: Unresolved dependency versions when a valid lockfile is present
       if (parsedLockfile && !parsedLockfile.malformed && !parsedLockfile.unsupported) {
@@ -347,6 +411,7 @@ export class DependencyScanner implements Scanner {
           enabled: cfg.vulnerabilityLookup,
           timeoutMs: cfg.timeoutMs,
           maxConcurrency: cfg.maxConcurrency,
+          abortSignal: context.abortSignal,
         });
 
         for (const d of lookupRes.diagnostics) {
@@ -375,6 +440,18 @@ export class DependencyScanner implements Scanner {
             if (!rec.installedVersion) continue;
 
             const isDirect = matchingRecs.some((r) => r.isDirect);
+            const allScopes = matchingRecs.flatMap((r) => r.scopes);
+            const hasProdScope = allScopes.includes('prod');
+            const isDevOnly = !hasProdScope && allScopes.includes('dev');
+            const isOptionalOnly = !hasProdScope && !isDevOnly && allScopes.includes('optional');
+            const isPeerOnly = !hasProdScope && !isDevOnly && !isOptionalOnly && allScopes.includes('peer');
+            const dependencyScope = isDevOnly
+              ? 'dev'
+              : isOptionalOnly
+                ? 'optional'
+                : isPeerOnly
+                  ? 'peer'
+                  : 'prod';
             const allIntroducedBy = Array.from(
               new Set(matchingRecs.flatMap((r) => r.introducedBy))
             ).sort();
@@ -409,7 +486,9 @@ export class DependencyScanner implements Scanner {
               const severity: Severity = adv.severity?.normalizedSeverity ?? 'medium';
               const vulnRuleId = mapSeverityToVulnRuleId(severity);
               const vulnRule = DEPENDENCY_RULE_MAP.get(vulnRuleId)!;
-              const targetFile = parsedLockfile?.filePath ?? manifestPath;
+              const targetFile = resolution.isSharedWorkspaceLockfile
+                ? manifestPath
+                : (parsedLockfile?.filePath ?? manifestPath);
 
               const parentPkg = allIntroducedBy[0] ?? null;
               const remediationType =
@@ -432,7 +511,7 @@ export class DependencyScanner implements Scanner {
 
               const pathSummary = fallbackPaths.map((p) => p.join(' -> ')).join(' | ');
 
-              rawFindings.push({
+              emitFinding({
                 ruleId: vulnRule.id,
                 scanner: 'dependencies',
                 title: `${adv.id}: ${rec.name}@${rec.installedVersion}`,
@@ -457,6 +536,13 @@ export class DependencyScanner implements Scanner {
                   affectedRange: evalRes.matchedRange,
                   fixedVersions: evalRes.fixedVersions,
                   remediationType,
+                  isDev: isDevOnly,
+                  isOptional: isOptionalOnly,
+                  isPeer: isPeerOnly,
+                  dependencyScope,
+                  manifestPath: relManifest,
+                  lockfilePath: parsedLockfile?.relPath,
+                  rootCauseKey: `dep:${rec.name}@${rec.installedVersion}:${adv.id}`,
                   groupKey: `${adv.id}::${targetPkgId}`,
                 },
               });
@@ -482,6 +568,11 @@ export class DependencyScanner implements Scanner {
                     advisoryId: adv.id,
                     introducedBy: allIntroducedBy,
                     dependencyPaths: fallbackPaths,
+                    isDev: isDevOnly,
+                    isOptional: isOptionalOnly,
+                    isPeer: isPeerOnly,
+                    dependencyScope,
+                    rootCauseKey: `dep:${rec.name}@${rec.installedVersion}:${adv.id}`,
                     groupKey: `${adv.id}::${targetPkgId}`,
                   },
                 });
@@ -507,6 +598,11 @@ export class DependencyScanner implements Scanner {
                     fixedVersions: evalRes.fixedVersions,
                     introducedBy: allIntroducedBy,
                     dependencyPaths: fallbackPaths,
+                    isDev: isDevOnly,
+                    isOptional: isOptionalOnly,
+                    isPeer: isPeerOnly,
+                    dependencyScope,
+                    rootCauseKey: `dep:${rec.name}@${rec.installedVersion}:${adv.id}`,
                     groupKey: `${adv.id}::${targetPkgId}`,
                   },
                 });

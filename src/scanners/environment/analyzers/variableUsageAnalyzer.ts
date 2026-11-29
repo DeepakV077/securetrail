@@ -6,11 +6,12 @@ import { parse, ParserPlugin } from '@babel/parser';
 import traverse from '@babel/traverse';
 import * as t from '@babel/types';
 import * as path from 'path';
-import { ScannerDiagnostic } from '../../../core/engine/scanContext';
+import { ScanSharedCache, ScannerDiagnostic } from '../../../core/engine/scanContext';
 import { RawFinding } from '../../../core/findings/finding';
 import { scanFile } from '../../../scanner/sourceScanner';
 import { EnvUsage } from '../../../types';
 import { readFileSafe } from '../../../utils/filesystem/safeFs';
+import { parseSastFile } from '../../sast/parser/astParser';
 import { ENVIRONMENT_RULE_MAP } from '../rules/environmentRules';
 import { EnvFileInfo, SourceFallbackUsage } from '../types';
 import { isSensitiveVarName, isWeakOrPlaceholderFallback } from '../utils/valueClassifier';
@@ -21,21 +22,28 @@ const OS_GLOBALS = new Set([
 ]);
 const VITE_BUILTINS = new Set(['MODE', 'BASE_URL', 'PROD', 'DEV', 'SSR']);
 
+const BASE_BABEL_PLUGINS: readonly ParserPlugin[] = [
+  'decorators-legacy',
+  'classProperties',
+  'optionalChaining',
+  'nullishCoalescingOperator',
+  'importMeta',
+  'dynamicImport',
+  'exportDefaultFrom',
+  'exportNamespaceFrom',
+];
+
+const BABEL_PLUGIN_CACHE: Record<string, ParserPlugin[]> = {
+  '.ts': [...BASE_BABEL_PLUGINS, 'typescript'],
+  '.tsx': [...BASE_BABEL_PLUGINS, 'typescript', 'jsx'],
+  '.jsx': [...BASE_BABEL_PLUGINS, 'flow', 'jsx'],
+  '.js': [...BASE_BABEL_PLUGINS, 'flow'],
+  '.mjs': [...BASE_BABEL_PLUGINS, 'flow'],
+  '.cjs': [...BASE_BABEL_PLUGINS, 'flow'],
+};
+
 function getBabelPlugins(ext: string): ParserPlugin[] {
-  const base: ParserPlugin[] = [
-    'decorators-legacy',
-    'classProperties',
-    'optionalChaining',
-    'nullishCoalescingOperator',
-    'importMeta',
-    'dynamicImport',
-    'exportDefaultFrom',
-    'exportNamespaceFrom',
-  ];
-  if (ext === '.ts' || ext === '.tsx') base.push('typescript');
-  else base.push('flow');
-  if (ext === '.jsx' || ext === '.tsx') base.push('jsx');
-  return base;
+  return BABEL_PLUGIN_CACHE[ext] ?? BABEL_PLUGIN_CACHE['.js'];
 }
 
 function isEnvMemberExpr(node: t.Node | null | undefined): string | null {
@@ -61,23 +69,7 @@ function isEnvMemberExpr(node: t.Node | null | undefined): string | null {
   return null;
 }
 
-/**
- * Use Babel AST to detect hardcoded string fallbacks like:
- *   process.env.JWT_SECRET || 'dev-secret'
- *   process.env.API_KEY ?? 'changeme'
- *   const { SECRET = 'hardcoded' } = process.env
- */
-export function detectFallbackUsages(code: string, filePath: string): SourceFallbackUsage[] {
-  const ext = path.extname(filePath).toLowerCase();
-  const plugins = getBabelPlugins(ext);
-
-  let ast: t.File;
-  try {
-    ast = parse(code, { sourceType: 'module', plugins, errorRecovery: true });
-  } catch {
-    return [];
-  }
-
+export function detectFallbackUsagesFromAst(ast: t.File, filePath: string): SourceFallbackUsage[] {
   const fallbacks: SourceFallbackUsage[] = [];
 
   traverse(ast, {
@@ -135,37 +127,76 @@ export function detectFallbackUsages(code: string, filePath: string): SourceFall
   return fallbacks;
 }
 
-export function analyzeVariableUsage(
+/**
+ * Use Babel AST to detect hardcoded string fallbacks like:
+ *   process.env.JWT_SECRET || 'dev-secret'
+ *   process.env.API_KEY ?? 'changeme'
+ *   const { SECRET = 'hardcoded' } = process.env
+ */
+export function detectFallbackUsages(code: string, filePath: string): SourceFallbackUsage[] {
+  const ext = path.extname(filePath).toLowerCase();
+  const plugins = getBabelPlugins(ext);
+
+  let ast: t.File;
+  try {
+    ast = parse(code, { sourceType: 'module', plugins, errorRecovery: true });
+  } catch {
+    return [];
+  }
+
+  return detectFallbackUsagesFromAst(ast, filePath);
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+export async function analyzeVariableUsage(
   projectRoot: string,
   candidateFiles: readonly string[],
   envFiles: readonly EnvFileInfo[],
   framework: string,
   maxFileSizeBytes: number,
   sensitiveVarNames: readonly string[] = [],
-  allowedPublicVars: readonly string[] = []
-): {
+  allowedPublicVars: readonly string[] = [],
+  cancellation: { abortSignal?: AbortSignal; deadlineAt?: number; sharedCache?: ScanSharedCache } = {}
+): Promise<{
   findings: RawFinding[];
   usages: EnvUsage[];
   diagnostics: ScannerDiagnostic[];
   partial: boolean;
-} {
+}> {
   const findings: RawFinding[] = [];
   const usages: EnvUsage[] = [];
   const fallbacks: SourceFallbackUsage[] = [];
   const diagnostics: ScannerDiagnostic[] = [];
   let partial = false;
+  let processedSinceYield = 0;
 
   for (const filePath of candidateFiles) {
+    if (
+      cancellation.abortSignal?.aborted ||
+      (cancellation.deadlineAt !== undefined && Date.now() >= cancellation.deadlineAt)
+    ) {
+      partial = true;
+      break;
+    }
+
     const ext = path.extname(filePath).toLowerCase();
     if (!CODE_EXTENSIONS.has(ext)) continue;
 
-    const readRes = readFileSafe(filePath, projectRoot, maxFileSizeBytes);
+    const readRes = readFileSafe(
+      filePath,
+      projectRoot,
+      maxFileSizeBytes,
+      cancellation.sharedCache?.pathCache
+    );
     if (!readRes.ok || readRes.content === undefined) {
       if (readRes.diagnostic) {
         diagnostics.push({
           level:
             readRes.diagnostic.code === 'PERMISSION_DENIED' ||
-            readRes.diagnostic.code === 'READ_ERROR'
+              readRes.diagnostic.code === 'READ_ERROR'
               ? 'error'
               : 'warning',
           message: readRes.diagnostic.message,
@@ -182,11 +213,46 @@ export function analyzeVariableUsage(
       continue;
     }
 
-    try {
-      usages.push(...scanFile(filePath));
-      fallbacks.push(...detectFallbackUsages(readRes.content, filePath));
-    } catch {
-      // Malformed files shouldn't crash the scan
+    // Conservative lexical prefilter: every supported env-access pattern contains "env"
+    if (readRes.content.includes('env')) {
+      try {
+        let ast: t.File | null = null;
+        if (cancellation.sharedCache) {
+          const parsed = parseSastFile(
+            filePath,
+            filePath,
+            readRes.content,
+            {},
+            cancellation.sharedCache
+          );
+          if (parsed?.ast) {
+            ast = parsed.ast;
+          }
+        }
+        if (!ast) {
+          const plugins = getBabelPlugins(ext);
+          try {
+            ast = parse(readRes.content, { sourceType: 'module', plugins, errorRecovery: true });
+          } catch {
+            try {
+              ast = parse(readRes.content, { sourceType: 'script', plugins, errorRecovery: true });
+            } catch {
+              ast = null;
+            }
+          }
+        }
+        if (ast) {
+          usages.push(...scanFile(filePath, readRes.content, ast));
+          fallbacks.push(...detectFallbackUsagesFromAst(ast, filePath));
+        }
+      } catch {
+        // Malformed files shouldn't crash the scan
+      }
+    }
+
+    processedSinceYield++;
+    if (processedSinceYield % 10 === 0) {
+      await yieldToEventLoop();
     }
   }
 

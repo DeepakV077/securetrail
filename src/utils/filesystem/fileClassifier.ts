@@ -30,12 +30,29 @@ export function isKnownBinaryExtension(filePath: string): boolean {
   return ext !== '' && KNOWN_BINARY_EXTENSIONS.has(ext);
 }
 
+const GENERATED_ARTIFACT_RE =
+  /(?:\.min\.(?:js|mjs|cjs|css)|\.bundle\.(?:js|mjs|cjs)|\.chunk\.(?:js|mjs|cjs|css)|\.map|\.tsbuildinfo)$/i;
+
+/**
+ * Identify compiled, minified, chunked, sourcemap, or TS incremental build artifacts
+ * independently of framework directory names.
+ */
+export function isGeneratedArtifactFile(filePath: string): { isGenerated: boolean; reason?: string } {
+  const base = path.basename(filePath);
+  if (GENERATED_ARTIFACT_RE.test(base)) {
+    const extMatch = base.match(GENERATED_ARTIFACT_RE)?.[0]?.toLowerCase() ?? 'generated';
+    return { isGenerated: true, reason: `generated/bundled artifact (${extMatch})` };
+  }
+  return { isGenerated: false };
+}
+
 /**
  * Inspect initial bytes of a buffer for NUL bytes or common binary magic headers
  * (PNG, JPEG, GIF, WebP/RIFF, WOFF, WOFF2, PDF, ZIP) to catch mislabeled binary files.
+ * UTF-16 LE/BE BOM-prefixed text files legitimately contain NUL bytes and are not flagged here.
  */
 export function hasBinaryMagicBytes(buf: Buffer): boolean {
-  const len = Math.min(buf.length, 512);
+  const len = Math.min(buf.length, 8192);
   if (len === 0) return false;
 
   // PNG: 89 50 4E 47
@@ -57,9 +74,98 @@ export function hasBinaryMagicBytes(buf: Buffer): boolean {
   ) {
     return true;
   }
+  // PDF: %PDF-
+  if (len >= 5 && buf.subarray(0, 5).toString('ascii') === '%PDF-') return true;
+  // ZIP: PK\x03\x04
+  if (len >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) return true;
+
+  // UTF-16 LE / BE BOM-prefixed files legitimately contain NUL bytes in ASCII characters.
+  if (len >= 2) {
+    if ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff)) {
+      return false;
+    }
+  }
 
   for (let i = 0; i < len; i++) {
     if (buf[i] === 0) return true;
   }
   return false;
+}
+
+export type TextEncoding = 'utf-8' | 'utf-8-bom' | 'utf-16le' | 'utf-16be';
+
+export interface DecodeTextResult {
+  ok: boolean;
+  content?: string;
+  encoding?: TextEncoding;
+  isBinary?: boolean;
+  errorCode?: 'BINARY_CONTENT' | 'UNSUPPORTED_ENCODING';
+  message?: string;
+}
+
+/**
+ * Decode a raw file buffer into text while handling UTF-8, UTF-8 BOM, UTF-16 LE BOM,
+ * and UTF-16 BE BOM. Rejects true binary files (magic headers or NUL bytes) and
+ * malformed/truncated UTF-16 byte streams with explicit diagnostics.
+ */
+export function decodeTextBuffer(buf: Buffer): DecodeTextResult {
+  if (buf.length === 0) {
+    return { ok: true, content: '', encoding: 'utf-8' };
+  }
+
+  // UTF-8 BOM: EF BB BF
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+    const payload = buf.subarray(3);
+    if (hasBinaryMagicBytes(payload) || payload.subarray(0, 8192).includes(0)) {
+      return {
+        ok: false,
+        isBinary: true,
+        errorCode: 'BINARY_CONTENT',
+        message: 'Binary NUL bytes detected in file',
+      };
+    }
+    return { ok: true, content: payload.toString('utf-8'), encoding: 'utf-8-bom' };
+  }
+
+  // UTF-16 LE BOM: FF FE
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+    const payload = buf.subarray(2);
+    if (payload.length % 2 !== 0) {
+      return {
+        ok: false,
+        errorCode: 'UNSUPPORTED_ENCODING',
+        message: 'Truncated UTF-16 LE byte stream (odd byte length)',
+      };
+    }
+    return { ok: true, content: payload.toString('utf16le'), encoding: 'utf-16le' };
+  }
+
+  // UTF-16 BE BOM: FE FF
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const payload = buf.subarray(2);
+    if (payload.length % 2 !== 0) {
+      return {
+        ok: false,
+        errorCode: 'UNSUPPORTED_ENCODING',
+        message: 'Truncated UTF-16 BE byte stream (odd byte length)',
+      };
+    }
+    const swapped = Buffer.allocUnsafe(payload.length);
+    for (let i = 0; i < payload.length; i += 2) {
+      swapped[i] = payload[i + 1];
+      swapped[i + 1] = payload[i];
+    }
+    return { ok: true, content: swapped.toString('utf16le'), encoding: 'utf-16be' };
+  }
+
+  if (hasBinaryMagicBytes(buf) || buf.subarray(0, 8192).includes(0)) {
+    return {
+      ok: false,
+      isBinary: true,
+      errorCode: 'BINARY_CONTENT',
+      message: 'Binary content detected',
+    };
+  }
+
+  return { ok: true, content: buf.toString('utf-8'), encoding: 'utf-8' };
 }

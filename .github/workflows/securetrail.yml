@@ -12,8 +12,18 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build, Typecheck & Test
-    runs-on: ubuntu-latest
+    name: Build, Typecheck & Test (${{ matrix.os }} / Node ${{ matrix.node-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node-version: '20'
+          - os: ubuntu-latest
+            node-version: '22'
+          - os: windows-latest
+            node-version: '20'
 
     steps:
       - name: Checkout code
@@ -22,23 +32,35 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: ${{ matrix.node-version }}
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
-      - name: TypeScript typecheck
-        run: npx tsc --noEmit
+      - name: Lint & TypeScript typecheck
+        run: npm run lint
 
       - name: Build
         run: npm run build
 
+      - name: Run tests with coverage gate
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == '20'
+        run: npx jest --coverage --coverageThreshold='{"global":{"statements":82,"lines":85,"functions":80,"branches":70}}'
+
       - name: Run tests
+        if: matrix.os != 'ubuntu-latest' || matrix.node-version != '20'
         run: npm test
+
+      - name: Check production dependency advisories
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == '20'
+        run: npm audit --omit=dev
 
       - name: Verify npm package dry-run
         run: npm pack --dry-run
+
+      - name: Check diff hygiene
+        run: git diff --check
 
   self-scan:
     name: SecureTrail Self-Scan (SARIF)

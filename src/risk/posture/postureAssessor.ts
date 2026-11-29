@@ -19,7 +19,8 @@ export function assessSecurityPosture(
   unassessedFingerprints: readonly string[],
   correlations: readonly FindingCorrelation[],
   attackChains: readonly AttackChain[],
-  remediationPlans: readonly RemediationPlan[]
+  remediationPlans: readonly RemediationPlan[],
+  completeness: { isScanComplete?: boolean; isGraphTruncated?: boolean } = {}
 ): SecurityPosture {
   const riskDist: Record<RiskLevel, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   const sevDist: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
@@ -54,7 +55,18 @@ export function assessSecurityPosture(
   const overallRiskScore =
     assessedFindings.length === 0 ? 0 : Math.round(0.7 * maxScore + 0.3 * meanScore);
 
-  const isComplete = unassessedFingerprints.length === 0;
+  const isScanComplete = completeness.isScanComplete ?? true;
+  const isGraphTruncated = completeness.isGraphTruncated ?? false;
+  const isComplete = isScanComplete && unassessedFingerprints.length === 0 && !isGraphTruncated;
+
+  const baseExplanation =
+    assessedFindings.length === 0
+      ? 'No findings were assessed.'
+      : `Calculated from ${assessedFindings.length} assessed finding(s) (70% peak risk ${maxScore} + 30% mean risk ${Math.round(meanScore)}).`;
+  const incompleteNotes: string[] = [];
+  if (!isScanComplete) incompleteNotes.push('underlying scan coverage was incomplete');
+  if (unassessedFingerprints.length > 0) incompleteNotes.push(`${unassessedFingerprints.length} finding(s) exceeded analysis budget`);
+  if (isGraphTruncated) incompleteNotes.push('correlation/attack-chain graph reached budget limits');
 
   return {
     totalFindings: allFindings.length,
@@ -72,11 +84,13 @@ export function assessSecurityPosture(
     byRuleCategory,
     remediationPlanCount: remediationPlans.length,
     isComplete,
+    isScanComplete,
+    isGraphTruncated,
     disclaimer:
       'Security posture is a static risk prioritization indicator based on observed findings, not a security certification or runtime guarantee.',
     explanation:
-      assessedFindings.length === 0
-        ? 'No findings were assessed.'
-        : `Calculated from ${assessedFindings.length} assessed finding(s) (70% peak risk ${maxScore} + 30% mean risk ${Math.round(meanScore)}).`,
+      incompleteNotes.length > 0
+        ? `${baseExplanation} Incomplete assessment: ${incompleteNotes.join('; ')}.`
+        : baseExplanation,
   };
 }

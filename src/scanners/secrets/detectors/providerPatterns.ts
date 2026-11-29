@@ -4,7 +4,7 @@
 import { Confidence, Severity } from '../../../core/findings/finding';
 import { SECRET_RULE_MAP } from '../rules/secretRules';
 import { RawSecretMatch } from '../types';
-import { MAX_LINE_SCAN_LENGTH } from '../utils/regexSafety';
+import { forEachLineChunk, MAX_LINE_SCAN_LENGTH } from '../utils/regexSafety';
 
 interface ProviderPatternSpec {
   ruleId: string;
@@ -123,44 +123,108 @@ const PROVIDER_SPECS: readonly ProviderPatternSpec[] = [
   },
 ];
 
-export function detectProviderSecrets(lines: readonly string[]): RawSecretMatch[] {
+function isValidJwtStructure(token: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  const [headerB64, payloadB64, signature] = parts;
+  if (!headerB64 || !payloadB64 || !signature || signature.length < 10) return false;
+  if (/^(?:signature|sig|placeholder|example|dummy|x+|a+)$/i.test(signature)) return false;
+
+  try {
+    const headerRaw = Buffer.from(headerB64, 'base64url').toString('utf8');
+    const payloadRaw = Buffer.from(payloadB64, 'base64url').toString('utf8');
+    const header = JSON.parse(headerRaw) as unknown;
+    const payload = JSON.parse(payloadRaw) as unknown;
+
+    if (!header || typeof header !== 'object' || Array.isArray(header)) return false;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+
+    const hdrObj = header as Record<string, unknown>;
+    return typeof hdrObj.alg === 'string' || typeof hdrObj.typ === 'string';
+  } catch {
+    return false;
+  }
+}
+
+export function detectProviderSecrets(
+  lines: readonly string[],
+  onTruncatedLine?: (lineNumber: number) => void,
+  chunkControl?: { abortSignal?: AbortSignal; deadlineAt?: number; onAborted?: () => void }
+): RawSecretMatch[] {
   const matches: RawSecretMatch[] = [];
+  const seenIndexByPos = new Map<string, number>();
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];
-    if (!rawLine || rawLine.length > MAX_LINE_SCAN_LENGTH) continue;
+    if (!rawLine) continue;
 
-    for (const spec of PROVIDER_SPECS) {
-      const rule = SECRET_RULE_MAP.get(spec.ruleId);
-      if (!rule) continue;
+    const { truncated, aborted } = forEachLineChunk(
+      rawLine,
+      (chunk, offset) => {
+        for (const spec of PROVIDER_SPECS) {
+          const rule = SECRET_RULE_MAP.get(spec.ruleId);
+          if (!rule) continue;
 
-      spec.regex.lastIndex = 0;
-      let m: RegExpExecArray | null;
-      while ((m = spec.regex.exec(rawLine)) !== null) {
-        const matchedValue = spec.captureGroup ? m[spec.captureGroup] : m[0];
-        if (!matchedValue) continue;
+          spec.regex.lastIndex = 0;
+          let m: RegExpExecArray | null;
+          while ((m = spec.regex.exec(chunk)) !== null) {
+            const matchedValue = spec.captureGroup ? m[spec.captureGroup] : m[0];
+            if (!matchedValue) continue;
+            if (spec.ruleId === 'SEC-SECRET-014' && !isValidJwtStructure(matchedValue)) {
+              continue;
+            }
 
-        let severity = spec.severityOverride ?? rule.defaultSeverity;
-        let confidence = spec.confidence;
-        if (spec.ruleId === 'SEC-SECRET-008' && matchedValue.includes('_test_')) {
-          severity = 'medium';
-          confidence = 'medium';
+            const absCol = offset + m.index;
+            const posKey = `${rule.id}:${i + 1}:${absCol}`;
+            const existingIdx = seenIndexByPos.get(posKey);
+            if (existingIdx !== undefined && matchedValue.length <= matches[existingIdx].matchedValue.length) {
+              continue;
+            }
+
+            let severity = spec.severityOverride ?? rule.defaultSeverity;
+            let confidence = spec.confidence;
+            if (spec.ruleId === 'SEC-SECRET-008' && matchedValue.includes('_test_')) {
+              severity = 'medium';
+              confidence = 'medium';
+            }
+
+            const lineText =
+              rawLine.length > MAX_LINE_SCAN_LENGTH
+                ? chunk
+                : rawLine;
+
+            const entry: RawSecretMatch = {
+              ruleId: rule.id,
+              title: spec.titleOverride ?? rule.name,
+              description: rule.description,
+              severity,
+              baseConfidence: confidence,
+              matchedValue,
+              startLine: i + 1,
+              startColumn: absCol,
+              lineText,
+              remediation: rule.remediation,
+              discriminator: `${rule.id}:${i + 1}:${absCol}`,
+            };
+
+            if (existingIdx !== undefined) {
+              matches[existingIdx] = entry;
+            } else {
+              seenIndexByPos.set(posKey, matches.length);
+              matches.push(entry);
+            }
+          }
         }
+      },
+      { abortSignal: chunkControl?.abortSignal, deadlineAt: chunkControl?.deadlineAt }
+    );
 
-        matches.push({
-          ruleId: rule.id,
-          title: spec.titleOverride ?? rule.name,
-          description: rule.description,
-          severity,
-          baseConfidence: confidence,
-          matchedValue,
-          startLine: i + 1,
-          startColumn: m.index,
-          lineText: rawLine,
-          remediation: rule.remediation,
-          discriminator: `${rule.id}:${i + 1}:${m.index}`,
-        });
-      }
+    if (aborted) {
+      chunkControl?.onAborted?.();
+      break;
+    }
+    if (truncated) {
+      onTruncatedLine?.(i + 1);
     }
   }
 

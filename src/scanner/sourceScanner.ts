@@ -115,19 +115,27 @@ export async function scanSourceFiles(
  *   - import.meta.env.KEY                      → static (Vite)
  *   - const { KEY } = process.env              → static (destructuring)
  */
-export function scanFile(filePath: string, preloadedContent?: string): EnvUsage[] {
-  const code = preloadedContent ?? fs.readFileSync(filePath, 'utf-8');
-  const ext = path.extname(filePath).toLowerCase();
-  const plugins = getBabelPlugins(ext);
-
+export function scanFile(
+  filePath: string,
+  preloadedContent?: string,
+  preParsedAst?: t.File
+): EnvUsage[] {
   let ast: t.File;
-  try {
-    ast = parse(code, { sourceType: 'module', plugins, errorRecovery: true });
-  } catch {
+  if (preParsedAst) {
+    ast = preParsedAst;
+  } else {
+    const code = preloadedContent ?? fs.readFileSync(filePath, 'utf-8');
+    const ext = path.extname(filePath).toLowerCase();
+    const plugins = getBabelPlugins(ext);
+
     try {
-      ast = parse(code, { sourceType: 'script', plugins, errorRecovery: true });
+      ast = parse(code, { sourceType: 'module', plugins, errorRecovery: true });
     } catch {
-      return [];
+      try {
+        ast = parse(code, { sourceType: 'script', plugins, errorRecovery: true });
+      } catch {
+        return [];
+      }
     }
   }
 

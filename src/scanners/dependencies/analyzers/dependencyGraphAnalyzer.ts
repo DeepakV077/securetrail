@@ -13,10 +13,16 @@ import {
   VersionConflict,
 } from '../types';
 
+export interface DependencyGraphOptions {
+  /** When true (e.g., child workspace sharing a root lockfile), include only packages reachable from this manifest. */
+  filterToReachable?: boolean;
+}
+
 export function buildDependencyGraph(
   manifest: ParsedManifest,
   lockfile: ParsedLockfile | undefined,
-  config: DependencyScannerConfig = {}
+  config: DependencyScannerConfig = {},
+  options: DependencyGraphOptions = {}
 ): DependencyGraph {
   const includeDev = config.includeDevDependencies ?? true;
   const includeOptional = config.includeOptionalDependencies ?? true;
@@ -151,6 +157,10 @@ export function buildDependencyGraph(
     const directEntries = directMap.get(pkg.name);
     const isDirect = Boolean(directEntries && directEntries.length > 0);
     const pkgId = `${pkg.name}@${pkg.version}`;
+
+    if (options.filterToReachable && !isDirect && !introducedByMap.has(pkgId)) {
+      continue;
+    }
 
     const scopes: DependencyScope[] = isDirect
       ? Array.from(new Set(directEntries!.map((d) => d.scope)))

@@ -51,6 +51,67 @@ export function classifySecretConfidence(
     };
   }
 
+  if (!isProviderSpecific) {
+    if (signals.isKeyNameEcho) {
+      return {
+        confidence: 'low',
+        severity: 'info',
+        shouldSuppress: true,
+        contextClassification: 'key_name_echo',
+        contextDimensions: ['key_name_echo'],
+        rationale: 'Suppressed: string echoes a field, header, or key identifier name rather than a secret.',
+      };
+    }
+    if (signals.isPathOrRoute) {
+      return {
+        confidence: 'low',
+        severity: 'info',
+        shouldSuppress: true,
+        contextClassification: 'path_or_route',
+        contextDimensions: ['path_or_route'],
+        rationale: 'Suppressed: value is a filesystem or URL route path rather than a credential.',
+      };
+    }
+    if (signals.isEnvReferenceName) {
+      return {
+        confidence: 'low',
+        severity: 'info',
+        shouldSuppress: true,
+        contextClassification: 'env_var_reference',
+        contextDimensions: ['env_var_reference'],
+        rationale: 'Suppressed: value names an environment variable key rather than a secret value.',
+      };
+    }
+    if (signals.isNonCredentialDescriptor && signals.isProseMessage) {
+      return {
+        confidence: 'low',
+        severity: 'info',
+        shouldSuppress: true,
+        contextClassification: 'ui_validation_message',
+        contextDimensions: ['non_credential_descriptor', 'ui_prose_message'],
+        rationale: 'Suppressed: UI/validation descriptor property holding natural-language message text.',
+      };
+    }
+    if (signals.isNonCredentialDescriptor) {
+      dimensions.push('non_credential_descriptor');
+      confidence = 'low';
+      severity = 'info';
+      reasons.push('assigned to a non-credential metadata/UI/header/path descriptor identifier');
+    } else if (signals.isProseMessage) {
+      dimensions.push('ui_prose_message');
+      confidence = 'low';
+      severity = 'info';
+      reasons.push('value resembles UI or validation message prose rather than a machine credential');
+    }
+  } else if (signals.isPublicClientIdentifier) {
+    dimensions.push('public_client_config');
+    confidence = 'low';
+    if (severity === 'critical' || severity === 'high') {
+      severity = 'medium';
+    }
+    reasons.push('appears in client-side public Firebase/Google configuration (verify HTTP referrer/app restrictions)');
+  }
+
   if (signals.isEnvFile) {
     if (signals.gitStatus === 'ignored') {
       dimensions.push('gitignored_env');

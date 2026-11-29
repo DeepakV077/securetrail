@@ -12,11 +12,21 @@ import { assignPriority, buildRemediationPlans } from './prioritization/prioriti
 import { scoreFinding } from './scoring/riskScorer';
 import {
   AssessedFinding,
+  RemediationPriority,
   RiskAssessmentResult,
   RiskConfig,
   RiskDiagnostic,
   RiskEvidence,
+  ScanCoverageInput,
 } from './types';
+
+const PRIORITY_RANK: Record<RemediationPriority, number> = {
+  P0: 5,
+  P1: 4,
+  P2: 3,
+  P3: 2,
+  P4: 1,
+};
 
 export const DEFAULT_RISK_CONFIG: RiskConfig = {
   enabled: false,
@@ -47,7 +57,8 @@ export const DEFAULT_RISK_CONFIG: RiskConfig = {
 export class RiskEngine {
   assess(
     findings: readonly Finding[],
-    overrides: Partial<RiskConfig> = {}
+    overrides: Partial<RiskConfig> = {},
+    scanCoverage?: ScanCoverageInput
   ): RiskAssessmentResult {
     const start = Date.now();
     const config: RiskConfig = {
@@ -80,6 +91,39 @@ export class RiskEngine {
 
     const diagnostics: RiskDiagnostic[] = [];
     let partial = false;
+    let isScanComplete = true;
+
+    if (scanCoverage) {
+      const incompleteScanners = scanCoverage.scanners.filter(
+        (s) =>
+          s.status === 'failed' ||
+          s.status === 'timedOut' ||
+          s.status === 'cancelled' ||
+          s.status === 'partial' ||
+          (s.status === 'skipped' &&
+            s.diagnostics?.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
+      );
+      const hasFileCoverageGaps = (scanCoverage.fileDiagnostics ?? []).some(
+        (d) =>
+          d.code === 'PERMISSION_DENIED' ||
+          d.code === 'READ_ERROR' ||
+          d.code === 'MAX_FILES_REACHED' ||
+          d.code === 'FILE_TOO_LARGE'
+      );
+
+      if (scanCoverage.overallStatus !== 'success' || incompleteScanners.length > 0 || hasFileCoverageGaps) {
+        isScanComplete = false;
+        partial = true;
+        const details = incompleteScanners.map((s) => `${s.scannerId}:${s.status}`).join(', ');
+        diagnostics.push({
+          level: 'warning',
+          code: 'RISK_INCOMPLETE_SCAN_COVERAGE',
+          message: details
+            ? `Risk assessment is based on incomplete scan coverage (${details}). Unscanned targets may contain undetected issues.`
+            : 'Risk assessment is based on incomplete file coverage; some files were unreadable or skipped.',
+        });
+      }
+    }
 
     try {
       // Deterministic overflow selection: severity desc, confidence desc, fingerprint asc
@@ -198,13 +242,17 @@ export class RiskEngine {
       // Attack chains
       const chainRes = config.attackChains.enabled
         ? buildAttackChains(selected.slice(0, prePriority.length), tempAssessedMap, config.attackChains)
-        : { chains: [], budgetExceeded: false };
+        : {
+          chains: [],
+          budgetExceeded: false,
+          graphStats: { nodeCount: 0, edgeCount: 0, chainCount: 0, truncated: false },
+        };
       if (chainRes.budgetExceeded) {
         partial = true;
         diagnostics.push({
           level: 'warning',
           code: 'RISK_GRAPH_BUDGET_EXCEEDED',
-          message: 'Attack-chain graph construction reached configured node/edge/chain budget.',
+          message: `Attack-chain graph construction reached configured budget (chains=${chainRes.chains.length}/${config.attackChains.maxChains}, nodes=${chainRes.graphStats.nodeCount}, maxNodes=${config.attackChains.maxGraphNodes}, edges=${chainRes.graphStats.edgeCount}, maxEdges=${config.attackChains.maxGraphEdges}).`,
         });
       }
 
@@ -217,7 +265,10 @@ export class RiskEngine {
       });
 
       assessedFindings.sort(
-        (a, b) => b.riskScore - a.riskScore || a.fingerprint.localeCompare(b.fingerprint)
+        (a, b) =>
+          PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority] ||
+          b.riskScore - a.riskScore ||
+          a.fingerprint.localeCompare(b.fingerprint)
       );
 
       const finalAssessedMap = new Map<string, AssessedFinding>(
@@ -230,13 +281,15 @@ export class RiskEngine {
         chainRes.chains
       );
 
+      const isGraphTruncated = corrRes.truncated || chainRes.budgetExceeded;
       const posture = assessSecurityPosture(
         findings,
         assessedFindings,
         unassessedFingerprints,
         corrRes.correlations,
         chainRes.chains,
-        remediationPlans
+        remediationPlans,
+        { isScanComplete, isGraphTruncated }
       );
 
       return {
@@ -248,6 +301,7 @@ export class RiskEngine {
         remediationPlans,
         posture,
         diagnostics,
+        graphStats: chainRes.graphStats,
         durationMs: Date.now() - start,
       };
     } catch (err) {

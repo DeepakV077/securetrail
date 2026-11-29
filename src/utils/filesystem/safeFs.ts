@@ -5,32 +5,68 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PathBoundaryError } from '../../core/errors/scanErrors';
-import { hasBinaryMagicBytes, isKnownBinaryExtension } from './fileClassifier';
+import { compileIgnoreRules } from '../ignoreConfig';
+import {
+  decodeTextBuffer,
+  hasBinaryMagicBytes,
+  isGeneratedArtifactFile,
+  isKnownBinaryExtension,
+  TextEncoding,
+} from './fileClassifier';
 
 export interface FileDiagnostic {
   file: string;
-  code: 'SYMLINK_SKIPPED' | 'FILE_TOO_LARGE' | 'PERMISSION_DENIED' | 'READ_ERROR' | 'PATH_OUTSIDE_ROOT' | 'MAX_FILES_REACHED';
+  code:
+  | 'SYMLINK_SKIPPED'
+  | 'FILE_TOO_LARGE'
+  | 'PERMISSION_DENIED'
+  | 'READ_ERROR'
+  | 'PATH_OUTSIDE_ROOT'
+  | 'MAX_FILES_REACHED'
+  | 'GENERATED_FILE_SKIPPED'
+  | 'BINARY_FILE_SKIPPED'
+  | 'UNSUPPORTED_ENCODING'
+  | 'INVALID_IGNORE_PATTERN';
   message: string;
 }
 
 export interface WalkOptions {
   excludeDirs?: readonly string[];
   extensions?: readonly string[];
+  include?: readonly string[];
   followSymlinks?: boolean;
   skipBinaryFiles?: boolean;
+  skipGeneratedFiles?: boolean;
   maxFileSizeBytes?: number;
   maxFiles?: number;
+  abortSignal?: AbortSignal;
 }
 
 export interface WalkResult {
   files: string[];
   diagnostics: FileDiagnostic[];
+  skippedGeneratedFiles?: number;
+  binaryFilesSkipped?: number;
+  excludedFilesCount?: number;
+  oversizedFilesSkipped?: number;
+  readFailures?: number;
+  excludedDirsMatched?: string[];
 }
 
 export interface SafeReadResult {
   ok: boolean;
   content?: string;
+  encoding?: TextEncoding;
   diagnostic?: FileDiagnostic;
+}
+
+export interface PathResolutionCache {
+  rootRealpaths: Map<string, string>;
+  dirRealpaths: Map<string, string>;
+}
+
+export function createPathResolutionCache(): PathResolutionCache {
+  return { rootRealpaths: new Map(), dirRealpaths: new Map() };
 }
 
 export const DEFAULT_MAX_FILE_SIZE_BYTES = 1024 * 1024; // 1 MB
@@ -39,8 +75,25 @@ export const DEFAULT_MAX_FILES = 10_000;
 /**
  * Resolve a target path and verify it stays strictly within root (including symlink realpath).
  */
-export function resolveWithinRoot(root: string, targetPath: string): string {
-  const realRoot = fs.existsSync(root) ? fs.realpathSync(root) : path.resolve(root);
+export function resolveWithinRoot(
+  root: string,
+  targetPath: string,
+  cache?: PathResolutionCache
+): string {
+  let realRoot: string;
+  const cachedRoot = cache?.rootRealpaths.get(root);
+  if (cachedRoot) {
+    realRoot = cachedRoot;
+  } else {
+    try {
+      realRoot = fs.realpathSync(root);
+    } catch {
+      realRoot = path.resolve(root);
+    }
+    if (cache && cache.rootRealpaths.size < 256) {
+      cache.rootRealpaths.set(root, realRoot);
+    }
+  }
   const candidate = path.isAbsolute(targetPath)
     ? path.resolve(targetPath)
     : path.resolve(realRoot, targetPath);
@@ -50,31 +103,41 @@ export function resolveWithinRoot(root: string, targetPath: string): string {
     throw new PathBoundaryError(targetPath, 'Target path escapes project root');
   }
 
-  if (fs.existsSync(candidate)) {
+  if (cache) {
+    try {
+      const parentDir = path.dirname(candidate);
+      let realParent = cache.dirRealpaths.get(parentDir);
+      if (!realParent) {
+        realParent = fs.realpathSync(parentDir);
+        if (cache.dirRealpaths.size < 4096) {
+          cache.dirRealpaths.set(parentDir, realParent);
+        }
+      }
+      const parentRel = path.relative(realRoot, realParent);
+      if (parentRel.startsWith('..') || path.isAbsolute(parentRel)) {
+        throw new PathBoundaryError(targetPath, 'Symlink target escapes project root');
+      }
+      const stat = fs.lstatSync(candidate);
+      if (!stat.isSymbolicLink()) {
+        return path.join(realParent, path.basename(candidate));
+      }
+    } catch (err) {
+      if (err instanceof PathBoundaryError) throw err;
+      // Fall through to full realpath check below
+    }
+  }
+
+  try {
     const realCandidate = fs.realpathSync(candidate);
     const realRel = path.relative(realRoot, realCandidate);
     if (realRel.startsWith('..') || path.isAbsolute(realRel)) {
       throw new PathBoundaryError(targetPath, 'Symlink target escapes project root');
     }
     return realCandidate;
+  } catch (err) {
+    if (err instanceof PathBoundaryError) throw err;
+    return candidate;
   }
-
-  return candidate;
-}
-
-/**
- * Check if a directory or file name matches any exclude entry.
- */
-function isExcluded(relPosixPath: string, name: string, excludeSet: Set<string>): boolean {
-  if (excludeSet.has(name) || excludeSet.has(relPosixPath)) return true;
-  for (const pattern of excludeSet) {
-    if (pattern.endsWith('/**')) {
-      const prefix = pattern.slice(0, -3);
-      if (relPosixPath === prefix || relPosixPath.startsWith(prefix + '/')) return true;
-    }
-    if (relPosixPath.startsWith(pattern + '/')) return true;
-  }
-  return false;
 }
 
 /**
@@ -85,25 +148,66 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
   const absRoot = path.resolve(root);
   const realRoot = fs.existsSync(absRoot) ? fs.realpathSync(absRoot) : absRoot;
 
-  const excludeSet = new Set(options.excludeDirs ?? []);
+  const ignoreMatcher = compileIgnoreRules(options.excludeDirs ?? []);
   const extSet = options.extensions?.length
     ? new Set(options.extensions.map((e) => e.toLowerCase()))
     : null;
   const followSymlinks = options.followSymlinks ?? false;
+  const skipGeneratedFiles = options.skipGeneratedFiles ?? true;
+  const includeMatchers = (options.include ?? []).map((pat) => {
+    const normPat = pat.replace(/\\/g, '/').replace(/^\.\//, '');
+    if (normPat.endsWith('/**')) {
+      const prefix = normPat.slice(0, -3);
+      return (relPosix: string) => relPosix === prefix || relPosix.startsWith(prefix + '/');
+    }
+    if (normPat.startsWith('*.')) {
+      const suffix = normPat.slice(1);
+      return (relPosix: string) => relPosix.endsWith(suffix);
+    }
+    if (normPat.includes('*')) {
+      const reStr =
+        '^' +
+        normPat
+          .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+          .replace(/\*\*/g, '.*')
+          .replace(/\*/g, '[^/]*') +
+        '$';
+      const re = new RegExp(reStr);
+      return (relPosix: string) => re.test(relPosix);
+    }
+    return (relPosix: string) => relPosix === normPat || relPosix.endsWith('/' + normPat);
+  });
   const maxFileSizeBytes = options.maxFileSizeBytes ?? DEFAULT_MAX_FILE_SIZE_BYTES;
   const maxFiles = options.maxFiles ?? DEFAULT_MAX_FILES;
+  const abortSignal = options.abortSignal;
 
   const files: string[] = [];
-  const diagnostics: FileDiagnostic[] = [];
+  const diagnostics: FileDiagnostic[] = ignoreMatcher.diagnostics.map((d) => ({
+    file: '.securetrailignore',
+    code: d.code,
+    message: d.message,
+  }));
   const visitedRealDirs = new Set<string>();
+  const excludedDirsMatchedSet = new Set<string>();
+  let skippedGeneratedFiles = 0;
+  let binaryFilesSkipped = 0;
+  let excludedFilesCount = 0;
+  let oversizedFilesSkipped = 0;
+  let readFailures = 0;
+
+  function matchesExplicitInclude(relPosix: string): boolean {
+    if (includeMatchers.length === 0) return false;
+    return includeMatchers.some((fn) => fn(relPosix));
+  }
 
   async function walkDir(dir: string): Promise<void> {
-    if (files.length >= maxFiles) return;
+    if (abortSignal?.aborted || files.length >= maxFiles) return;
 
     let entries: fs.Dirent[];
     try {
       entries = await fs.promises.readdir(dir, { withFileTypes: true });
     } catch (err) {
+      readFailures++;
       const code = (err as NodeJS.ErrnoException).code;
       diagnostics.push({
         file: path.relative(realRoot, dir) || '.',
@@ -116,7 +220,50 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
     // Deterministic traversal order
     entries.sort((a, b) => a.name.localeCompare(b.name));
 
+    const pendingFiles: Array<{ fullPath: string; relPosix: string }> = [];
+    const flushPendingFiles = async () => {
+      if (pendingFiles.length === 0) return;
+      const batchSize = 16;
+      for (let i = 0; i < pendingFiles.length; i += batchSize) {
+        if (abortSignal?.aborted || files.length >= maxFiles) break;
+        const slice = pendingFiles.slice(i, i + batchSize);
+        const stats = await Promise.all(
+          slice.map(async ({ fullPath, relPosix }) => {
+            try {
+              const stat = await fs.promises.lstat(fullPath);
+              return { fullPath, relPosix, stat, err: null as unknown };
+            } catch (err) {
+              return { fullPath, relPosix, stat: null as fs.Stats | null, err };
+            }
+          })
+        );
+        for (const item of stats) {
+          if (abortSignal?.aborted) break;
+          if (files.length >= maxFiles) {
+            diagnostics.push({
+              file: path.relative(realRoot, dir) || '.',
+              code: 'MAX_FILES_REACHED',
+              message: `Stopped traversal after reaching maxFiles limit (${maxFiles})`,
+            });
+            break;
+          }
+          if (item.err || !item.stat) {
+            const code = (item.err as NodeJS.ErrnoException)?.code;
+            diagnostics.push({
+              file: item.relPosix,
+              code: code === 'EACCES' || code === 'EPERM' ? 'PERMISSION_DENIED' : 'READ_ERROR',
+              message: (item.err as Error)?.message ?? 'Failed to stat file',
+            });
+          } else {
+            await handleFile(item.fullPath, item.relPosix, item.stat);
+          }
+        }
+      }
+      pendingFiles.length = 0;
+    };
+
     for (const entry of entries) {
+      if (abortSignal?.aborted) return;
       if (files.length >= maxFiles) {
         diagnostics.push({
           file: path.relative(realRoot, dir) || '.',
@@ -129,11 +276,24 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       const fullPath = path.join(dir, entry.name);
       const relPosix = path.relative(realRoot, fullPath).replace(/\\/g, '/');
 
-      if (isExcluded(relPosix, entry.name, excludeSet)) {
-        continue;
+      const isDir = entry.isDirectory();
+      if (ignoreMatcher.isIgnored(relPosix, entry.name, isDir)) {
+        if (!matchesExplicitInclude(relPosix)) {
+          if (isDir && ignoreMatcher.hasPotentialNegationUnder(relPosix)) {
+            // Descend so negated paths inside this directory can still be un-ignored
+          } else {
+            if (isDir) {
+              excludedDirsMatchedSet.add(relPosix);
+            } else {
+              excludedFilesCount++;
+            }
+            continue;
+          }
+        }
       }
 
       if (entry.isSymbolicLink()) {
+        await flushPendingFiles();
         if (!followSymlinks) {
           diagnostics.push({
             file: relPosix,
@@ -165,6 +325,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       }
 
       if (entry.isDirectory()) {
+        await flushPendingFiles();
         try {
           const realDir = fs.realpathSync(fullPath);
           if (!visitedRealDirs.has(realDir)) {
@@ -182,27 +343,19 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       }
 
       if (entry.isFile()) {
-        try {
-          const stat = await fs.promises.lstat(fullPath);
-          await handleFile(fullPath, relPosix, stat);
-        } catch (err) {
-          const code = (err as NodeJS.ErrnoException).code;
-          diagnostics.push({
-            file: relPosix,
-            code: code === 'EACCES' || code === 'EPERM' ? 'PERMISSION_DENIED' : 'READ_ERROR',
-            message: (err as Error).message,
-          });
-        }
+        pendingFiles.push({ fullPath, relPosix });
       }
     }
+
+    await flushPendingFiles();
   }
 
-  async function isOversizedBinaryByMagic(fullPath: string): Promise<boolean> {
+  async function isBinaryFileByMagic(fullPath: string): Promise<boolean> {
     let fh: fs.promises.FileHandle | undefined;
     try {
       fh = await fs.promises.open(fullPath, 'r');
-      const buf = Buffer.alloc(512);
-      const { bytesRead } = await fh.read(buf, 0, 512, 0);
+      const buf = Buffer.alloc(8192);
+      const { bytesRead } = await fh.read(buf, 0, 8192, 0);
       return hasBinaryMagicBytes(buf.subarray(0, bytesRead));
     } catch {
       return false;
@@ -218,17 +371,43 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       const ext = path.extname(fullPath).toLowerCase();
       if (!extSet.has(ext)) return;
     } else if ((options.skipBinaryFiles ?? true) && isKnownBinaryExtension(fullPath)) {
+      binaryFilesSkipped++;
       return;
     }
 
-    if (stat.size > maxFileSizeBytes) {
-      if (!extSet && (options.skipBinaryFiles ?? true) && (await isOversizedBinaryByMagic(fullPath))) {
+    if (skipGeneratedFiles && !matchesExplicitInclude(relPosix)) {
+      const gen = isGeneratedArtifactFile(fullPath);
+      if (gen.isGenerated) {
+        skippedGeneratedFiles++;
+        diagnostics.push({
+          file: relPosix,
+          code: 'GENERATED_FILE_SKIPPED',
+          message: `Skipped ${gen.reason ?? 'generated artifact'}`,
+        });
         return;
       }
+    }
+
+    if (stat.size > maxFileSizeBytes) {
+      if (!extSet && (options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
+        binaryFilesSkipped++;
+        return;
+      }
+      oversizedFilesSkipped++;
       diagnostics.push({
         file: relPosix,
         code: 'FILE_TOO_LARGE',
         message: `Skipped file exceeding ${maxFileSizeBytes} bytes (${stat.size} bytes)`,
+      });
+      return;
+    }
+
+    if (!extSet && (options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
+      binaryFilesSkipped++;
+      diagnostics.push({
+        file: relPosix,
+        code: 'BINARY_FILE_SKIPPED',
+        message: 'Skipped binary file (magic header or NUL bytes detected)',
       });
       return;
     }
@@ -241,7 +420,16 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
     await walkDir(realRoot);
   }
 
-  return { files, diagnostics };
+  return {
+    files,
+    diagnostics,
+    skippedGeneratedFiles,
+    binaryFilesSkipped,
+    excludedFilesCount,
+    oversizedFilesSkipped,
+    readFailures,
+    excludedDirsMatched: Array.from(excludedDirsMatchedSet).sort(),
+  };
 }
 
 /**
@@ -250,10 +438,11 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
 export function readFileSafe(
   filePath: string,
   projectRoot: string,
-  maxBytes = DEFAULT_MAX_FILE_SIZE_BYTES
+  maxBytes = DEFAULT_MAX_FILE_SIZE_BYTES,
+  cache?: PathResolutionCache
 ): SafeReadResult {
   try {
-    const resolved = resolveWithinRoot(projectRoot, filePath);
+    const resolved = resolveWithinRoot(projectRoot, filePath, cache);
     const stat = fs.lstatSync(resolved);
     if (stat.size > maxBytes) {
       return {
@@ -265,8 +454,22 @@ export function readFileSafe(
         },
       };
     }
-    const content = fs.readFileSync(resolved, 'utf-8');
-    return { ok: true, content };
+    const buf = fs.readFileSync(resolved);
+    const decoded = decodeTextBuffer(buf);
+    if (!decoded.ok || decoded.content === undefined) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: path.relative(projectRoot, resolved).replace(/\\/g, '/'),
+          code:
+            decoded.errorCode === 'BINARY_CONTENT'
+              ? 'BINARY_FILE_SKIPPED'
+              : 'UNSUPPORTED_ENCODING',
+          message: decoded.message ?? 'Unable to decode file as text',
+        },
+      };
+    }
+    return { ok: true, content: decoded.content, encoding: decoded.encoding };
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     return {

@@ -110,7 +110,7 @@ describe('ScanEngine Integration', () => {
 
     expect(report.overallStatus).toBe('failed');
     expect(report.hasFailures).toBe(true);
-    expect(report.scanners.find((s) => s.scannerId === 'sast')?.status).toBe('failed');
+    expect(report.scanners.find((s) => s.scannerId === 'sast')?.status).toBe('timedOut');
     expect(report.scanners.find((s) => s.scannerId === 'dependencies')?.status).toBe('skipped');
   });
 });

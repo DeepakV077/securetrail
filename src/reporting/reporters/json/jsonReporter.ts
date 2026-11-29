@@ -24,6 +24,10 @@ export function buildJsonReportObject(report: NormalizedReport): JsonReportV1 {
       hasFailures: report.scan.hasFailures,
       timestamp: sanitizeReportText(report.scan.timestamp, 64),
       durationMs: report.scan.durationMs,
+      ...(report.scan.aggregateScannerMs !== undefined
+        ? { aggregateScannerMs: report.scan.aggregateScannerMs }
+        : {}),
+      ...(report.scan.coverage ? { coverage: { ...report.scan.coverage } } : {}),
       scanners: report.scan.scanners.map((s) => ({
         scannerId: s.scannerId,
         scannerName: sanitizeReportText(s.scannerName, 120),

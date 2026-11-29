@@ -53,6 +53,12 @@ export interface ContextSignals {
   isEnvFile?: boolean;
   gitStatus?: GitFileStatus;
   surroundingText: string;
+  isKeyNameEcho?: boolean;
+  isPathOrRoute?: boolean;
+  isNonCredentialDescriptor?: boolean;
+  isProseMessage?: boolean;
+  isEnvReferenceName?: boolean;
+  isPublicClientIdentifier?: boolean;
 }
 
 export interface RawSecretMatch {

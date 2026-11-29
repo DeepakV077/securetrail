@@ -17,6 +17,7 @@ export interface GitHistoryOptions {
   maxCommits?: number;
   timeoutMs?: number;
   gitExecutable?: string;
+  abortSignal?: AbortSignal;
 }
 
 export interface GitHistoryResult {
@@ -33,10 +34,19 @@ function execGitAsync(
   gitBin: string,
   args: string[],
   cwd: string,
-  timeoutMs: number
+  timeoutMs: number,
+  abortSignal?: AbortSignal
 ): Promise<string> {
+  if (abortSignal?.aborted) {
+    const err = new Error('Git history scan aborted') as NodeJS.ErrnoException;
+    err.code = 'ABORT_ERR';
+    return Promise.reject(err);
+  }
+
   return new Promise((resolve, reject) => {
-    execFile(
+    let settled = false;
+    let onAbort: (() => void) | undefined;
+    const child = execFile(
       gitBin,
       args,
       {
@@ -46,6 +56,9 @@ function execGitAsync(
         windowsHide: true,
       },
       (err, stdout, stderr) => {
+        if (settled) return;
+        settled = true;
+        if (abortSignal && onAbort) abortSignal.removeEventListener('abort', onAbort);
         if (err) {
           const message = stderr?.trim() || err.message;
           const wrapped = new Error(message) as NodeJS.ErrnoException;
@@ -56,6 +69,22 @@ function execGitAsync(
         resolve(stdout);
       }
     );
+
+    if (abortSignal) {
+      onAbort = () => {
+        if (settled) return;
+        settled = true;
+        try {
+          child.kill();
+        } catch {
+          // ignore
+        }
+        const err = new Error('Git history scan aborted') as NodeJS.ErrnoException;
+        err.code = 'ABORT_ERR';
+        reject(err);
+      };
+      abortSignal.addEventListener('abort', onAbort, { once: true });
+    }
   });
 }
 
@@ -88,9 +117,10 @@ export async function scanGitHistory(
   try {
     const shallowOut = await execGitAsync(
       gitBin,
-      ['rev-parse', '--is-shallow-repository'],
+      ['-c', 'core.fsmonitor=false', 'rev-parse', '--is-shallow-repository'],
       projectRoot,
-      timeoutMs
+      timeoutMs,
+      options.abortSignal
     );
     if (shallowOut.trim() === 'true') {
       diagnostics.push({
@@ -122,15 +152,19 @@ export async function scanGitHistory(
     logOutput = await execGitAsync(
       gitBin,
       [
+        '-c',
+        'core.fsmonitor=false',
         'log',
         '-p',
+        '--no-textconv',
         '--no-color',
         '--no-ext-diff',
         `--max-count=${maxCommits}`,
         '--format=COMMIT:%H',
       ],
       projectRoot,
-      timeoutMs
+      timeoutMs,
+      options.abortSignal
     );
   } catch (err) {
     const msg = sanitizeErrorMessage(err);

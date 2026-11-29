@@ -2,6 +2,7 @@
 // First-class Environment Security Service implementing the core Scanner contract.
 
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
+import { SECURETRAIL_VERSION } from '../../core/version';
 import { RawFinding } from '../../core/findings/finding';
 import { discoverProjects } from '../../core/workspace/projectDiscovery';
 import { detectFramework } from '../../frameworks/detector';
@@ -17,7 +18,7 @@ import { isSensitiveVarName } from './utils/valueClassifier';
 export class EnvironmentScanner implements Scanner {
   public readonly id = 'environment' as const;
   public readonly name = 'Environment Security Scanner';
-  public readonly version = '1.2.0';
+  public readonly version = SECURETRAIL_VERSION;
   // Empty so ScanEngine walks .env* files alongside JS/TS source files
   public readonly supportedExtensions: readonly string[] = [];
 
@@ -102,6 +103,19 @@ export class EnvironmentScanner implements Scanner {
     const rootOnlyFindingsToFilter: Array<{ scopeRelRoot: string; finding: RawFinding; envKey?: string }> = [];
 
     for (const scope of projects) {
+      if (
+        context.abortSignal?.aborted ||
+        (context.deadlineAt !== undefined && Date.now() >= context.deadlineAt)
+      ) {
+        partial = true;
+        diagnostics.push({
+          level: 'warning',
+          code: 'SCANNER_CANCELLED',
+          message: 'Environment scanner aborted before completing all workspace scopes.',
+        });
+        break;
+      }
+
       const framework =
         cfg.frameworkOverride ?? context.framework ?? detectFramework(scope.projectRoot);
 
@@ -137,14 +151,19 @@ export class EnvironmentScanner implements Scanner {
             }))
           : [];
 
-      const usageRes = analyzeVariableUsage(
+      const usageRes = await analyzeVariableUsage(
         scope.projectRoot,
         scope.files,
         [...envRes.envFiles, ...inheritedRootFiles],
         framework,
         context.config.maxFileSizeBytes,
         cfg.sensitiveVarNames,
-        cfg.allowedPublicVars
+        cfg.allowedPublicVars,
+        {
+          abortSignal: context.abortSignal,
+          deadlineAt: context.deadlineAt,
+          sharedCache: context.sharedCache,
+        }
       );
       diagnostics.push(...usageRes.diagnostics);
       if (usageRes.partial) partial = true;

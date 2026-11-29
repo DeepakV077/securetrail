@@ -23,14 +23,24 @@ function execFileAsync(
   args: readonly string[],
   cwd: string,
   stdinData?: string,
-  timeoutMs = 5000
+  timeoutMs = 5000,
+  abortSignal?: AbortSignal
 ): Promise<{ stdout: string; stderr: string; exitCode: number; errorCode?: string }> {
+  if (abortSignal?.aborted) {
+    return Promise.resolve({ stdout: '', stderr: 'Aborted', exitCode: 1, errorCode: 'ABORT_ERR' });
+  }
+
   return new Promise((resolve) => {
+    let settled = false;
+    let onAbort: (() => void) | undefined;
     const child = execFile(
       command,
       [...args],
       { cwd, timeout: timeoutMs, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
       (err, stdout, stderr) => {
+        if (settled) return;
+        settled = true;
+        if (abortSignal && onAbort) abortSignal.removeEventListener('abort', onAbort);
         if (err) {
           const errno = err as NodeJS.ErrnoException;
           resolve({
@@ -45,6 +55,20 @@ function execFileAsync(
       }
     );
 
+    if (abortSignal) {
+      onAbort = () => {
+        if (settled) return;
+        settled = true;
+        try {
+          child.kill();
+        } catch {
+          // ignore
+        }
+        resolve({ stdout: '', stderr: 'Aborted', exitCode: 1, errorCode: 'ABORT_ERR' });
+      };
+      abortSignal.addEventListener('abort', onAbort, { once: true });
+    }
+
     if (stdinData !== undefined && child.stdin) {
       child.stdin.write(stdinData);
       child.stdin.end();
@@ -52,21 +76,41 @@ function execFileAsync(
   });
 }
 
-function findGitRoot(startPath: string): string | null {
+export function findGitRoot(
+  startPath: string,
+  dirCache?: Map<string, string | null>
+): string | null {
   let current = path.resolve(startPath);
-  try {
-    if (fs.existsSync(current) && fs.statSync(current).isFile()) {
+  if (!dirCache) {
+    try {
+      if (fs.existsSync(current) && fs.statSync(current).isFile()) {
+        current = path.dirname(current);
+      }
+    } catch {
       current = path.dirname(current);
     }
-  } catch {
-    current = path.dirname(current);
   }
+  const visited: string[] = [];
   while (true) {
+    if (dirCache && dirCache.has(current)) {
+      const cached = dirCache.get(current) ?? null;
+      for (const d of visited) dirCache.set(d, cached);
+      return cached;
+    }
+    visited.push(current);
     if (fs.existsSync(path.join(current, '.git'))) {
+      if (dirCache) {
+        for (const d of visited) dirCache.set(d, current);
+      }
       return current;
     }
     const parent = path.dirname(current);
-    if (parent === current) return null;
+    if (parent === current) {
+      if (dirCache) {
+        for (const d of visited) dirCache.set(d, null);
+      }
+      return null;
+    }
     current = parent;
   }
 }
@@ -77,11 +121,13 @@ function findGitRoot(startPath: string): string | null {
  */
 export async function inspectGitContext(
   projectRoot: string,
-  relPosixPaths: readonly string[]
+  relPosixPaths: readonly string[],
+  abortSignal?: AbortSignal
 ): Promise<GitContextResult> {
   const absRoot = path.resolve(projectRoot);
+  const dirCache = new Map<string, string | null>();
   if (relPosixPaths.length === 0) {
-    const hasRootGit = Boolean(findGitRoot(absRoot));
+    const hasRootGit = Boolean(findGitRoot(absRoot, dirCache));
     return {
       isGitRepo: hasRootGit,
       gitAvailable: true,
@@ -97,7 +143,7 @@ export async function inspectGitContext(
   for (const rel of relPosixPaths) {
     const normProjectRel = rel.replace(/\\/g, '/');
     const absFile = path.resolve(absRoot, normProjectRel);
-    const gitRoot = findGitRoot(absFile);
+    const gitRoot = findGitRoot(path.dirname(absFile), dirCache);
     if (!gitRoot) continue;
     const gitRel = path.relative(gitRoot, absFile).replace(/\\/g, '/');
     if (!byGitRoot.has(gitRoot)) byGitRoot.set(gitRoot, []);
@@ -122,7 +168,15 @@ export async function inspectGitContext(
   let gitAvailable = true;
 
   for (const [gitRoot, entries] of byGitRoot.entries()) {
-    const lsRes = await execFileAsync('git', ['ls-files', '-z'], gitRoot);
+    if (abortSignal?.aborted) break;
+    const lsRes = await execFileAsync(
+      'git',
+      ['-c', 'core.fsmonitor=false', '-c', 'core.autocrlf=false', 'ls-files', '-z'],
+      gitRoot,
+      undefined,
+      5000,
+      abortSignal
+    );
     if (lsRes.errorCode === 'ENOENT') {
       gitAvailable = false;
       warnings.push('Git executable not found; Git context verification skipped.');
@@ -161,9 +215,11 @@ export async function inspectGitContext(
       const stdinPayload = untrackedCandidates.map((c) => c.gitRel).join('\0') + '\0';
       const igRes = await execFileAsync(
         'git',
-        ['check-ignore', '-z', '--stdin'],
+        ['-c', 'core.fsmonitor=false', 'check-ignore', '-z', '--stdin'],
         gitRoot,
-        stdinPayload
+        stdinPayload,
+        5000,
+        abortSignal
       );
       if (igRes.exitCode === 0 && igRes.stdout) {
         const rootIgnored = new Set(

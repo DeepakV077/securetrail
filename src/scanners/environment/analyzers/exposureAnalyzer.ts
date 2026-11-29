@@ -2,12 +2,11 @@
 // Implements ENV-001 through ENV-006: .gitignore, Git tracking, unexpected prod file,
 // hardcoded credentials (reusing SecretScanner detectors), file permissions, and template strategy.
 
-import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ScannerDiagnostic } from '../../../core/engine/scanContext';
 import { RawFinding } from '../../../core/findings/finding';
-import { sanitizeErrorMessage } from '../../../utils/redaction/redactor';
+import { findGitRoot, GitFileStatus, inspectGitContext } from '../../../utils/git/gitContext';
 import { detectConnectionStrings } from '../../secrets/detectors/connectionStringDetector';
 import { detectPrivateKeys } from '../../secrets/detectors/privateKeyDetector';
 import { detectProviderSecrets } from '../../secrets/detectors/providerPatterns';
@@ -15,59 +14,60 @@ import { isPlaceholderValue } from '../../secrets/utils/contextAnalyzer';
 import { ENVIRONMENT_RULE_MAP } from '../rules/environmentRules';
 import { EnvFileInfo } from '../types';
 
-function checkGitTrackedFiles(
-  projectRoot: string,
-  relPaths: readonly string[]
-): Promise<{ tracked: Set<string>; diagnostic?: ScannerDiagnostic }> {
-  return new Promise((resolve) => {
-    const gitDir = path.join(projectRoot, '.git');
-    if (!fs.existsSync(gitDir) || relPaths.length === 0) {
-      resolve({ tracked: new Set() });
-      return;
-    }
-
-    execFile(
-      'git',
-      ['ls-files', '--', ...relPaths],
-      { cwd: projectRoot, timeout: 5000, windowsHide: true },
-      (err, stdout) => {
-        if (err) {
-          const code = (err as NodeJS.ErrnoException).code;
-          resolve({
-            tracked: new Set(),
-            diagnostic: {
-              level: 'info',
-              code: code === 'ENOENT' ? 'GIT_NOT_FOUND' : 'GIT_LS_FILES_FAILED',
-              message:
-                code === 'ENOENT'
-                  ? 'Git executable not found; could not verify whether .env files are tracked.'
-                  : `Could not check Git tracking status: ${sanitizeErrorMessage(err)}`,
-            },
-          });
-          return;
-        }
-        const tracked = new Set(
-          stdout
-            .split(/\r?\n/)
-            .map((l) => l.trim().replace(/\\/g, '/'))
-            .filter(Boolean)
-        );
-        resolve({ tracked });
-      }
-    );
-  });
-}
-
-function isCoveredByGitignore(gitignoreLines: readonly string[], basename: string, relPath: string): boolean {
+function isCoveredByGitignoreLines(
+  gitignoreLines: readonly string[],
+  basename: string,
+  relFromGitignoreDir: string
+): boolean {
   return gitignoreLines.some((line) => {
     if (line.startsWith('!')) return false;
-    if (line === basename || line === relPath) return true;
-    if (line === '.env*' || line === '*.env' || line === '.env.*') return true;
-    if (line.startsWith('.env') && basename.startsWith('.env') && !line.includes('.example')) {
-      return basename === line || line.endsWith('*');
+    const normLine = line.replace(/^\//, '');
+    if (normLine === basename || normLine === relFromGitignoreDir) return true;
+    if (normLine === '.env*' || normLine === '*.env' || normLine === '.env.*') return true;
+    if (normLine.startsWith('.env') && basename.startsWith('.env') && !normLine.includes('.example')) {
+      return basename === normLine || normLine.endsWith('*');
     }
     return false;
   });
+}
+
+function isCoveredByEnclosingGitignores(
+  projectRoot: string,
+  envFilePath: string,
+  envBasename: string,
+  gitRoot: string | null
+): boolean {
+  const stopDir = gitRoot ? path.resolve(gitRoot) : path.resolve(projectRoot);
+  let current = path.resolve(path.dirname(envFilePath));
+
+  while (true) {
+    const gitignorePath = path.join(current, '.gitignore');
+    if (fs.existsSync(gitignorePath)) {
+      try {
+        const lines = fs
+          .readFileSync(gitignorePath, 'utf-8')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l && !l.startsWith('#'));
+        const relFromDir = path.relative(current, envFilePath).replace(/\\/g, '/');
+        if (isCoveredByGitignoreLines(lines, envBasename, relFromDir)) {
+          return true;
+        }
+      } catch {
+        // Ignore unreadable .gitignore
+      }
+    }
+
+    if (current === stopDir) break;
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    // Do not walk above stopDir if projectRoot was outside gitRoot
+    const relToStop = path.relative(stopDir, parent);
+    if (relToStop.startsWith('..') || path.isAbsolute(relToStop)) break;
+    current = parent;
+  }
+
+  return false;
 }
 
 export async function analyzeEnvExposure(
@@ -85,19 +85,29 @@ export async function analyzeEnvExposure(
   const nonExampleFiles = envFiles.filter((f) => f.kind !== 'example');
   const exampleFiles = envFiles.filter((f) => f.kind === 'example');
 
-  // ENV-001: .gitignore coverage
-  const gitignorePath = path.join(projectRoot, '.gitignore');
-  const hasGitignore = fs.existsSync(gitignorePath);
-  const gitignoreLines = hasGitignore
-    ? fs
-        .readFileSync(gitignorePath, 'utf-8')
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter((l) => l && !l.startsWith('#'))
-    : [];
+  const gitRoot = findGitRoot(projectRoot);
+  const gitCtx = await inspectGitContext(
+    projectRoot,
+    nonExampleFiles.map((f) => f.relPath)
+  );
+  for (const w of gitCtx.warnings) {
+    diagnostics.push({
+      level: 'info',
+      code: 'GIT_CONTEXT_UNAVAILABLE',
+      message: w,
+    });
+  }
 
   for (const envFile of nonExampleFiles) {
-    if (!hasGitignore || !isCoveredByGitignore(gitignoreLines, envFile.basename, envFile.relPath)) {
+    const gitStatus: GitFileStatus = gitCtx.getStatus(envFile.relPath);
+    const coveredByGitignore =
+      gitCtx.isGitRepo && gitCtx.gitAvailable && gitStatus !== 'unknown'
+        ? gitStatus === 'ignored' ||
+          (gitStatus === 'tracked' &&
+            isCoveredByEnclosingGitignores(projectRoot, envFile.filePath, envFile.basename, gitRoot))
+        : isCoveredByEnclosingGitignores(projectRoot, envFile.filePath, envFile.basename, gitRoot);
+
+    if (!coveredByGitignore) {
       const rule = ENVIRONMENT_RULE_MAP.get('ENV-001')!;
       findings.push({
         ruleId: rule.id,
@@ -109,6 +119,7 @@ export async function analyzeEnvExposure(
         location: { file: envFile.filePath, startLine: 1 },
         remediation: rule.remediation,
         fingerprintDiscriminator: envFile.relPath,
+        metadata: { gitStatus },
       });
     }
 
@@ -168,31 +179,37 @@ export async function analyzeEnvExposure(
       if (secretMatches.length > 0) {
         knownSecrets.push(entry.value);
         const rule = ENVIRONMENT_RULE_MAP.get('ENV-004')!;
+        const isLocalIgnored = gitStatus === 'ignored';
+        const remediation =
+          gitStatus === 'tracked'
+            ? 'Remove this file from Git tracking ("git rm --cached <file>"), add it to .gitignore, rotate exposed credentials immediately, and inject secrets via a secret manager.'
+            : isLocalIgnored
+              ? 'Keep this file out of version control (currently Git-ignored), verify it was never committed to Git history, and prefer a secret manager for production deployments.'
+              : 'Ensure this file is covered by .gitignore before committing and inject production secrets via a secret manager.';
         findings.push({
           ruleId: rule.id,
           scanner: 'environment',
-          title: 'Environment file contains hardcoded credentials',
-          description: `"${entry.key}" in ${envFile.relPath} contains a credential matching ${secretMatches[0].title}.`,
-          severity: rule.defaultSeverity,
-          confidence: 'high',
+          title: isLocalIgnored
+            ? 'Local Git-ignored environment file contains credentials'
+            : 'Environment file contains hardcoded credentials',
+          description: isLocalIgnored
+            ? `"${entry.key}" in ${envFile.relPath} contains a credential matching ${secretMatches[0].title}. The file is currently Git-ignored (verify it was never committed to Git history).`
+            : `"${entry.key}" in ${envFile.relPath} contains a credential matching ${secretMatches[0].title}.`,
+          severity: isLocalIgnored ? 'info' : rule.defaultSeverity,
+          confidence: isLocalIgnored ? 'low' : 'high',
           location: { file: envFile.filePath, startLine: entry.line },
           evidence: `${entry.key}=[REDACTED]`,
-          remediation: rule.remediation,
+          remediation,
           fingerprintDiscriminator: `${envFile.relPath}:${entry.key}`,
+          metadata: { gitStatus, isLocalOnly: isLocalIgnored },
         });
       }
     }
   }
 
   // ENV-002: Check if sensitive env files are actively tracked by Git
-  const gitRes = await checkGitTrackedFiles(
-    projectRoot,
-    nonExampleFiles.map((f) => f.relPath)
-  );
-  if (gitRes.diagnostic) diagnostics.push(gitRes.diagnostic);
-
   for (const envFile of nonExampleFiles) {
-    if (gitRes.tracked.has(envFile.relPath)) {
+    if (gitCtx.getStatus(envFile.relPath) === 'tracked') {
       const rule = ENVIRONMENT_RULE_MAP.get('ENV-002')!;
       findings.push({
         ruleId: rule.id,
@@ -204,6 +221,7 @@ export async function analyzeEnvExposure(
         location: { file: envFile.filePath, startLine: 1 },
         remediation: rule.remediation,
         fingerprintDiscriminator: envFile.relPath,
+        metadata: { gitStatus: 'tracked' },
       });
     }
   }

@@ -173,8 +173,27 @@ export interface SecurityPosture {
   byRuleCategory: Record<string, number>;
   remediationPlanCount: number;
   isComplete: boolean;
+  isScanComplete?: boolean;
+  isGraphTruncated?: boolean;
   disclaimer: string;
   explanation: string;
+}
+
+export interface ScanCoverageInput {
+  overallStatus: 'success' | 'partial' | 'failed';
+  scanners: readonly {
+    scannerId: string;
+    status: 'success' | 'partial' | 'timedOut' | 'cancelled' | 'failed' | 'skipped';
+    diagnostics?: readonly { code?: string }[];
+  }[];
+  fileDiagnostics?: readonly { code: string }[];
+}
+
+export interface RiskGraphStats {
+  nodeCount: number;
+  edgeCount: number;
+  chainCount: number;
+  truncated: boolean;
 }
 
 export interface RiskDiagnostic {
@@ -192,6 +211,7 @@ export interface RiskAssessmentResult {
   remediationPlans: RemediationPlan[];
   posture: SecurityPosture;
   diagnostics: RiskDiagnostic[];
+  graphStats?: RiskGraphStats;
   durationMs: number;
   error?: string;
 }

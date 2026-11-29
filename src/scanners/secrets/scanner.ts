@@ -3,8 +3,10 @@
 
 import * as path from 'path';
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
+import { SECURETRAIL_VERSION } from '../../core/version';
 import { RawFinding } from '../../core/findings/finding';
 import { normalizeRelativePath } from '../../core/findings/fingerprint';
+import { isKnownBinaryExtension } from '../../utils/filesystem/fileClassifier';
 import { readFileSafe, walkFilesSafe } from '../../utils/filesystem/safeFs';
 import { GitFileStatus, inspectGitContext } from '../../utils/git/gitContext';
 import { redactEvidence } from '../../utils/redaction/redactor';
@@ -21,9 +23,14 @@ import { compileSafeCustomRegex } from './utils/regexSafety';
 
 const DEFAULT_ALLOWED_EXTENSIONS = new Set([
   '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
-  '.json', '.yaml', '.yml', '.toml',
-  '.py', '.sh', '.bash', '.zsh',
-  '.env', '.ini', '.conf', '.config', '.properties', '.xml', '.svg',
+  '.json', '.jsonc', '.yaml', '.yml', '.toml',
+  '.py', '.rb', '.php', '.java', '.go', '.rs', '.cs', '.kt', '.kts', '.scala', '.swift',
+  '.c', '.cc', '.cpp', '.h', '.hpp',
+  '.tf', '.tfvars', '.hcl',
+  '.pem', '.key', '.crt',
+  '.sh', '.bash', '.zsh', '.ps1', '.bat', '.cmd',
+  '.env', '.ini', '.conf', '.config', '.cfg', '.properties', '.xml', '.svg',
+  '.txt', '.md', '.rst', '.sql', '.gradle',
 ]);
 
 const DEFAULT_ALLOWED_FILENAMES = new Set([
@@ -31,21 +38,6 @@ const DEFAULT_ALLOWED_FILENAMES = new Set([
   '.env',
   '.npmrc',
   '.pypirc',
-]);
-
-const BINARY_EXTENSIONS = new Set([
-  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
-  '.pdf', '.zip', '.gz', '.tar', '.7z', '.rar',
-  '.woff', '.woff2', '.ttf', '.eot', '.otf',
-  '.exe', '.dll', '.so', '.dylib', '.bin', '.lockb',
-  '.mp3', '.mp4', '.wav', '.mov', '.avi', '.wasm',
-]);
-
-const PROVIDER_RULE_IDS = new Set([
-  'SEC-SECRET-001', 'SEC-SECRET-002', 'SEC-SECRET-003', 'SEC-SECRET-004',
-  'SEC-SECRET-005', 'SEC-SECRET-006', 'SEC-SECRET-007', 'SEC-SECRET-008',
-  'SEC-SECRET-009', 'SEC-SECRET-010', 'SEC-SECRET-011', 'SEC-SECRET-012',
-  'SEC-SECRET-013', 'SEC-SECRET-016',
 ]);
 
 function isAllowedTargetFile(
@@ -56,7 +48,7 @@ function isAllowedTargetFile(
   const base = path.basename(filePath).toLowerCase();
   const ext = path.extname(filePath).toLowerCase();
 
-  if (BINARY_EXTENSIONS.has(ext)) return false;
+  if (isKnownBinaryExtension(filePath)) return false;
   if (base.startsWith('.env')) return true;
   if (base.startsWith('dockerfile')) return true;
   if (allowedFilenames.has(base)) return true;
@@ -64,6 +56,13 @@ function isAllowedTargetFile(
 
   return false;
 }
+
+const PROVIDER_RULE_IDS = new Set([
+  'SEC-SECRET-001', 'SEC-SECRET-002', 'SEC-SECRET-003', 'SEC-SECRET-004',
+  'SEC-SECRET-005', 'SEC-SECRET-006', 'SEC-SECRET-007', 'SEC-SECRET-008',
+  'SEC-SECRET-009', 'SEC-SECRET-010', 'SEC-SECRET-011', 'SEC-SECRET-012',
+  'SEC-SECRET-013', 'SEC-SECRET-016',
+]);
 
 function isBinaryContent(content: string): boolean {
   const sample = content.slice(0, 8192);
@@ -73,7 +72,7 @@ function isBinaryContent(content: string): boolean {
 export class SecretScanner implements Scanner {
   public readonly id = 'secrets' as const;
   public readonly name = 'Secret Detection Scanner';
-  public readonly version = '1.1.0';
+  public readonly version = SECURETRAIL_VERSION;
   // Empty means ScanEngine walks all non-excluded files; SecretScanner filters by allowlist + .env*/Dockerfile*
   public readonly supportedExtensions: readonly string[] = [];
 
@@ -129,10 +128,25 @@ export class SecretScanner implements Scanner {
 
     const rawFindings: RawFinding[] = [];
     const knownSecrets: string[] = [];
+    const emitFinding = (finding: RawFinding) => {
+      rawFindings.push(finding);
+      context.onPartialFinding?.(finding);
+    };
+
+    if (context.abortSignal?.aborted) {
+      diagnostics.push({
+        level: 'warning',
+        code: 'SCANNER_CANCELLED',
+        message: 'Secret scanner cancelled before scanning files.',
+      });
+      return { findings: rawFindings, diagnostics, knownSecrets, partial: true };
+    }
 
     const targetFiles = files.filter((f) => isAllowedTargetFile(f, allowedExtensions, allowedFilenames));
+    const unsupportedFilesCount = Math.max(0, files.length - targetFiles.length);
+    let analyzedFilesCount = 0;
     const targetRelPaths = targetFiles.map((f) => normalizeRelativePath(context.projectRoot, f));
-    const gitCtx = await inspectGitContext(context.projectRoot, targetRelPaths);
+    const gitCtx = await inspectGitContext(context.projectRoot, targetRelPaths, context.abortSignal);
     for (const w of gitCtx.warnings) {
       diagnostics.push({
         level: 'info',
@@ -142,11 +156,33 @@ export class SecretScanner implements Scanner {
     }
 
     for (let idx = 0; idx < targetFiles.length; idx++) {
+      if (
+        context.abortSignal?.aborted ||
+        (context.deadlineAt !== undefined && Date.now() >= context.deadlineAt)
+      ) {
+        partial = true;
+        diagnostics.push({
+          level: 'warning',
+          code: 'SCANNER_CANCELLED',
+          message: `Secret scanner aborted after scanning ${idx}/${targetFiles.length} file(s).`,
+        });
+        return { findings: rawFindings, diagnostics, knownSecrets, partial: true };
+      }
+
+      if (idx > 0 && idx % 10 === 0) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      }
+
       const filePath = targetFiles[idx];
       const relPosix = targetRelPaths[idx];
       const gitStatus = gitCtx.getStatus(relPosix);
 
-      const readRes = readFileSafe(filePath, context.projectRoot, context.config.maxFileSizeBytes);
+      const readRes = readFileSafe(
+        filePath,
+        context.projectRoot,
+        context.config.maxFileSizeBytes,
+        context.sharedCache?.pathCache
+      );
       if (!readRes.ok || readRes.content === undefined) {
         if (readRes.diagnostic) {
           diagnostics.push({
@@ -161,7 +197,8 @@ export class SecretScanner implements Scanner {
           });
           if (
             readRes.diagnostic.code === 'PERMISSION_DENIED' ||
-            readRes.diagnostic.code === 'READ_ERROR'
+            readRes.diagnostic.code === 'READ_ERROR' ||
+            readRes.diagnostic.code === 'UNSUPPORTED_ENCODING'
           ) {
             partial = true;
           }
@@ -172,22 +209,61 @@ export class SecretScanner implements Scanner {
       if (isBinaryContent(readRes.content)) {
         continue;
       }
+      analyzedFilesCount++;
 
+      const ext = path.extname(filePath).toLowerCase();
       const isEnvFile = path.basename(filePath).toLowerCase().startsWith('.env');
-      const lines = readRes.content.split(/\r?\n/);
+      const isYamlFile = ext === '.yaml' || ext === '.yml';
+      const lines = readRes.content.split(/\r\n|\r|\n/);
+
+      let lineTruncated = false;
+      let chunkAborted = false;
+      const onTruncatedLine = (lineNumber: number) => {
+        if (lineTruncated) return;
+        lineTruncated = true;
+        partial = true;
+        diagnostics.push({
+          level: 'warning',
+          code: 'LINE_SCAN_TRUNCATED',
+          file: relPosix,
+          message: `Line ${lineNumber} exceeded safe chunk scan limit and was partially scanned`,
+        });
+      };
+      const chunkControl = {
+        abortSignal: context.abortSignal,
+        deadlineAt: context.deadlineAt,
+        onAborted: () => {
+          chunkAborted = true;
+        },
+      };
 
       const candidates: RawSecretMatch[] = [
-        ...detectProviderSecrets(lines),
+        ...detectProviderSecrets(lines, onTruncatedLine, chunkControl),
         ...detectPrivateKeys(lines),
-        ...detectConnectionStrings(lines),
-        ...detectGenericSecrets(lines, isEnvFile, cfg.customRules ?? []),
+        ...detectConnectionStrings(lines, onTruncatedLine, chunkControl),
+        ...detectGenericSecrets(lines, isEnvFile, cfg.customRules ?? [], isYamlFile, onTruncatedLine, chunkControl),
         ...detectHighEntropySecrets(
           lines,
           cfg.hexEntropyThreshold,
-          cfg.base64EntropyThreshold
+          cfg.base64EntropyThreshold,
+          onTruncatedLine,
+          chunkControl
         ),
       ];
 
+      if (chunkAborted) {
+        partial = true;
+        const timedOut = context.deadlineAt !== undefined && Date.now() >= context.deadlineAt;
+        diagnostics.push({
+          level: 'warning',
+          code: timedOut ? 'SCANNER_TIMEOUT' : 'SCANNER_CANCELLED',
+          file: relPosix,
+          message: `Secret scanner aborted mid-file while scanning ${relPosix}`,
+        });
+        return { findings: rawFindings, diagnostics, knownSecrets, partial: true };
+      }
+
+      const prevLen = rawFindings.length;
       this.processMatches(
         candidates,
         filePath,
@@ -202,14 +278,18 @@ export class SecretScanner implements Scanner {
         undefined,
         gitStatus
       );
+      for (let i = prevLen; i < rawFindings.length; i++) {
+        context.onPartialFinding?.(rawFindings[i]);
+      }
     }
 
     // Opt-in Git history scanning
     const runGitHistory = context.gitHistory ?? cfg.gitHistory ?? false;
-    if (runGitHistory) {
+    if (runGitHistory && !context.abortSignal?.aborted) {
       const gitResult = await scanGitHistory(context.projectRoot, {
         maxCommits: cfg.gitHistoryMaxCommits,
         timeoutMs: cfg.gitHistoryTimeoutMs,
+        abortSignal: context.abortSignal,
       });
       diagnostics.push(...gitResult.diagnostics);
       if (gitResult.partial) partial = true;
@@ -236,6 +316,8 @@ export class SecretScanner implements Scanner {
       diagnostics,
       knownSecrets,
       partial,
+      analyzedFilesCount,
+      unsupportedFilesCount,
     };
   }
 
@@ -272,7 +354,9 @@ export class SecretScanner implements Scanner {
         match.lineText,
         match.matchedValue,
         cfg.placeholderValues,
-        gitStatus
+        gitStatus,
+        match.ruleId,
+        match.variableName
       );
       const isProviderSpecific = PROVIDER_RULE_IDS.has(match.ruleId);
       const classification = classifySecretConfidence(
@@ -317,6 +401,7 @@ export class SecretScanner implements Scanner {
           isTestFixture: signals.isTestFixture,
         },
       });
+      // Note: outFindings is rawFindings; if caller passed onPartialFinding, we emit below
     }
   }
 }

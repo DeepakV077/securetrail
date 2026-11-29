@@ -77,6 +77,12 @@ export function formatTerminalReport(
   }
   lines.push(`Timestamp: ${sanitizeReportText(report.scan.timestamp, 64)}`);
   lines.push(`Duration:  ${formatDuration(report.scan.durationMs)}`);
+  if (report.scan.coverage) {
+    const cov = report.scan.coverage;
+    lines.push(
+      `Files:     discovered=${cov.discoveredFiles} analyzed=${cov.analyzedFiles} excluded=${cov.excludedFiles} binarySkipped=${cov.binaryFilesSkipped ?? 0} generatedSkipped=${cov.generatedFilesSkipped} oversizedSkipped=${cov.oversizedFilesSkipped} unsupported=${cov.unsupportedFiles ?? 0} readFailures=${cov.readFailures}`
+    );
+  }
   lines.push(`Risk Mode: ${report.riskAssessment ? c.magenta('ENABLED') : c.dim('DISABLED')}`);
   lines.push('');
 
@@ -102,9 +108,13 @@ export function formatTerminalReport(
           ? c.green(sc.status.toUpperCase())
           : sc.status === 'partial'
             ? c.yellow(sc.status.toUpperCase())
-            : sc.status === 'skipped'
-              ? c.dim(sc.status.toUpperCase())
-              : c.red(sc.status.toUpperCase());
+            : sc.status === 'timedOut'
+              ? c.red('TIMED_OUT')
+              : sc.status === 'cancelled'
+                ? c.yellow('CANCELLED')
+                : sc.status === 'skipped'
+                  ? c.dim(sc.status.toUpperCase())
+                  : c.red(sc.status.toUpperCase());
       const count = report.summary.byScanner[sc.scannerId as ScannerCategory] ?? sc.findingsCount;
       lines.push(
         `  ${sc.scannerId.padEnd(14)} ${scStatus.padEnd(10)} findings=${count} (${formatDuration(sc.durationMs)})`
@@ -128,9 +138,16 @@ export function formatTerminalReport(
     lines.push(
       `Overall Posture: ${ra.posture.overallRiskScore}/100 (${ra.posture.overallRiskLevel.toUpperCase()})`
     );
-    lines.push(
-      `Completeness:    ${ra.posture.isComplete ? 'COMPLETE' : `PARTIAL (${ra.posture.unassessedFindings} unassessed, ${ra.posture.unassessedCriticalCount} critical)`}`
-    );
+    const completenessReasons: string[] = [];
+    if (ra.posture.isScanComplete === false) completenessReasons.push('scan coverage incomplete');
+    if (ra.posture.unassessedFindings > 0) {
+      completenessReasons.push(`${ra.posture.unassessedFindings} unassessed, ${ra.posture.unassessedCriticalCount} critical`);
+    }
+    if (ra.posture.isGraphTruncated) completenessReasons.push('graph budget truncated');
+    const completenessLabel = ra.posture.isComplete
+      ? 'COMPLETE'
+      : `PARTIAL (${completenessReasons.length > 0 ? completenessReasons.join('; ') : 'incomplete'})`;
+    lines.push(`Completeness:    ${completenessLabel}`);
     lines.push(
       `Risk Levels:     Critical=${ra.posture.riskDistribution.critical} | High=${ra.posture.riskDistribution.high} | Medium=${ra.posture.riskDistribution.medium} | Low=${ra.posture.riskDistribution.low} | Info=${ra.posture.riskDistribution.info}`
     );
@@ -241,7 +258,24 @@ export function formatTerminalReport(
     lines.push('');
   }
 
-  // F. Footer
+  // F. Next Steps (actionable guidance when findings or incomplete coverage exist)
+  const nextSteps: string[] = [];
+  if (report.summary.totalFindings > 0 && !verbose) {
+    nextSteps.push('Re-run with --verbose for full remediation details, or --format json / sarif for CI.');
+  }
+  if (report.scan.hasFailures || report.scan.status !== 'success') {
+    nextSteps.push('Review DIAGNOSTICS above; use --fail-on-incomplete in CI to gate on incomplete coverage.');
+  }
+  if (nextSteps.length > 0) {
+    lines.push(c.bold('NEXT STEPS'));
+    lines.push(hr);
+    for (const step of nextSteps) {
+      lines.push(`  - ${step}`);
+    }
+    lines.push('');
+  }
+
+  // G. Footer
   lines.push(eq);
   lines.push(
     report.scan.status === 'success'

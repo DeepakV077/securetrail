@@ -36,6 +36,19 @@ export class ScannerTimeoutError extends ScanError {
   }
 }
 
+export class ScannerCancelledError extends ScanError {
+  public readonly scannerId: string;
+
+  constructor(scannerId: string, reason?: string) {
+    super(
+      'SCANNER_CANCELLED',
+      reason ? `Scanner "${scannerId}" was cancelled: ${reason}` : `Scanner "${scannerId}" was cancelled`
+    );
+    this.name = 'ScannerCancelledError';
+    this.scannerId = scannerId;
+  }
+}
+
 export class ConfigError extends ScanError {
   public readonly configPath?: string;
 

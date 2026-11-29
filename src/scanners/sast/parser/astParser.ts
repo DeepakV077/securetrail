@@ -3,8 +3,9 @@
 // minified-file guards, and explicit parse-error diagnostics.
 
 import { parse, ParserPlugin } from '@babel/parser';
-import traverse from '@babel/traverse';
+import * as t from '@babel/types';
 import * as path from 'path';
+import { ScanSharedCache } from '../../../core/engine/scanContext';
 import { ParseErrorInfo, ParsedSastFile, SastLanguage, SastScannerConfig } from '../types';
 
 export const DEFAULT_MAX_AST_NODES = 50_000;
@@ -31,21 +32,26 @@ export function detectSastLanguage(filePath: string): SastLanguage | null {
   }
 }
 
+const BASE_PLUGINS: readonly ParserPlugin[] = [
+  'decorators-legacy',
+  'classProperties',
+  'optionalChaining',
+  'nullishCoalescingOperator',
+  'importMeta',
+  'dynamicImport',
+  'exportDefaultFrom',
+  'exportNamespaceFrom',
+];
+
+const PLUGIN_CACHE: Record<SastLanguage, ParserPlugin[]> = {
+  js: [...BASE_PLUGINS, 'flow'],
+  jsx: [...BASE_PLUGINS, 'flow', 'jsx'],
+  ts: [...BASE_PLUGINS, 'typescript'],
+  tsx: [...BASE_PLUGINS, 'typescript', 'jsx'],
+};
+
 function getPlugins(lang: SastLanguage): ParserPlugin[] {
-  const base: ParserPlugin[] = [
-    'decorators-legacy',
-    'classProperties',
-    'optionalChaining',
-    'nullishCoalescingOperator',
-    'importMeta',
-    'dynamicImport',
-    'exportDefaultFrom',
-    'exportNamespaceFrom',
-  ];
-  if (lang === 'ts' || lang === 'tsx') base.push('typescript');
-  else base.push('flow');
-  if (lang === 'jsx' || lang === 'tsx') base.push('jsx');
-  return base;
+  return PLUGIN_CACHE[lang];
 }
 
 function isLikelyMinified(lines: readonly string[]): boolean {
@@ -59,13 +65,40 @@ export function parseSastFile(
   filePath: string,
   relPath: string,
   code: string,
-  config: SastScannerConfig = {}
+  config: SastScannerConfig = {},
+  sharedCache?: ScanSharedCache
 ): ParsedSastFile | null {
   const language = detectSastLanguage(filePath);
   if (!language) return null;
 
   if (config.languages && !config.languages.includes(language)) {
     return null;
+  }
+
+  const maxNodes = config.maxAstNodes ?? DEFAULT_MAX_AST_NODES;
+  const maxDepthAllowed = config.maxAstDepth ?? DEFAULT_MAX_AST_DEPTH;
+
+  const cached = sharedCache?.astCache.get(filePath);
+  if (cached && cached.ast) {
+    let abortedByBudget: string | undefined;
+    if (cached.nodeCount > maxNodes) {
+      abortedByBudget = `AST node count exceeded budget (${maxNodes})`;
+    } else if (cached.maxDepth > maxDepthAllowed) {
+      abortedByBudget = `AST depth exceeded budget (${maxDepthAllowed})`;
+    }
+    return {
+      filePath,
+      relPath,
+      language,
+      code,
+      lines: cached.lines,
+      ast: abortedByBudget ? null : (cached.ast as t.File),
+      nodeCount: cached.nodeCount,
+      maxDepth: cached.maxDepth,
+      parseErrors: cached.parseErrors,
+      hasMaterialParseErrors: cached.hasMaterialParseErrors,
+      abortedByBudget,
+    };
   }
 
   const lines = code.split(/\r?\n/);
@@ -86,8 +119,6 @@ export function parseSastFile(
   }
 
   const plugins = getPlugins(language);
-  const maxNodes = config.maxAstNodes ?? DEFAULT_MAX_AST_NODES;
-  const maxDepthAllowed = config.maxAstDepth ?? DEFAULT_MAX_AST_DEPTH;
 
   let ast;
   try {
@@ -122,38 +153,53 @@ export function parseSastFile(
   let maxDepth = 0;
   let abortedByBudget: string | undefined;
 
-  try {
-    let currentDepth = 0;
-    traverse(ast, {
-      enter(nodePath) {
-        nodeCount++;
-        currentDepth++;
-        if (currentDepth > maxDepth) maxDepth = currentDepth;
-        if (nodeCount > maxNodes) {
-          abortedByBudget = `AST node count exceeded budget (${maxNodes})`;
-          nodePath.stop();
-        } else if (currentDepth > maxDepthAllowed) {
-          abortedByBudget = `AST depth exceeded budget (${maxDepthAllowed})`;
-          nodePath.stop();
+  const visitNode = (node: unknown, depth: number): void => {
+    if (abortedByBudget || !node || typeof node !== 'object') return;
+    const obj = node as Record<string, unknown>;
+    if (typeof obj.type === 'string') {
+      nodeCount++;
+      if (depth > maxDepth) maxDepth = depth;
+      if (nodeCount > maxNodes) {
+        abortedByBudget = `AST node count exceeded budget (${maxNodes})`;
+        return;
+      }
+      if (depth > maxDepthAllowed) {
+        abortedByBudget = `AST depth exceeded budget (${maxDepthAllowed})`;
+        return;
+      }
+    }
+    for (const key of Object.keys(obj)) {
+      if (key === 'loc' || key === 'start' || key === 'end' || key === 'extra' || key === 'leadingComments' || key === 'trailingComments' || key === 'innerComments') {
+        continue;
+      }
+      const val = obj[key];
+      if (Array.isArray(val)) {
+        for (let i = 0; i < val.length; i++) {
+          visitNode(val[i], depth + 1);
+          if (abortedByBudget) return;
         }
-      },
-      exit() {
-        currentDepth = Math.max(0, currentDepth - 1);
-      },
-    });
-  } catch (err) {
-    return {
-      filePath,
-      relPath,
-      language,
-      code,
+      } else if (val && typeof val === 'object') {
+        visitNode(val, depth + 1);
+        if (abortedByBudget) return;
+      }
+    }
+  };
+
+  visitNode((ast as unknown as { program?: unknown }).program ?? ast, 1);
+
+  if (!abortedByBudget && sharedCache) {
+    if (sharedCache.astCache.size >= sharedCache.maxAstCacheEntries) {
+      const oldest = sharedCache.astCache.keys().next().value;
+      if (oldest !== undefined) sharedCache.astCache.delete(oldest);
+    }
+    sharedCache.astCache.set(filePath, {
+      ast,
       lines,
-      ast: null,
       nodeCount,
       maxDepth,
-      parseErrors: [...parseErrors, { line: 1, column: 0, message: (err as Error).message }],
-      hasMaterialParseErrors: true,
-    };
+      parseErrors,
+      hasMaterialParseErrors: parseErrors.length > 0,
+    });
   }
 
   return {

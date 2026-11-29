@@ -172,6 +172,25 @@ export function buildSarifReportObject(report: NormalizedReport): SarifLog210 {
     message: { text: sanitizeReportText(`[${d.code}] ${d.message}`, 500) },
   }));
 
+  if (report.scan.coverage) {
+    const cov = report.scan.coverage;
+    if (
+      cov.excludedFiles > 0 ||
+      (cov.binaryFilesSkipped ?? 0) > 0 ||
+      cov.generatedFilesSkipped > 0 ||
+      cov.oversizedFilesSkipped > 0 ||
+      cov.readFailures > 0 ||
+      !cov.isComplete
+    ) {
+      notifications.push({
+        level: cov.isComplete ? 'note' : 'warning',
+        message: {
+          text: `Coverage summary: discovered=${cov.discoveredFiles} analyzed=${cov.analyzedFiles} excluded=${cov.excludedFiles} binarySkipped=${cov.binaryFilesSkipped ?? 0} generatedSkipped=${cov.generatedFilesSkipped} oversizedSkipped=${cov.oversizedFilesSkipped} readFailures=${cov.readFailures} complete=${cov.isComplete}`,
+        },
+      });
+    }
+  }
+
   return {
     $schema: SARIF_210_SCHEMA,
     version: '2.1.0',
@@ -189,6 +208,7 @@ export function buildSarifReportObject(report: NormalizedReport): SarifLog210 {
           {
             executionSuccessful: !report.scan.hasFailures,
             ...(notifications.length > 0 ? { toolExecutionNotifications: notifications } : {}),
+            ...(report.scan.coverage ? { properties: { coverage: report.scan.coverage } } : {}),
           },
         ],
         artifacts,

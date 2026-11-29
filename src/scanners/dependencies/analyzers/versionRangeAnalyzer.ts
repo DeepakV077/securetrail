@@ -107,6 +107,43 @@ function evaluateNpmSemverRange(
   return { matched: false, fixedInRange };
 }
 
+function selectVerifiedUpgradeVersions(
+  installedVersion: string,
+  candidateFixes: readonly string[],
+  affectedRanges: readonly AdvisoryRange[]
+): string[] {
+  const installedParsed = parseSemver(installedVersion);
+  const unique = Array.from(new Set(candidateFixes));
+
+  const safeUpgrades = unique.filter((fix) => {
+    const cmp = compareSemver(fix, installedVersion);
+    if (cmp !== 1) return false;
+    // Verify candidate fix is not itself affected by any range in the advisory
+    return !affectedRanges.some(
+      (r) => (r.type === 'SEMVER' || r.type === 'ECOSYSTEM') && evaluateNpmSemverRange(fix, r).matched
+    );
+  });
+
+  // Sort: prefer lowest verified upgrade in the same major version, preferring stable over prerelease
+  safeUpgrades.sort((a, b) => {
+    const pa = parseSemver(a);
+    const pb = parseSemver(b);
+    if (installedParsed) {
+      const aSameMajor = pa?.major === installedParsed.major ? 0 : 1;
+      const bSameMajor = pb?.major === installedParsed.major ? 0 : 1;
+      if (aSameMajor !== bSameMajor) return aSameMajor - bSameMajor;
+      if (installedParsed.prerelease.length === 0) {
+        const aPre = (pa?.prerelease.length ?? 0) > 0 ? 1 : 0;
+        const bPre = (pb?.prerelease.length ?? 0) > 0 ? 1 : 0;
+        if (aPre !== bPre) return aPre - bPre;
+      }
+    }
+    return compareSemver(a, b) ?? 0;
+  });
+
+  return safeUpgrades;
+}
+
 export function isVersionAffectedByAdvisory(
   ecosystem: DependencyEcosystem,
   installedVersion: string,
@@ -114,10 +151,14 @@ export function isVersionAffectedByAdvisory(
 ): RangeEvaluationResult {
   // 1. Explicit affected versions list
   if (advisory.affectedVersions.includes(installedVersion)) {
+    const safeFixes =
+      ecosystem === 'npm'
+        ? selectVerifiedUpgradeVersions(installedVersion, advisory.fixedVersions, advisory.affectedRanges)
+        : [];
     return {
       affected: true,
       matchedRange: `=${installedVersion}`,
-      fixedVersions: advisory.fixedVersions,
+      fixedVersions: safeFixes,
     };
   }
 
@@ -130,7 +171,6 @@ export function isVersionAffectedByAdvisory(
   }
 
   const diagnostics: string[] = [];
-  const relevantFixed = new Set<string>();
 
   for (const range of advisory.affectedRanges) {
     if (range.type !== 'SEMVER' && range.type !== 'ECOSYSTEM') {
@@ -140,20 +180,25 @@ export function isVersionAffectedByAdvisory(
 
     const res = evaluateNpmSemverRange(installedVersion, range);
     if (res.diagnostic) diagnostics.push(res.diagnostic);
-    for (const f of res.fixedInRange) relevantFixed.add(f);
 
     if (res.matched) {
+      // Only consider fixed versions from the matching range (and strictly > installedVersion)
+      const safeFixes = selectVerifiedUpgradeVersions(
+        installedVersion,
+        res.fixedInRange,
+        advisory.affectedRanges
+      );
       return {
         affected: true,
         matchedRange: res.rangeLabel,
-        fixedVersions: Array.from(relevantFixed),
+        fixedVersions: safeFixes,
       };
     }
   }
 
   return {
     affected: false,
-    fixedVersions: advisory.fixedVersions,
+    fixedVersions: [],
     ...(diagnostics.length > 0 ? { diagnostic: diagnostics.join('; ') } : {}),
   };
 }

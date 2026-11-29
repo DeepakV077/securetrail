@@ -3,14 +3,17 @@
 // Distinguishes confirmed-dataflow from inferred-relationship.
 // Never constructs chains from co-location alone.
 
-import { Confidence, Finding } from '../../core/findings/finding';
+import { Confidence, Finding, SEVERITY_ORDER } from '../../core/findings/finding';
 import {
   AssessedFinding,
   AttackChain,
   AttackChainStep,
   RemediationPriority,
+  RiskGraphStats,
 } from '../types';
 import { buildDeterministicId } from '../utils/deterministicId';
+
+const MAX_OUTGOING_EDGES_PER_NODE = 10;
 
 export interface ChainBuildOptions {
   maxGraphDepth: number;
@@ -47,9 +50,15 @@ export function buildAttackChains(
   findings: readonly Finding[],
   assessedMap: Map<string, AssessedFinding>,
   options: ChainBuildOptions
-): { chains: AttackChain[]; budgetExceeded: boolean } {
+): { chains: AttackChain[]; budgetExceeded: boolean; graphStats: RiskGraphStats } {
   const byFp = new Map<string, Finding>();
-  const sorted = [...findings].sort((a, b) => a.fingerprint.localeCompare(b.fingerprint));
+  const sorted = [...findings].sort((a, b) => {
+    const sevDiff = SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity];
+    if (sevDiff !== 0) return sevDiff;
+    const scoreDiff = (assessedMap.get(b.fingerprint)?.riskScore ?? 0) - (assessedMap.get(a.fingerprint)?.riskScore ?? 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    return a.fingerprint.localeCompare(b.fingerprint);
+  });
   const limitedNodes = sorted.slice(0, options.maxGraphNodes);
   let budgetExceeded = sorted.length > options.maxGraphNodes;
 
@@ -65,6 +74,10 @@ export function buildAttackChains(
     }
     if (edge.from === edge.to) return;
     const list = adj.get(edge.from) ?? [];
+    if (list.length >= MAX_OUTGOING_EDGES_PER_NODE) {
+      budgetExceeded = true;
+      return;
+    }
     if (!list.some((e) => e.to === edge.to)) {
       list.push(edge);
       adj.set(edge.from, list);
@@ -107,35 +120,24 @@ export function buildAttackChains(
   );
   for (const bp of bypasses) {
     for (const sink of dataflowSinks) {
-      if (bp.location.file === sink.location.file || bp.scanner === 'environment') {
+      const sameFile = bp.location.file === sink.location.file;
+      const bpProj = bp.metadata?.projectRoot;
+      const sinkProj = sink.metadata?.projectRoot;
+      const sameWorkspaceScope =
+        bpProj !== undefined && sinkProj !== undefined ? bpProj === sinkProj : true;
+      if (sameFile || (bp.scanner === 'environment' && sameWorkspaceScope)) {
         addEdge({
           from: bp.fingerprint,
           to: sink.fingerprint,
-          transitionType: 'confirmed-dataflow',
+          transitionType: sameFile ? 'confirmed-dataflow' : 'inferred-relationship',
           evidence: `Security control weakness (${bp.ruleId}) combined with taint flow to ${sink.ruleId}`,
         });
       }
     }
   }
 
-  // Rule 3: Transitive dep introduction (DEP-005) -> Critical/High vulnerability on same package@version
-  const dep005 = limitedNodes.filter((f) => f.ruleId === 'DEP-005');
-  const depVulns = limitedNodes.filter((f) => f.ruleId === 'DEP-001' || f.ruleId === 'DEP-002');
-  for (const tr of dep005) {
-    for (const dv of depVulns) {
-      if (
-        tr.metadata?.packageName === dv.metadata?.packageName &&
-        tr.metadata?.installedVersion === dv.metadata?.installedVersion
-      ) {
-        addEdge({
-          from: tr.fingerprint,
-          to: dv.fingerprint,
-          transitionType: 'inferred-relationship',
-          evidence: `Transitive introduction of ${String(tr.metadata?.packageName)}@${String(tr.metadata?.installedVersion)}`,
-        });
-      }
-    }
-  }
+  // Note: DEP-005 and DEP-001..004 on the same package@version represent the same underlying
+  // vulnerability (canonical rootCauseKey), so they are NOT linked as independent attack stages.
 
   // Traverse bounded DAG with explicit cycle prevention
   const chains: AttackChain[] = [];
@@ -222,5 +224,14 @@ export function buildAttackChains(
   }
 
   chains.sort((a, b) => b.riskScore - a.riskScore || a.id.localeCompare(b.id));
-  return { chains, budgetExceeded };
+  return {
+    chains,
+    budgetExceeded,
+    graphStats: {
+      nodeCount: limitedNodes.length,
+      edgeCount,
+      chainCount: chains.length,
+      truncated: budgetExceeded,
+    },
+  };
 }

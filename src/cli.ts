@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // src/cli.ts
 
+import * as fs from 'fs';
+import * as path from 'path';
 import { Command } from 'commander';
 import chalk from 'chalk';
 import { analyze } from './analyzer';
@@ -10,11 +12,13 @@ import { printJsonReport } from './reporter/jsonReporter';
 import { printSarifReport } from './reporter/sarifReporter';
 import { Framework } from './types';
 import {
+  ConfigError,
   createDefaultScannerRegistry,
   listRegisteredServices,
   loadScanConfig,
   redactConfigObject,
   ScanEngine,
+  ScanError,
   ScannerCategory,
   SEVERITY_ORDER,
   Severity,
@@ -29,17 +33,47 @@ import {
   writeReportSafely,
 } from './reporting';
 import { sanitizeErrorMessage } from './utils/redaction/redactor';
+import { SECURETRAIL_VERSION } from './core/version';
 
 const program = new Command();
 
 program
   .name('securetrail')
-  .description('Static analysis for environment variables — dead, missing, empty, duplicate, and security checks')
-  .version('1.2.0');
+  .description(
+    'SecureTrail — An open-source security scanning CLI for developers (secrets, environment, dependencies, SAST, and risk intelligence)'
+  )
+  .version(SECURETRAIL_VERSION)
+  .exitOverride((err) => {
+    if (
+      err.code === 'commander.helpDisplayed' ||
+      err.code === 'commander.help' ||
+      err.code === 'commander.version'
+    ) {
+      process.exit(0);
+    }
+    process.exit(2);
+  })
+  .addHelpText(
+    'after',
+    `
+Examples:
+  $ securetrail scan .
+  $ securetrail risk .
+  $ securetrail services
+  $ securetrail config validate
+  $ securetrail config show
+  $ securetrail scan . --format json
+
+Exit Codes:
+  0  Scan completed with no blocking findings
+  1  Blocking findings detected, or scan failed/incomplete (with --fail-on-incomplete)
+  2  Invalid CLI arguments, invalid configuration, or execution error
+`
+  );
 
 program
   .command('check [root]', { isDefault: true })
-  .description('Analyze environment variables in a project')
+  .description('Analyze environment variables in a project (legacy env-only check; prefer "scan")')
   .option('-e, --env-file <path>', 'Path to .env file (default: auto-detected)')
   .option('-x, --env-example <path>', 'Path to .env.example file')
   .option('-f, --framework <name>', 'Framework: nextjs|vite|react|express|nestjs|remix|nuxt|astro|node')
@@ -50,8 +84,33 @@ program
   .option('--monorepo', 'Scan all workspace packages')
   .option('-q, --quiet', 'Suppress healthy variable list')
   .action(async (root: string | undefined, options) => {
+    // Reject genuinely unknown command names (e.g. `securetrail bogus`) while preserving
+    // `securetrail`, `securetrail .`, `securetrail ./dir`, and `securetrail check [root]`.
+    if (
+      root !== undefined &&
+      process.argv[2] !== 'check' &&
+      !root.startsWith('.') &&
+      !root.includes('/') &&
+      !root.includes('\\') &&
+      !fs.existsSync(path.resolve(root))
+    ) {
+      console.error(
+        chalk.red(
+          `\n  ✖ [UNKNOWN_COMMAND] Unknown command "${root}". Run "securetrail --help" to see available commands.\n`
+        )
+      );
+      process.exit(2);
+    }
+
     const projectRoot = root || process.cwd();
-    const outputFormat = (options.output ?? 'table') as 'table' | 'json' | 'sarif';
+    const rawFormat = String(options.output ?? 'table').toLowerCase();
+    if (!['table', 'terminal', 'json', 'sarif'].includes(rawFormat)) {
+      console.error(
+        chalk.red(`\n  ✖ [UNSUPPORTED_FORMAT] Unsupported output format "${String(options.output)}". Expected table, json, or sarif.\n`)
+      );
+      process.exit(2);
+    }
+    const outputFormat = (rawFormat === 'terminal' ? 'table' : rawFormat) as 'table' | 'json' | 'sarif';
     const failOn = (options.failOn as string).split(',').map((s: string) => s.trim());
 
     try {
@@ -118,6 +177,24 @@ program
   .option('-e, --env-file <path>', 'Path to .env file')
   .option('-f, --framework <name>', 'Framework override')
   .action(async (root: string | undefined, options) => {
+    // Reject genuinely unknown command names (e.g. `securetrail bogus`) while preserving
+    // `securetrail`, `securetrail .`, `securetrail ./dir`, and `securetrail check [root]`.
+    if (
+      root !== undefined &&
+      process.argv[2] !== 'check' &&
+      !root.startsWith('.') &&
+      !root.includes('/') &&
+      !root.includes('\\') &&
+      !fs.existsSync(path.resolve(root))
+    ) {
+      console.error(
+        chalk.red(
+          `\n  ✖ [UNKNOWN_COMMAND] Unknown command "${root}". Run "securetrail --help" to see available commands.\n`
+        )
+      );
+      process.exit(2);
+    }
+
     const projectRoot = root || process.cwd();
     const result = await analyze({
       root: projectRoot,
@@ -172,6 +249,160 @@ function resolveFormatAndOutput(
   return { format, outputFile };
 }
 
+interface SharedScanCommandParams {
+  commandName: 'scan' | 'risk';
+  projectRoot: string;
+  scanners?: ScannerCategory[];
+  disabledScanners?: ScannerCategory[];
+  configPath?: string;
+  ignoreProjectConfig?: boolean;
+  gitHistory?: boolean;
+  offline?: boolean;
+  risk: boolean;
+  formatOpt?: string;
+  outputOpt?: string;
+  overwrite?: boolean;
+  noColor?: boolean;
+  verbose?: boolean;
+  quiet?: boolean;
+  minPriority?: RemediationPriority;
+  failOnSeverity?: Severity;
+  failOnIncomplete?: boolean;
+}
+
+function writeStdoutAndWait(data: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onError = (err: NodeJS.ErrnoException) => {
+      process.stdout.removeListener('error', onError);
+      if (err.code === 'EPIPE') {
+        resolve();
+        return;
+      }
+      reject(err);
+    };
+    process.stdout.once('error', onError);
+    process.stdout.write(data, (err?: Error | null) => {
+      process.stdout.removeListener('error', onError);
+      if (err && (err as NodeJS.ErrnoException).code !== 'EPIPE') {
+        reject(err);
+        return;
+      }
+      resolve();
+    });
+  });
+}
+
+function validateScanRoot(rawRoot: string | undefined): string {
+  if (rawRoot !== undefined && rawRoot.trim() === '') {
+    throw new ScanError('INVALID_ROOT', 'Scan root path cannot be empty.');
+  }
+  const resolved = path.resolve(rawRoot || process.cwd());
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(resolved);
+  } catch (err) {
+    throw new ScanError(
+      'INVALID_ROOT',
+      `Scan root "${rawRoot || resolved}" does not exist or cannot be accessed: ${(err as Error).message}`
+    );
+  }
+  if (!stat.isDirectory()) {
+    throw new ScanError(
+      'INVALID_ROOT',
+      `Scan root "${rawRoot || resolved}" is not a directory.`
+    );
+  }
+  return resolved;
+}
+
+async function executeScanAndReport(params: SharedScanCommandParams): Promise<void> {
+  const registry = createDefaultScannerRegistry();
+  try {
+    const validatedRoot = validateScanRoot(params.projectRoot);
+    const { format, outputFile } = resolveFormatAndOutput(params.formatOpt, params.outputOpt);
+
+    let effectiveScanners = params.scanners;
+    if (!effectiveScanners && params.disabledScanners && params.disabledScanners.length > 0) {
+      const loaded = loadScanConfig(validatedRoot, {
+        configPath: params.configPath,
+        ignoreProjectConfig: params.ignoreProjectConfig,
+      });
+      const disabled = new Set(params.disabledScanners);
+      effectiveScanners = loaded.scanners.filter((s) => !disabled.has(s));
+    }
+
+    const report = await new ScanEngine(registry).run({
+      root: validatedRoot,
+      ...(effectiveScanners ? { scanners: effectiveScanners } : {}),
+      configPath: params.configPath,
+      ignoreProjectConfig: params.ignoreProjectConfig,
+      gitHistory: Boolean(params.gitHistory),
+      offline: Boolean(params.offline),
+      risk: params.risk,
+    });
+
+    const normalized = normalizeScanReport(report);
+    const rendered = new ReportingEngine().generate(normalized, {
+      format,
+      noColor: Boolean(params.noColor),
+      verbose: Boolean(params.verbose),
+      ...(params.minPriority ? { minPriority: params.minPriority } : {}),
+    });
+
+    if (outputFile) {
+      await writeReportSafely(rendered, outputFile, {
+        baseDir: process.cwd(),
+        overwrite: Boolean(params.overwrite),
+      });
+      if (format === 'terminal' && !params.quiet) {
+        console.error(`Report written to ${outputFile}`);
+      }
+    } else {
+      await writeStdoutAndWait(rendered + '\n');
+    }
+
+    let hasBlockingFinding = false;
+    if (params.failOnSeverity) {
+      const thresholdScore = SEVERITY_ORDER[params.failOnSeverity];
+      hasBlockingFinding = report.findings.some(
+        (f) => !f.suppression?.suppressed && SEVERITY_ORDER[f.severity] >= thresholdScore
+      );
+    }
+
+    const hasIncompleteCoverage =
+      Boolean(params.failOnIncomplete) &&
+      (report.overallStatus !== 'success' ||
+        report.scanners.some(
+          (r) =>
+            r.status !== 'success' &&
+            (r.status !== 'skipped' ||
+              r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
+        ));
+
+    if (
+      report.hasFailures ||
+      report.riskAssessment?.status === 'failed' ||
+      hasBlockingFinding ||
+      hasIncompleteCoverage
+    ) {
+      process.exit(1);
+    }
+  } catch (err) {
+    if (
+      err instanceof ReportingError ||
+      err instanceof OutputWriteError ||
+      err instanceof ConfigError ||
+      err instanceof ScanError
+    ) {
+      console.error(chalk.red(`\n  ✖ [${err.code}] ${err.message}\n`));
+      process.exit(2);
+    }
+    console.error(chalk.red(`\n  ✖ Error running securetrail ${params.commandName}:`));
+    console.error(chalk.dim(`  ${sanitizeErrorMessage(err)}\n`));
+    process.exit(2);
+  }
+}
+
 program
   .command('scan [root]')
   .description('Run unified security scanners (secrets, environment, dependencies, sast, or all)')
@@ -187,6 +418,7 @@ program
   .option('--risk', 'Run opt-in Risk Assessment & Security Intelligence Engine')
   .option('--git-history', 'Enable opt-in Git history scanning for secrets')
   .option('-c, --config <path>', 'Path to .securetrailrc.json config file')
+  .option('--ignore-project-config', 'Ignore repository-local .securetrailrc.json and .securetrailignore')
   .option('--format <format>', 'Report format: terminal|json|sarif (default: terminal)')
   .option('-o, --output <pathOrFormat>', 'Output file path (or legacy format: terminal|json|sarif)')
   .option('--overwrite', 'Allow overwriting an existing output file')
@@ -196,102 +428,111 @@ program
   .option('--fail-on-incomplete', 'Exit with code 1 if any required scanner is partial, failed, timed out, or unregistered')
   .option('-q, --quiet', 'Suppress informational diagnostics')
   .action(async (root: string | undefined, options) => {
-    const projectRoot = root || process.cwd();
-    const registry = createDefaultScannerRegistry();
-
-    let scanners: ScannerCategory[] = [];
-    if (options.scanner) {
-      scanners = (options.scanner as string)
-        .split(',')
-        .map((s) => s.trim() as ScannerCategory)
-        .filter(Boolean);
-    } else if (options.all) {
-      scanners.push('secrets', 'environment', 'dependencies', 'sast');
-    } else {
-      if (options.secrets) scanners.push('secrets');
-      if (options.environment) scanners.push('environment');
-      if (options.dependencies === true) scanners.push('dependencies');
-      if (options.sast === true) scanners.push('sast');
-      if (scanners.length === 0) {
-        scanners.push('secrets', 'environment');
-        if (options.dependencies !== false) {
-          scanners.push('dependencies');
-        }
-      }
-    }
-
-    if (options.dependencies === false) {
-      scanners = scanners.filter((s) => s !== 'dependencies');
-    }
-    if (options.sast === false) {
-      scanners = scanners.filter((s) => s !== 'sast');
-    }
-
-    try {
-      const { format, outputFile } = resolveFormatAndOutput(options.format, options.output);
-
-      const engine = new ScanEngine(registry);
-      const report = await engine.run({
-        root: projectRoot,
-        scanners,
-        configPath: options.config,
-        gitHistory: Boolean(options.gitHistory),
-        offline: Boolean(options.offline),
-        risk: Boolean(options.risk),
-      });
-
-      const reportingEngine = new ReportingEngine();
-      const rendered = reportingEngine.generateFromScanReport(report, {
-        format,
-        noColor: options.color === false,
-        verbose: Boolean(options.verbose),
-      });
-
-      if (outputFile) {
-        await writeReportSafely(rendered, outputFile, {
-          baseDir: process.cwd(),
-          overwrite: Boolean(options.overwrite),
-        });
-        if (format === 'terminal' && !options.quiet) {
-          console.error(`Report written to ${outputFile}`);
-        }
-      } else {
-        process.stdout.write(rendered + '\n');
-      }
-
-      const threshold = (options.failOn ?? 'high') as Severity;
-      const thresholdScore = SEVERITY_ORDER[threshold] ?? SEVERITY_ORDER.high;
-      const hasBlockingFinding = report.findings.some(
-        (f) => !f.suppression?.suppressed && SEVERITY_ORDER[f.severity] >= thresholdScore
+    // Reject genuinely unknown command names (e.g. `securetrail bogus`) while preserving
+    // `securetrail`, `securetrail .`, `securetrail ./dir`, and `securetrail check [root]`.
+    if (
+      root !== undefined &&
+      process.argv[2] !== 'check' &&
+      !root.startsWith('.') &&
+      !root.includes('/') &&
+      !root.includes('\\') &&
+      !fs.existsSync(path.resolve(root))
+    ) {
+      console.error(
+        chalk.red(
+          `\n  ✖ [UNKNOWN_COMMAND] Unknown command "${root}". Run "securetrail --help" to see available commands.\n`
+        )
       );
-
-      const hasIncompleteCoverage =
-        Boolean(options.failOnIncomplete) &&
-        (report.overallStatus !== 'success' ||
-          report.scanners.some(
-            (r) =>
-              r.status !== 'success' &&
-              (r.status !== 'skipped' ||
-                r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
-          ));
-
-      if (
-        report.hasFailures ||
-        report.riskAssessment?.status === 'failed' ||
-        hasBlockingFinding ||
-        hasIncompleteCoverage
-      ) {
-        process.exit(1);
-      }
-    } catch (err) {
-      if (err instanceof ReportingError || err instanceof OutputWriteError) {
-        console.error(chalk.red(`\n  ✖ [${err.code}] ${err.message}\n`));
-        process.exit(2);
-      }
-      console.error(chalk.red('\n  ✖ Error running securetrail scan:'));
-      console.error(chalk.dim(`  ${(err as Error).message}\n`));
       process.exit(2);
     }
+
+    const rawThreshold = String(options.failOn ?? 'high').toLowerCase() as Severity;
+    if (!(rawThreshold in SEVERITY_ORDER)) {
+      console.error(
+        chalk.red(`\n  ✖ [INVALID_OPTION] Invalid --fail-on severity "${String(options.failOn)}". Expected critical|high|medium|low|info.\n`)
+      );
+      process.exit(2);
+    }
+
+    if (root !== undefined && root.trim() === '') {
+      console.error(chalk.red('\n  ✖ [INVALID_ROOT] Scan root path cannot be empty.\n'));
+      process.exit(2);
+    }
+    const projectRoot = root || process.cwd();
+
+    let explicitScanners: ScannerCategory[] | undefined;
+    if (options.scanner !== undefined) {
+      const registry = createDefaultScannerRegistry();
+      const validIds = new Set<string>(registry.list().map((s) => s.id));
+      const rawList = String(options.scanner)
+        .split(',')
+        .map((s) => s.trim());
+      if (rawList.length === 0 || rawList.some((s) => s.length === 0)) {
+        console.error(
+          chalk.red(`\n  ✖ [INVALID_OPTION] Empty scanner name in --scanner "${String(options.scanner)}". Valid scanners: ${Array.from(validIds).join(', ')}.\n`)
+        );
+        process.exit(2);
+      }
+      const seenScanners = new Set<string>();
+      for (const s of rawList) {
+        if (!validIds.has(s)) {
+          console.error(
+            chalk.red(`\n  ✖ [INVALID_OPTION] Unknown scanner "${s}". Valid scanners: ${Array.from(validIds).join(', ')}.\n`)
+          );
+          process.exit(2);
+        }
+        if (seenScanners.has(s)) {
+          console.error(
+            chalk.red(`\n  ✖ [INVALID_OPTION] Duplicate scanner "${s}" in --scanner.\n`)
+          );
+          process.exit(2);
+        }
+        seenScanners.add(s);
+      }
+      explicitScanners = rawList as ScannerCategory[];
+    } else if (options.all) {
+      explicitScanners = ['secrets', 'environment', 'dependencies', 'sast'];
+    } else if (
+      options.secrets ||
+      options.environment ||
+      options.dependencies === true ||
+      options.sast === true
+    ) {
+      explicitScanners = [];
+      if (options.secrets) explicitScanners.push('secrets');
+      if (options.environment) explicitScanners.push('environment');
+      if (options.dependencies === true) explicitScanners.push('dependencies');
+      if (options.sast === true) explicitScanners.push('sast');
+    }
+
+    const disabledScanners: ScannerCategory[] = [];
+    if (options.dependencies === false) disabledScanners.push('dependencies');
+    if (options.sast === false) disabledScanners.push('sast');
+
+    if (explicitScanners) {
+      const disabledSet = new Set(disabledScanners);
+      explicitScanners = explicitScanners.filter((s) => !disabledSet.has(s));
+    }
+
+    await executeScanAndReport({
+      commandName: 'scan',
+      projectRoot,
+      scanners: explicitScanners,
+      disabledScanners,
+      configPath: options.config,
+      ignoreProjectConfig: Boolean(options.ignoreProjectConfig),
+      gitHistory: Boolean(options.gitHistory),
+      offline: Boolean(options.offline),
+      risk: Boolean(options.risk),
+      formatOpt: options.format,
+      outputOpt: options.output,
+      overwrite: Boolean(options.overwrite),
+      noColor: options.color === false,
+      verbose: Boolean(options.verbose),
+      quiet: Boolean(options.quiet),
+      failOnSeverity: rawThreshold,
+      failOnIncomplete: Boolean(options.failOnIncomplete),
+    });
   });
 
 program
@@ -308,70 +549,53 @@ program
   .option('--no-dependencies', 'Exclude Dependency Vulnerability scanner')
   .option('--fail-on-incomplete', 'Exit with code 1 if any required scanner is partial, failed, timed out, or unregistered')
   .option('-c, --config <path>', 'Path to .securetrailrc.json config file')
+  .option('--ignore-project-config', 'Ignore repository-local .securetrailrc.json and .securetrailignore')
   .action(async (root: string | undefined, options) => {
-    const projectRoot = root || process.cwd();
-    const registry = createDefaultScannerRegistry();
+    // Reject genuinely unknown command names (e.g. `securetrail bogus`) while preserving
+    // `securetrail`, `securetrail .`, `securetrail ./dir`, and `securetrail check [root]`.
+    if (
+      root !== undefined &&
+      process.argv[2] !== 'check' &&
+      !root.startsWith('.') &&
+      !root.includes('/') &&
+      !root.includes('\\') &&
+      !fs.existsSync(path.resolve(root))
+    ) {
+      console.error(
+        chalk.red(
+          `\n  ✖ [UNKNOWN_COMMAND] Unknown command "${root}". Run "securetrail --help" to see available commands.\n`
+        )
+      );
+      process.exit(2);
+    }
 
+    const projectRoot = root || process.cwd();
     const scanners: ScannerCategory[] = ['secrets', 'environment'];
     if (options.dependencies !== false) scanners.push('dependencies');
     if (options.sast) scanners.push('sast');
 
     const minPrio = (options.minPriority ?? 'P4') as RemediationPriority;
     if (!['P0', 'P1', 'P2', 'P3', 'P4'].includes(minPrio)) {
-      console.error(chalk.red(`\n  ✖ Invalid --min-priority "${String(options.minPriority)}". Expected P0..P4.\n`));
+      console.error(chalk.red(`\n  ✖ [INVALID_OPTION] Invalid --min-priority "${String(options.minPriority)}". Expected P0..P4.\n`));
       process.exit(2);
     }
 
-    try {
-      const { format, outputFile } = resolveFormatAndOutput(options.format, options.output);
-
-      const report = await new ScanEngine(registry).run({
-        root: projectRoot,
-        scanners,
-        configPath: options.config,
-        offline: Boolean(options.offline),
-        risk: true,
-      });
-
-      const normalized = normalizeScanReport(report);
-      const rendered = new ReportingEngine().generate(normalized, {
-        format,
-        noColor: options.color === false,
-        verbose: Boolean(options.verbose),
-        minPriority: minPrio,
-      });
-
-      if (outputFile) {
-        await writeReportSafely(rendered, outputFile, {
-          baseDir: process.cwd(),
-          overwrite: Boolean(options.overwrite),
-        });
-      } else {
-        process.stdout.write(rendered + '\n');
-      }
-
-      const hasIncompleteCoverage =
-        Boolean(options.failOnIncomplete) &&
-        (report.overallStatus !== 'success' ||
-          report.scanners.some(
-            (r) =>
-              r.status !== 'success' &&
-              (r.status !== 'skipped' ||
-                r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
-          ));
-
-      if (report.hasFailures || report.riskAssessment?.status === 'failed' || hasIncompleteCoverage) {
-        process.exit(1);
-      }
-    } catch (err) {
-      if (err instanceof ReportingError || err instanceof OutputWriteError) {
-        console.error(chalk.red(`\n  ✖ [${err.code}] ${err.message}\n`));
-        process.exit(2);
-      }
-      console.error(chalk.red('\n  ✖ Error running securetrail risk:'));
-      console.error(chalk.dim(`  ${(err as Error).message}\n`));
-      process.exit(2);
-    }
+    await executeScanAndReport({
+      commandName: 'risk',
+      projectRoot,
+      scanners,
+      configPath: options.config,
+      ignoreProjectConfig: Boolean(options.ignoreProjectConfig),
+      offline: Boolean(options.offline),
+      risk: true,
+      formatOpt: options.format,
+      outputOpt: options.output,
+      overwrite: Boolean(options.overwrite),
+      noColor: options.color === false,
+      verbose: Boolean(options.verbose),
+      minPriority: minPrio,
+      failOnIncomplete: Boolean(options.failOnIncomplete),
+    });
   });
 
 program

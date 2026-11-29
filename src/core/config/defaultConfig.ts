@@ -18,6 +18,8 @@ export interface SecureTrailConfig {
   scannerTimeoutMs: number;
   failOnSeverity?: Severity;
   allowlist: string[];
+  configSource?: string;
+  ignoredProjectConfig?: boolean;
   environment?: EnvironmentScannerConfig;
   dependencies?: DependencyScannerConfig;
   sast?: SastScannerConfig;
@@ -28,8 +30,26 @@ export const DEFAULT_EXCLUDE_DIRS: readonly string[] = [
   'node_modules',
   'dist',
   'build',
+  'out',
   '.next',
   '.nuxt',
+  '.vite',
+  '.turbo',
+  '.svelte-kit',
+  '.parcel-cache',
+  '.output',
+  '.vercel',
+  '.netlify',
+  '.expo',
+  '.angular',
+  '.astro',
+  '.docusaurus',
+  '.storybook-static',
+  'storybook-static',
+  '.webpack',
+  '.rollup.cache',
+  '.yarn',
+  '.pnpm-store',
   '.cache',
   'coverage',
   '__pycache__',

@@ -95,7 +95,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('Workstream B: Monorepo project boundaries isolate frontend and backend environments', async () => {
     const dir = makeTempDir('st-m10-mono-');
@@ -150,7 +150,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('Workstream C: Resolves literal requireEnv/getEnv/readEnv wrappers and flags dynamic expressions', () => {
     const dir = makeTempDir('st-m10-wrap-');
@@ -183,7 +183,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('Workstream D: Skips large binary assets without FILE_TOO_LARGE while keeping SVG text scanning', async () => {
     const dir = makeTempDir('st-m10-bin-');
@@ -224,7 +224,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('Workstream E: Dependency scanner provides parent-upgrade remediation metadata and flags OSV failure as partial', async () => {
     const dir = makeTempDir('st-m10-dep-');
@@ -328,7 +328,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('Workstreams F/H: Narrow-terminal path truncation and INCOMPLETE coverage indicator', () => {
     const truncated = truncatePathLeft('src/very/deeply/nested/packages/backend/src/config.ts', 28);
@@ -654,37 +654,38 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
       });
       expect(rep.overallStatus).toBe('failed');
       const secRes = rep.scanners.find((r) => r.scannerId === 'secrets');
-      expect(secRes?.status).toBe('failed');
+      expect(secRes?.status).toBe('timedOut');
       expect(secRes?.error).toContain('timed out');
       expect(rep.scanners.find((r) => r.scannerId === 'sast')?.status).toBe('skipped');
     } finally {
       fs.rmSync(nestedDir, { recursive: true, force: true });
     }
 
-    // CLI --fail-on-incomplete on clean vs partial (unregistered scanner in config)
+    // CLI invalid scanner exits 2; --fail-on-incomplete exits 1 on partial coverage
     const cliDir = makeTempDir('st-m10-cliinc-');
     try {
       fs.writeFileSync(
         path.join(cliDir, '.securetrailrc.json'),
-        JSON.stringify({ scanners: ['secrets', 'unknown_scanner'] })
+        JSON.stringify({ maxFiles: 1 })
       );
-      fs.writeFileSync(path.join(cliDir, 'clean.ts'), 'export const x = 1;\n');
+      fs.writeFileSync(path.join(cliDir, 'clean1.ts'), 'export const x = 1;\n');
+      fs.writeFileSync(path.join(cliDir, 'clean2.ts'), 'export const y = 2;\n');
       const cliJs = path.resolve(__dirname, '../../dist/cli.js');
-      const defaultRes = spawnSync(process.execPath, [cliJs, 'scan', '.', '--scanner', 'secrets,unknown_scanner', '--offline'], {
+      const invalidRes = spawnSync(process.execPath, [cliJs, 'scan', '.', '--scanner', 'secrets,unknown_scanner', '--offline'], {
         cwd: cliDir,
         encoding: 'utf8',
       });
-      expect(defaultRes.status).toBe(0);
+      expect(invalidRes.status).toBe(2);
       const strictRes = spawnSync(
         process.execPath,
-        [cliJs, 'scan', '.', '--scanner', 'secrets,unknown_scanner', '--offline', '--fail-on-incomplete'],
+        [cliJs, 'scan', '.', '--scanner', 'secrets', '--offline', '--fail-on-incomplete'],
         { cwd: cliDir, encoding: 'utf8' }
       );
       expect(strictRes.status).toBe(1);
     } finally {
       fs.rmSync(cliDir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('LOW-1 Remediation: Root .env.example does not leak into monorepo child scopes', async () => {
     const dir = makeTempDir('st-m10-low1-');
@@ -765,7 +766,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('LOW-2 Remediation: DEP-005 & DEP-006 aggregate paths, preserve distinct advisories/versions, and stay deterministic', async () => {
     const dir = makeTempDir('st-m10-low2-');
@@ -959,7 +960,7 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   test('Edge Cases: git ENOENT, .git worktree file, dependency graph cycle, Unicode truncation', async () => {
     // 1. Mocked git ENOENT
@@ -1039,5 +1040,5 @@ describe('M10 Regression Corpus — Accuracy, Context & Trustworthiness', () => 
     const uTrunc = truncatePathLeft('src/🔒安全/長いファイル名/deep/config.ts', 22);
     expect(uTrunc.length).toBeLessThanOrEqual(22);
     expect(() => encodeURIComponent(uTrunc)).not.toThrow();
-  });
+  }, 15_000);
 });

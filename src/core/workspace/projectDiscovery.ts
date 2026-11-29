@@ -16,15 +16,19 @@ export interface ProjectScope {
 
 function readPackageMeta(manifestPath: string): { name?: string; hasWorkspaces: boolean } {
   try {
-    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Record<string, unknown>;
+    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as unknown;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { hasWorkspaces: false };
+    }
+    const obj = raw as Record<string, unknown>;
     const hasWorkspaces = Boolean(
-      Array.isArray(raw.workspaces) ||
-        (raw.workspaces &&
-          typeof raw.workspaces === 'object' &&
-          Array.isArray((raw.workspaces as Record<string, unknown>).packages))
+      Array.isArray(obj.workspaces) ||
+        (obj.workspaces &&
+          typeof obj.workspaces === 'object' &&
+          Array.isArray((obj.workspaces as Record<string, unknown>).packages))
     );
     return {
-      name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : undefined,
+      name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : undefined,
       hasWorkspaces,
     };
   } catch {

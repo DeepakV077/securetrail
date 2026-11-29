@@ -1,6 +1,6 @@
 {
   "name": "securetrail",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Developer-first security intelligence — secrets, environment, dependencies, SAST, risk scoring, and SARIF reporting",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -29,6 +29,7 @@
     "dev": "ts-node src/cli.ts",
     "test": "jest",
     "lint": "tsc --noEmit",
+    "bench": "npm run build && node scripts/bench.js",
     "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "keywords": [

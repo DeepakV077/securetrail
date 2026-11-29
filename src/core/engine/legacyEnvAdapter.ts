@@ -4,6 +4,7 @@
 
 import { analyze } from '../../analyzer';
 import { AnalysisResult } from '../../types';
+import { SECURETRAIL_VERSION } from '../version';
 import { RawFinding } from '../findings/finding';
 import { redactSecret } from '../../utils/redaction/redactor';
 import { ScanContext, Scanner, ScannerOutput } from './scanContext';
@@ -127,7 +128,7 @@ export function analysisResultToRawFindings(result: AnalysisResult): {
 export class LegacyEnvironmentScanner implements Scanner {
   public readonly id = 'environment' as const;
   public readonly name = 'Environment Variable Analyzer (Compat)';
-  public readonly version = '1.1.0';
+  public readonly version = SECURETRAIL_VERSION;
   public readonly supportedExtensions = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'];
 
   async scan(context: ScanContext): Promise<ScannerOutput> {

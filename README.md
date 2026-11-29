@@ -10,7 +10,7 @@ SecureTrail helps developers identify security risks in their projects through a
 
 **GitHub:** https://github.com/DeepakV077/securetrail  
 **npm:** https://www.npmjs.com/package/securetrail  
-**Latest release:** `v1.1.0`
+**Current version:** `v1.2.0`
 
 ---
 
@@ -270,21 +270,76 @@ Do not automatically assume every finding is exploitable. Review the context bef
 
 ---
 
-## CI/CD and Automation
+## CI/CD, Exit Codes & Machine-Readable Output
 
-SecureTrail is designed as a CLI that can be used locally and incorporated into development workflows.
+### Exit-Code Contract
 
-For example, you can run it from a CI job after installing the package:
+| Exit Code | Meaning |
+|---|---|
+| `0` | Scan completed with no blocking findings (below `--fail-on` threshold). |
+| `1` | Blocking findings detected, scanner failure/timeout/cancellation occurred, or scan was incomplete under `--fail-on-incomplete`. |
+| `2` | Invalid CLI arguments, invalid configuration, unsupported output format, or unsafe output file write (`FILE_EXISTS`, `PATH_TRAVERSAL`). |
+
+### JSON & SARIF Output
 
 ```bash
-npm install -g securetrail
-securetrail scan .
-securetrail risk .
+# Deterministic JSON report (schemaVersion 1.0.0)
+securetrail scan . --format json --output securetrail-report.json
+
+# SARIF 2.1.0 for GitHub Code Scanning
+securetrail scan . --format sarif --output results.sarif --fail-on-incomplete
 ```
 
-For automated pipelines, review the command's exit behavior and output format before making it a mandatory build gate.
+- **Secret Redaction**: Matched secret literals are redacted across terminal, JSON, SARIF, diagnostics, and `config show` outputs.
+- **Incomplete Scans**: If a scanner times out (`timedOut`), is cancelled (`cancelled`), fails (`failed`), or hits file/permission limits (`partial`), `scan.status` is reported as `partial` (or `failed` if all scanners fail) and SARIF `executionSuccessful` is `false`. Use `--fail-on-incomplete` in CI to fail builds on partial coverage.
+
+### Configuration
+
+SecureTrail loads `.securetrailrc.json` or `securetrail.config.json` and `.securetrailignore`:
+
+- By default, `secrets`, `environment`, and `dependencies` are enabled; `sast` is opt-in (`--sast`, `--all`, or `"scanners": ["secrets", "environment", "dependencies", "sast"]`).
+- In CI against untrusted repositories, pass `--ignore-project-config` so repository-local `.securetrailrc.json` / `.securetrailignore` cannot suppress coverage.
+- Generated/cached build directories (`dist`, `build`, `.next`, `node_modules`, etc.) and minified/sourcemap artifacts are excluded by default to reduce noise.
+- Validate and inspect merged configuration with:
+  ```bash
+  securetrail config validate
+  securetrail config show
+  ```
+
+### Known Limitations
+
+- Static analysis cannot verify whether an exposed credential is active/revoked or prove runtime call-path reachability into third-party dependencies.
+- `securetrail check` is a legacy environment-variable-only command preserved for backward compatibility; prefer `securetrail scan` for full multi-scanner analysis.
 
 Do not treat a successful scan as proof that a project is completely secure.
+
+### Monorepo Support
+
+- Workspace roots are detected via `package.json` `"workspaces"` (npm/Yarn) and `pnpm-workspace.yaml` (pnpm).
+- Child workspace manifests automatically resolve their nearest enclosing workspace root lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`) while preserving independent nested lockfiles.
+- Workspace glob matching supports standard `*`, `**`, and `!` exclusion patterns; exotic extglob/brace patterns are not expanded.
+
+### Testing & Benchmarking Locally
+
+```bash
+npm run lint     # TypeScript typecheck (tsc --noEmit)
+npm run build    # Compile to dist/
+npm test         # Run full Jest unit & integration suite
+npm run bench    # Run synthetic multi-fixture benchmark
+```
+
+> **Benchmark Note:** `npm run bench` measures performance on synthetic local fixtures (small, medium, large, monorepo, generated-files) and is not a production performance guarantee.
+
+### Release-Readiness Checklist (Documentation Only)
+
+Before any authorized release:
+- [ ] Verify `package.json` version, `LICENSE`, `repository`, `engines.node` (`>=20.0.0`), and `SECURETRAIL_VERSION` match.
+- [ ] Run `npm run lint`, `npm run build`, and `npm test` with zero failures.
+- [ ] Run `npm pack --dry-run` and inspect included `dist/`, `schemas/`, `README.md`, and `LICENSE` files.
+- [ ] Run CLI smoke tests (`securetrail --version`, `securetrail --help`, `securetrail scan . --offline --format json/sarif`).
+- [ ] Confirm secret redaction across terminal, JSON, SARIF, and `config show` outputs.
+- [ ] Confirm GitHub Actions CI passes on supported Node.js/OS targets.
+- [ ] Confirm Git tag, GitHub Release, and npm registry versions match after explicit release authorization.
 
 ---
 

@@ -3,6 +3,7 @@
 // AST complexity budgets, parse-error diagnostics, and confidence thresholds.
 
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
+import { SECURETRAIL_VERSION } from '../../core/version';
 import { CONFIDENCE_ORDER, RawFinding } from '../../core/findings/finding';
 import { normalizeRelativePath } from '../../core/findings/fingerprint';
 import { readFileSafe, walkFilesSafe } from '../../utils/filesystem/safeFs';
@@ -19,10 +20,10 @@ import { SastScannerConfig } from './types';
 export class SastScanner implements Scanner {
   public readonly id = 'sast' as const;
   public readonly name = 'Static Application Security Testing (SAST)';
-  public readonly version = '1.2.0';
+  public readonly version = SECURETRAIL_VERSION;
   public readonly supportedExtensions: readonly string[] = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'];
 
-  constructor(private readonly defaultConfig: SastScannerConfig = {}) {}
+  constructor(private readonly defaultConfig: SastScannerConfig = {}) { }
 
   async scan(context: ScanContext): Promise<ScannerOutput> {
     const cfg: SastScannerConfig = {
@@ -76,17 +77,40 @@ export class SastScanner implements Scanner {
     const minConfidence = CONFIDENCE_ORDER[cfg.confidenceThreshold ?? 'low'];
     const maxTimePerFile = cfg.maxAnalysisTimeMsPerFile ?? 2_000;
 
+    let processedFiles = 0;
     for (const filePath of files) {
+      if (
+        context.abortSignal?.aborted ||
+        (context.deadlineAt !== undefined && Date.now() >= context.deadlineAt)
+      ) {
+        partial = true;
+        diagnostics.push({
+          level: 'warning',
+          code: 'SCANNER_CANCELLED',
+          message: 'SAST scanner aborted before completing all files.',
+        });
+        return { findings: rawFindings, diagnostics, partial: true };
+      }
+
       if (!detectSastLanguage(filePath)) continue;
+      if (processedFiles > 0 && processedFiles % 10 === 0) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      }
+      processedFiles++;
 
       const fileStart = Date.now();
-      const readRes = readFileSafe(filePath, context.projectRoot, context.config.maxFileSizeBytes);
+      const readRes = readFileSafe(
+        filePath,
+        context.projectRoot,
+        context.config.maxFileSizeBytes,
+        context.sharedCache?.pathCache
+      );
       if (!readRes.ok || readRes.content === undefined) {
         if (readRes.diagnostic) {
           diagnostics.push({
             level:
               readRes.diagnostic.code === 'PERMISSION_DENIED' ||
-              readRes.diagnostic.code === 'READ_ERROR'
+                readRes.diagnostic.code === 'READ_ERROR'
                 ? 'error'
                 : 'warning',
             message: readRes.diagnostic.message,
@@ -104,7 +128,7 @@ export class SastScanner implements Scanner {
       }
 
       const relPath = normalizeRelativePath(context.projectRoot, filePath);
-      const parsed = parseSastFile(filePath, relPath, readRes.content, cfg);
+      const parsed = parseSastFile(filePath, relPath, readRes.content, cfg, context.sharedCache);
       if (!parsed) continue;
 
       if (parsed.abortedByBudget) {
@@ -177,7 +201,9 @@ export class SastScanner implements Scanner {
             if (CONFIDENCE_ORDER[f.confidence] < minConfidence) continue;
 
             const overrideSev = cfg.severityOverrides?.[f.ruleId];
-            rawFindings.push(overrideSev ? { ...f, severity: overrideSev } : f);
+            const finalFinding = overrideSev ? { ...f, severity: overrideSev } : f;
+            rawFindings.push(finalFinding);
+            context.onPartialFinding?.(finalFinding);
           }
         } catch (err) {
           partial = true;

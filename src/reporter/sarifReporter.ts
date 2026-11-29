@@ -6,9 +6,10 @@
 import { AnalysisResult, EnvVar, EnvUsage, FrameworkWarning } from '../types';
 import { computeFingerprint } from '../core/findings/fingerprint';
 import { normalizeReportPath, toSarifUri } from '../reporting/utils/pathNormalizer';
+import { SECURETRAIL_VERSION } from '../core/version';
 
 const TOOL_NAME = 'securetrail';
-const TOOL_VERSION = '1.1.0';
+const TOOL_VERSION = SECURETRAIL_VERSION;
 const TOOL_URI = 'https://github.com/DeepakV077/securetrail';
 
 export function generateSarifReport(result: AnalysisResult): object {

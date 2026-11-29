@@ -62,12 +62,28 @@ function evaluateExploitability(
 
   if (finding.scanner === 'dependencies') {
     const isDirect = finding.metadata?.isDirect === true;
+    const isDev = finding.metadata?.isDev === true || finding.metadata?.dependencyScope === 'dev';
+    const isOptional =
+      finding.metadata?.isOptional === true || finding.metadata?.dependencyScope === 'optional';
+    const isPeer = finding.metadata?.isPeer === true || finding.metadata?.dependencyScope === 'peer';
     const hasFix = Array.isArray(finding.metadata?.fixedVersions) && finding.metadata!.fixedVersions.length > 0;
     if (finding.ruleId.startsWith('DEP-00') && /^DEP-00[1-5]$/.test(finding.ruleId)) {
       evidence.push(isDirect ? 'Direct dependency with matching advisory' : 'Transitive dependency with matching advisory');
+      if (isDev) {
+        evidence.push('Development-only dependency (not bundled in production runtime; still relevant to CI/CD & developer workstations)');
+      } else if (isOptional) {
+        evidence.push('Optional dependency (may not be active in all runtime environments)');
+      } else if (isPeer) {
+        evidence.push('Peer dependency (resolved by host package at runtime)');
+      }
       if (hasFix) evidence.push('Patched version available');
       unknownFactors.push('Application call-path reachability to vulnerable API is unknown');
-      return { points: isDirect ? 16 : 12, evidence, isInferred: true, unknownFactors };
+      const points = isDev
+        ? isDirect ? 10 : 7
+        : isOptional || isPeer
+          ? isDirect ? 12 : 9
+          : isDirect ? 16 : 12;
+      return { points, evidence, isInferred: true, unknownFactors };
     }
     evidence.push('Dependency hygiene/lockfile metadata finding');
     return { points: 6, evidence, isInferred: true, unknownFactors };

@@ -40,8 +40,11 @@ export function correlateFindings(
 
   for (const [file, fileFindings] of byFile.entries()) {
     const secrets = fileFindings.filter((f) => f.scanner === 'secrets');
-    const envExposure = fileFindings.filter((f) =>
-      f.ruleId === 'ENV-001' || f.ruleId === 'ENV-002' || f.ruleId === 'ENV-004'
+    const envExposure = fileFindings.filter(
+      (f) =>
+        f.ruleId === 'ENV-001' ||
+        f.ruleId === 'ENV-002' ||
+        (f.ruleId === 'ENV-004' && f.metadata?.gitStatus !== 'ignored')
     );
 
     // 1. Credential-to-exposure correlation on the same file
@@ -59,9 +62,16 @@ export function correlateFindings(
     }
 
     // 2. Same-file multiple independent high/critical weaknesses in auth/payment assets
-    const highCritical = fileFindings.filter(
+    const highCriticalRaw = fileFindings.filter(
       (f) => f.severity === 'critical' || f.severity === 'high'
     );
+    const seenRootCauses = new Set<string>();
+    const highCritical = highCriticalRaw.filter((f) => {
+      const rk = typeof f.metadata?.rootCauseKey === 'string' ? f.metadata.rootCauseKey : f.fingerprint;
+      if (seenRootCauses.has(rk)) return false;
+      seenRootCauses.add(rk);
+      return true;
+    });
     if (highCritical.length >= 2) {
       const firstAssessed = assessedMap.get(highCritical[0].fingerprint);
       const assetCat = firstAssessed?.assetClassification.category;
@@ -90,9 +100,10 @@ export function correlateFindings(
     });
   }
 
-  // 4. Dependency-to-application correlation
-  const depVulns = pool.filter((f) => f.scanner === 'dependencies' && /^DEP-00[1-5]$/.test(f.ruleId));
+  // 4. Dependency-to-application correlation (deduplicated per package + SAST rule)
+  const depVulns = pool.filter((f) => f.scanner === 'dependencies' && /^DEP-00[1-4]$/.test(f.ruleId));
   const sastFindings = pool.filter((f) => f.scanner === 'sast');
+  const seenDepAppPairs = new Set<string>();
   for (const dep of depVulns) {
     const pkgName = String(dep.metadata?.packageName ?? '').toLowerCase();
     const matchingSast = sastFindings.filter((s) => {
@@ -103,6 +114,9 @@ export function correlateFindings(
       return false;
     });
     if (matchingSast.length > 0) {
+      const pairKey = `${pkgName}::${matchingSast.map((m) => m.fingerprint).sort().join(',')}`;
+      if (seenDepAppPairs.has(pairKey)) continue;
+      seenDepAppPairs.add(pairKey);
       addCorrelation({
         type: 'dependency-to-application',
         fingerprints: [dep.fingerprint, ...matchingSast.map((m) => m.fingerprint)],
@@ -127,9 +141,10 @@ export function correlateFindings(
     }
   }
 
-  // 6. Shared-root-cause: multiple DEP findings on the same package+version
+  // 6. Shared-root-cause: multiple distinct primary DEP advisories on the same package+version
+  const primaryDepVulns = pool.filter((f) => f.scanner === 'dependencies' && /^DEP-00[1-4]$/.test(f.ruleId));
   const byPkgVer = new Map<string, Finding[]>();
-  for (const dep of depVulns) {
+  for (const dep of primaryDepVulns) {
     const pkg = String(dep.metadata?.packageName ?? '');
     const ver = String(dep.metadata?.installedVersion ?? '');
     if (!pkg || !ver) continue;
