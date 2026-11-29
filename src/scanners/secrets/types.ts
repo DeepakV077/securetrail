@@ -57,6 +57,7 @@ export interface ContextSignals {
   isPathOrRoute?: boolean;
   isNonCredentialDescriptor?: boolean;
   isProseMessage?: boolean;
+  isTranslatedUiLabel?: boolean;
   isEnvReferenceName?: boolean;
   isPublicClientIdentifier?: boolean;
 }

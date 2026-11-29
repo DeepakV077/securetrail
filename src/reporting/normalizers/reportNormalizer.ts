@@ -119,6 +119,7 @@ export function normalizeScanReport(scanReport: ScanReport): NormalizedReport {
       status: s.status,
       durationMs: s.durationMs,
       findingsCount: s.findingsCount,
+      ...(s.coverage ? { coverage: { ...s.coverage } } : {}),
       error: s.error ? sanitizeReportText(s.error, 500) : null,
     }));
 

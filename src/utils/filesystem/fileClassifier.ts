@@ -23,6 +23,14 @@ export const TEXT_ANALYSIS_EXTENSIONS = new Set([
   '.svg', '.xml', '.json', '.jsonc', '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
   '.css', '.scss', '.less', '.html', '.htm', '.md', '.mdx', '.yaml', '.yml', '.toml',
   '.py', '.sh', '.bash', '.zsh', '.env', '.ini', '.conf', '.config', '.properties',
+  '.vue', '.svelte', '.astro',
+]);
+
+export const SOURCE_CODE_EXTENSIONS = new Set([
+  '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
+  '.py', '.rb', '.go', '.java', '.php', '.rs', '.cs', '.kt', '.kts', '.scala', '.swift',
+  '.c', '.cc', '.cpp', '.h', '.hpp',
+  '.vue', '.svelte', '.astro',
 ]);
 
 export function isKnownBinaryExtension(filePath: string): boolean {

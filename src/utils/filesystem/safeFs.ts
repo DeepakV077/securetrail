@@ -44,6 +44,7 @@ export interface WalkOptions {
 
 export interface WalkResult {
   files: string[];
+  unsupportedFiles?: string[];
   diagnostics: FileDiagnostic[];
   skippedGeneratedFiles?: number;
   binaryFilesSkipped?: number;
@@ -182,6 +183,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
   const abortSignal = options.abortSignal;
 
   const files: string[] = [];
+  const unsupportedFiles: string[] = [];
   const diagnostics: FileDiagnostic[] = ignoreMatcher.diagnostics.map((d) => ({
     file: '.securetrailignore',
     code: d.code,
@@ -367,10 +369,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
   }
 
   async function handleFile(fullPath: string, relPosix: string, stat: fs.Stats): Promise<void> {
-    if (extSet) {
-      const ext = path.extname(fullPath).toLowerCase();
-      if (!extSet.has(ext)) return;
-    } else if ((options.skipBinaryFiles ?? true) && isKnownBinaryExtension(fullPath)) {
+    if ((options.skipBinaryFiles ?? true) && isKnownBinaryExtension(fullPath)) {
       binaryFilesSkipped++;
       return;
     }
@@ -389,7 +388,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
     }
 
     if (stat.size > maxFileSizeBytes) {
-      if (!extSet && (options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
+      if ((options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
         binaryFilesSkipped++;
         return;
       }
@@ -402,7 +401,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       return;
     }
 
-    if (!extSet && (options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
+    if ((options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
       binaryFilesSkipped++;
       diagnostics.push({
         file: relPosix,
@@ -410,6 +409,14 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
         message: 'Skipped binary file (magic header or NUL bytes detected)',
       });
       return;
+    }
+
+    if (extSet) {
+      const ext = path.extname(fullPath).toLowerCase();
+      if (!extSet.has(ext)) {
+        unsupportedFiles.push(fullPath);
+        return;
+      }
     }
 
     files.push(fullPath);
@@ -422,6 +429,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
 
   return {
     files,
+    ...(unsupportedFiles.length > 0 ? { unsupportedFiles } : {}),
     diagnostics,
     skippedGeneratedFiles,
     binaryFilesSkipped,

@@ -1,7 +1,7 @@
 // src/reporting/types.ts
 // Strongly typed reporting contracts for Terminal, Versioned JSON (1.0.0), and SARIF 2.1.0.
 
-import { ScanCoverageSummary, ScannerStatus } from '../core/engine/scanContext';
+import { ScanCoverageSummary, ScannerCoverageSummary, ScannerStatus } from '../core/engine/scanContext';
 import { Confidence, ScannerCategory, Severity } from '../core/findings/finding';
 import {
   AssessedFinding,
@@ -55,6 +55,7 @@ export interface NormalizedScannerStatus {
   status: ScannerStatus;
   durationMs: number;
   findingsCount: number;
+  coverage?: ScannerCoverageSummary;
   error: string | null;
 }
 

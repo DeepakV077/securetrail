@@ -42,8 +42,13 @@ export function detectFramework(root: string): Framework {
       fs.existsSync(path.join(root, 'vite.config.ts')) ||
       fs.existsSync(path.join(root, 'vite.config.js')))           return 'vite';
 
-  // Express / fastify / koa
-  if (d.includes('express') || d.includes('fastify') || d.includes('koa')) return 'express';
+  // Express / Fastify / Koa (distinct framework identities)
+  if (d.includes('express'))                                       return 'express';
+  if (d.includes('fastify'))                                       return 'fastify';
+  if (d.includes('koa'))                                           return 'koa';
+
+  // Vue (when not Nuxt or Vite-first)
+  if (d.includes('vue'))                                           return 'vue';
 
   // React (CRA or other bundler)
   if (d.includes('react'))                                         return 'react';

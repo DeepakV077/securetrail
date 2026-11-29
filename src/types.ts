@@ -1,5 +1,23 @@
 // src/types.ts
-export type Framework = 'nextjs' | 'vite' | 'react' | 'express' | 'node' | 'nestjs' | 'remix' | 'nuxt' | 'astro' | 'angular' | 'sveltekit' | 'unknown';
+export const SUPPORTED_FRAMEWORKS = [
+  'nextjs',
+  'vite',
+  'react',
+  'express',
+  'fastify',
+  'koa',
+  'vue',
+  'node',
+  'nestjs',
+  'remix',
+  'nuxt',
+  'astro',
+  'angular',
+  'sveltekit',
+  'unknown',
+] as const;
+
+export type Framework = (typeof SUPPORTED_FRAMEWORKS)[number];
 
 export interface EnvVar {
   key: string;

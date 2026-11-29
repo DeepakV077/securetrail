@@ -206,6 +206,7 @@ export class ScanEngine {
       projectRoot,
       config,
       files: walkResult.files,
+      unsupportedFiles: walkResult.unsupportedFiles,
       fileDiagnostics: walkResult.diagnostics,
       envFile: options.envFile,
       envExampleFile: options.envExampleFile,
@@ -318,20 +319,44 @@ export class ScanEngine {
     const oversizedFilesSkipped = walkResult.oversizedFilesSkipped ?? 0;
     const readFailures = walkResult.readFailures ?? 0;
     const excludedDirsMatched = walkResult.excludedDirsMatched ?? [];
+    const walkUnsupportedCount = walkResult.unsupportedFiles?.length ?? 0;
+
+    const scannerCoverageMap: Record<string, import('./scanContext').ScannerCoverageSummary> = {};
+    let totalTimedOutFiles = 0;
+    let totalCancelledFiles = 0;
+    let maxUnsupportedByScanner = 0;
+
+    for (const r of scannerResults) {
+      if (r.coverage) {
+        scannerCoverageMap[r.scannerId] = r.coverage;
+        totalTimedOutFiles += r.coverage.timedOutFiles ?? 0;
+        totalCancelledFiles += r.coverage.cancelledFiles ?? 0;
+        maxUnsupportedByScanner = Math.max(maxUnsupportedByScanner, r.coverage.unsupportedFiles);
+      }
+    }
+
     const maxScannerAnalyzed = scannerResults.reduce(
-      (max, r) => Math.max(max, r.findingsCount >= 0 ? (analyzedCountByScanner.get(r.scannerId) ?? 0) : 0),
+      (max, r) => Math.max(max, r.coverage?.analyzedFiles ?? analyzedCountByScanner.get(r.scannerId) ?? 0),
       0
     );
     const analyzedFiles =
       analyzedCountByScanner.size > 0 && !needsAllFiles
         ? walkResult.files.length
         : analyzedCountByScanner.size > 0
-          ? Math.min(walkResult.files.length, maxScannerAnalyzed || walkResult.files.length)
+          ? Math.min(walkResult.files.length, maxScannerAnalyzed)
           : walkResult.files.length;
-    const unsupportedFiles = Math.max(0, walkResult.files.length - analyzedFiles);
+    const unsupportedFiles = Math.max(
+      walkUnsupportedCount,
+      maxUnsupportedByScanner,
+      Math.max(0, walkResult.files.length - analyzedFiles)
+    );
+    const allScannersComplete = scannerResults.every(
+      (r) => r.status === 'success' && (r.coverage ? r.coverage.isComplete : true)
+    );
     const coverage = {
       discoveredFiles:
         walkResult.files.length +
+        walkUnsupportedCount +
         excludedFiles +
         generatedFilesSkipped +
         binaryFilesSkipped +
@@ -344,8 +369,11 @@ export class ScanEngine {
       binaryFilesSkipped,
       oversizedFilesSkipped,
       readFailures,
+      ...(totalTimedOutFiles > 0 ? { timedOutFiles: totalTimedOutFiles } : {}),
+      ...(totalCancelledFiles > 0 ? { cancelledFiles: totalCancelledFiles } : {}),
       ...(excludedDirsMatched.length > 0 ? { excludedDirsMatched } : {}),
-      isComplete: overallStatus === 'success',
+      ...(Object.keys(scannerCoverageMap).length > 0 ? { scanners: scannerCoverageMap } : {}),
+      isComplete: overallStatus === 'success' && allScannersComplete,
     };
 
     const runRisk = options.risk ?? config.risk?.enabled ?? false;
@@ -423,6 +451,18 @@ export class ScanEngine {
             ? 'partial'
             : 'success';
 
+      const scannerEligible = output.eligibleFilesCount ?? output.analyzedFilesCount ?? 0;
+      const scannerAnalyzed = output.analyzedFilesCount ?? scannerEligible;
+      const scannerUnsupported = output.unsupportedFilesCount ?? 0;
+      const scannerTimedOut = output.timedOutFilesCount ?? 0;
+      const scannerCancelled = output.cancelledFilesCount ?? 0;
+      const scannerComplete =
+        status === 'success' &&
+        scannerTimedOut === 0 &&
+        scannerCancelled === 0 &&
+        scannerUnsupported === 0 &&
+        !(scannerEligible > 0 && scannerAnalyzed === 0);
+
       return {
         execResult: {
           scannerId: scanner.id,
@@ -432,6 +472,14 @@ export class ScanEngine {
           durationMs,
           findingsCount: output.findings.length,
           diagnostics,
+          coverage: {
+            eligibleFiles: scannerEligible,
+            analyzedFiles: scannerAnalyzed,
+            unsupportedFiles: scannerUnsupported,
+            ...(scannerTimedOut > 0 ? { timedOutFiles: scannerTimedOut } : {}),
+            ...(scannerCancelled > 0 ? { cancelledFiles: scannerCancelled } : {}),
+            isComplete: scannerComplete,
+          },
           ...(hitDeadline
             ? { error: `Scanner "${scanner.id}" timed out after ${context.config.scannerTimeoutMs}ms` }
             : wasCancelled

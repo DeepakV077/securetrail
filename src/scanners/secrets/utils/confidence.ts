@@ -82,6 +82,16 @@ export function classifySecretConfidence(
         rationale: 'Suppressed: value names an environment variable key rather than a secret value.',
       };
     }
+    if (signals.isTranslatedUiLabel) {
+      return {
+        confidence: 'low',
+        severity: 'info',
+        shouldSuppress: true,
+        contextClassification: 'translated_ui_label',
+        contextDimensions: ['translated_ui_label'],
+        rationale: 'Suppressed: non-ASCII translated UI label rather than a hardcoded credential.',
+      };
+    }
     if (signals.isNonCredentialDescriptor && signals.isProseMessage) {
       return {
         confidence: 'low',

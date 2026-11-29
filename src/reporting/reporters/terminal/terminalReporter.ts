@@ -79,8 +79,11 @@ export function formatTerminalReport(
   lines.push(`Duration:  ${formatDuration(report.scan.durationMs)}`);
   if (report.scan.coverage) {
     const cov = report.scan.coverage;
+    const extra: string[] = [];
+    if (cov.timedOutFiles) extra.push(`timedOut=${cov.timedOutFiles}`);
+    if (cov.cancelledFiles) extra.push(`cancelled=${cov.cancelledFiles}`);
     lines.push(
-      `Files:     discovered=${cov.discoveredFiles} analyzed=${cov.analyzedFiles} excluded=${cov.excludedFiles} binarySkipped=${cov.binaryFilesSkipped ?? 0} generatedSkipped=${cov.generatedFilesSkipped} oversizedSkipped=${cov.oversizedFilesSkipped} unsupported=${cov.unsupportedFiles ?? 0} readFailures=${cov.readFailures}`
+      `Files:     discovered=${cov.discoveredFiles} analyzed=${cov.analyzedFiles} excluded=${cov.excludedFiles} binarySkipped=${cov.binaryFilesSkipped ?? 0} generatedSkipped=${cov.generatedFilesSkipped} oversizedSkipped=${cov.oversizedFilesSkipped} unsupported=${cov.unsupportedFiles ?? 0} readFailures=${cov.readFailures}${extra.length ? ' ' + extra.join(' ') : ''}`
     );
   }
   lines.push(`Risk Mode: ${report.riskAssessment ? c.magenta('ENABLED') : c.dim('DISABLED')}`);

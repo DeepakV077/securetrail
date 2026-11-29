@@ -23,6 +23,7 @@ import { compileSafeCustomRegex } from './utils/regexSafety';
 
 const DEFAULT_ALLOWED_EXTENSIONS = new Set([
   '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
+  '.vue', '.svelte', '.astro',
   '.json', '.jsonc', '.yaml', '.yml', '.toml',
   '.py', '.rb', '.php', '.java', '.go', '.rs', '.cs', '.kt', '.kts', '.scala', '.swift',
   '.c', '.cc', '.cpp', '.h', '.hpp',
@@ -69,6 +70,46 @@ function isBinaryContent(content: string): boolean {
   return sample.includes('\0');
 }
 
+function extractEnclosingContextBlock(fileLines: readonly string[], startLine1Based: number): string {
+  const idx = startLine1Based - 1;
+  const minIdx = Math.max(0, idx - 5);
+  const maxIdx = Math.min(fileLines.length - 1, idx + 5);
+
+  let start = idx;
+  let balance = 0;
+  for (let i = idx - 1; i >= minIdx; i--) {
+    const line = fileLines[i];
+    for (let c = line.length - 1; c >= 0; c--) {
+      if (line[c] === '}') balance++;
+      else if (line[c] === '{') balance--;
+    }
+    if (balance > 0) {
+      start = i + 1;
+      break;
+    }
+    start = i;
+    if (balance < 0) {
+      break;
+    }
+  }
+
+  let end = idx;
+  balance = 0;
+  for (let i = idx + 1; i <= maxIdx; i++) {
+    const line = fileLines[i];
+    for (let c = 0; c < line.length; c++) {
+      if (line[c] === '{') balance++;
+      else if (line[c] === '}') balance--;
+    }
+    end = i;
+    if (balance < 0) {
+      break;
+    }
+  }
+
+  return fileLines.slice(start, end + 1).join('\n');
+}
+
 export class SecretScanner implements Scanner {
   public readonly id = 'secrets' as const;
   public readonly name = 'Secret Detection Scanner';
@@ -84,6 +125,9 @@ export class SecretScanner implements Scanner {
       ...(context.secretConfig ?? {}),
     };
 
+    const hasExplicitAllowFilter =
+      (cfg.allowedExtensions && cfg.allowedExtensions.length > 0) ||
+      (cfg.allowedFilenames && cfg.allowedFilenames.length > 0);
     const allowedExtensions = new Set(
       (cfg.allowedExtensions ?? Array.from(DEFAULT_ALLOWED_EXTENSIONS)).map((e) => e.toLowerCase())
     );
@@ -142,8 +186,18 @@ export class SecretScanner implements Scanner {
       return { findings: rawFindings, diagnostics, knownSecrets, partial: true };
     }
 
-    const targetFiles = files.filter((f) => isAllowedTargetFile(f, allowedExtensions, allowedFilenames));
+    const targetFiles = hasExplicitAllowFilter
+      ? files.filter((f) => isAllowedTargetFile(f, allowedExtensions, allowedFilenames))
+      : files.filter((f) => !isKnownBinaryExtension(f));
     const unsupportedFilesCount = Math.max(0, files.length - targetFiles.length);
+    if (unsupportedFilesCount > 0) {
+      partial = true;
+      diagnostics.push({
+        level: 'warning',
+        code: 'UNSUPPORTED_FILE_TYPE',
+        message: `Secret scanner skipped ${unsupportedFilesCount} file(s) outside configured extension/filename allowlist`,
+      });
+    }
     let analyzedFilesCount = 0;
     const targetRelPaths = targetFiles.map((f) => normalizeRelativePath(context.projectRoot, f));
     const gitCtx = await inspectGitContext(context.projectRoot, targetRelPaths, context.abortSignal);
@@ -276,7 +330,8 @@ export class SecretScanner implements Scanner {
         rawFindings,
         knownSecrets,
         undefined,
-        gitStatus
+        gitStatus,
+        lines
       );
       for (let i = prevLen; i < rawFindings.length; i++) {
         context.onPartialFinding?.(rawFindings[i]);
@@ -311,11 +366,16 @@ export class SecretScanner implements Scanner {
       }
     }
 
+    if (targetFiles.length > 0 && analyzedFilesCount === 0) {
+      partial = true;
+    }
+
     return {
       findings: rawFindings,
       diagnostics,
       knownSecrets,
       partial,
+      eligibleFilesCount: files.length,
       analyzedFilesCount,
       unsupportedFilesCount,
     };
@@ -333,11 +393,20 @@ export class SecretScanner implements Scanner {
     outFindings: RawFinding[],
     outKnownSecrets: string[],
     commitHash?: string,
-    gitStatus?: GitFileStatus
+    gitStatus?: GitFileStatus,
+    fileLines?: readonly string[]
   ): void {
+    const emittedProviderValueByLine = new Set<string>();
+
     for (const match of candidates) {
       if (enabledSet && !enabledSet.has(match.ruleId)) continue;
       if (disabledSet.has(match.ruleId)) continue;
+
+      const isProviderSpecific = PROVIDER_RULE_IDS.has(match.ruleId);
+      const lineValueKey = `${match.startLine}:${match.matchedValue}`;
+      if (!isProviderSpecific && emittedProviderValueByLine.has(lineValueKey)) {
+        continue;
+      }
 
       if (allowlistValues.has(match.matchedValue)) continue;
       if (
@@ -349,6 +418,11 @@ export class SecretScanner implements Scanner {
         continue;
       }
 
+      const contextBlock =
+        match.ruleId === 'SEC-SECRET-011' && fileLines
+          ? extractEnclosingContextBlock(fileLines, match.startLine)
+          : undefined;
+
       const signals = analyzeMatchContext(
         relPosix,
         match.lineText,
@@ -356,9 +430,9 @@ export class SecretScanner implements Scanner {
         cfg.placeholderValues,
         gitStatus,
         match.ruleId,
-        match.variableName
+        match.variableName,
+        contextBlock
       );
-      const isProviderSpecific = PROVIDER_RULE_IDS.has(match.ruleId);
       const classification = classifySecretConfidence(
         match.baseConfidence,
         match.severity,
@@ -368,6 +442,10 @@ export class SecretScanner implements Scanner {
 
       if (classification.shouldSuppress) {
         continue;
+      }
+
+      if (isProviderSpecific) {
+        emittedProviderValueByLine.add(lineValueKey);
       }
 
       outKnownSecrets.push(match.matchedValue);

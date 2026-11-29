@@ -3,6 +3,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { SUPPORTED_FRAMEWORKS } from '../../types';
 import { decodeTextBuffer } from '../../utils/filesystem/fileClassifier';
 import { loadIgnoreList } from '../../utils/ignoreConfig';
 import { ConfigError } from '../errors/scanErrors';
@@ -199,8 +200,16 @@ function validateEnvironmentConfig(raw: unknown, configPath?: string): void {
       assertStringArray(env[arrField], `environment.${arrField}`, configPath);
     }
   }
-  if (env.frameworkOverride !== undefined && typeof env.frameworkOverride !== 'string') {
-    throw new ConfigError('Invalid "environment.frameworkOverride": expected a string.', configPath);
+  if (env.frameworkOverride !== undefined) {
+    if (
+      typeof env.frameworkOverride !== 'string' ||
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(env.frameworkOverride)
+    ) {
+      throw new ConfigError(
+        `Invalid "environment.frameworkOverride": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`,
+        configPath
+      );
+    }
   }
   if (env.severityOverrides !== undefined) {
     assertSeverityMap(env.severityOverrides, 'environment.severityOverrides', configPath);

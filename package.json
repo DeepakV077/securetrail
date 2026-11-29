@@ -26,7 +26,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "dev": "ts-node src/cli.ts",
+    "dev": "npm run build && node dist/cli.js",
     "test": "jest",
     "lint": "tsc --noEmit",
     "bench": "npm run build && node scripts/bench.js",

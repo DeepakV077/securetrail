@@ -57,4 +57,5 @@ Measured with `scripts/bench-stage-c.js` (1 warm-up; 5 iterations for 100/1,000 
 - `.securetrailignore` does not implement character classes (`[a-z]`), brace expansion (`{a,b}`), or backslash-escaped `#`/`!`.
 - Single-line secrets exceeding the `2,048`-char overlap window (or lines exceeding `1,024` chunks / `~6.29M` chars) are bounded by chunk limits and emit `LINE_SCAN_TRUNCATED` (`partial` coverage).
 - `SastScanner` intentionally skips likely minified single-line files (`<= 3` lines with a line > `4,096` chars) and marks coverage `partial` (`SAST_BUDGET_EXCEEDED`).
-- Online `npm audit --omit=dev` and GitHub Actions CI (`ubuntu-latest` Node 20/22, `windows-latest` Node 20) remain pending until push/network execution.
+- For `.vue`, `.svelte`, and `.astro` files, `SastScanner` extracts and analyzes embedded `<script>` / frontmatter blocks with exact line/column preservation while marking template markup unanalyzed (`SAST_TEMPLATE_NOT_ANALYZED`, `partial` coverage).
+- Candidate commit `8360cd1` passed GitHub Actions CI (`ubuntu-latest` Node 20/22, `windows-latest` Node 20, SARIF self-scan) and online `npm audit --omit=dev` (`0` vulnerabilities); subsequent M12.3 fixes require re-running CI upon push authorization.

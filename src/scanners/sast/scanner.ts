@@ -2,10 +2,12 @@
 // SastScanner implementing the unified Scanner contract with rule isolation,
 // AST complexity budgets, parse-error diagnostics, and confidence thresholds.
 
+import * as path from 'path';
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
 import { SECURETRAIL_VERSION } from '../../core/version';
 import { CONFIDENCE_ORDER, RawFinding } from '../../core/findings/finding';
 import { normalizeRelativePath } from '../../core/findings/fingerprint';
+import { SOURCE_CODE_EXTENSIONS } from '../../utils/filesystem/fileClassifier';
 import { readFileSafe, walkFilesSafe } from '../../utils/filesystem/safeFs';
 import { sanitizeErrorMessage } from '../../utils/redaction/redactor';
 import { TaintTracker } from './analysis/taintTracker';
@@ -14,8 +16,9 @@ import { analyzeInjections } from './analyzers/injectionAnalyzer';
 import { analyzeSsrfAndPaths } from './analyzers/ssrfAndPathAnalyzer';
 import { analyzeXssAndRedirects } from './analyzers/xssAndRedirectAnalyzer';
 import { detectSastLanguage, parseSastFile } from './parser/astParser';
+import { extractEmbeddedScripts } from './parser/embeddedScriptExtractor';
 import { SAST_RULE_MAP } from './rules/sastRules';
-import { SastScannerConfig } from './types';
+import { ParsedSastFile, SastScannerConfig } from './types';
 
 export class SastScanner implements Scanner {
   public readonly id = 'sast' as const;
@@ -49,6 +52,7 @@ export class SastScanner implements Scanner {
     let partial = false;
 
     let files = context.files;
+    let unsupportedCandidates = context.unsupportedFiles ?? [];
     if (!files) {
       const walk = await walkFilesSafe(context.projectRoot, {
         excludeDirs: context.config.excludeDirs,
@@ -58,6 +62,7 @@ export class SastScanner implements Scanner {
         maxFiles: context.config.maxFiles,
       });
       files = walk.files;
+      unsupportedCandidates = walk.unsupportedFiles ?? [];
       for (const d of walk.diagnostics) {
         diagnostics.push({
           level: d.code === 'PERMISSION_DENIED' || d.code === 'READ_ERROR' ? 'error' : 'warning',
@@ -71,6 +76,40 @@ export class SastScanner implements Scanner {
       }
     }
 
+    const EMBEDDED_SCRIPT_EXTENSIONS = new Set(['.vue', '.svelte', '.astro']);
+    const supportedFiles: string[] = [];
+    const embeddedScriptFiles: string[] = [];
+    let unsupportedFilesCount = 0;
+    const seenUnsupported = new Set<string>();
+    for (const f of [...files, ...unsupportedCandidates]) {
+      if (detectSastLanguage(f)) {
+        supportedFiles.push(f);
+      } else {
+        const ext = path.extname(f).toLowerCase();
+        if (EMBEDDED_SCRIPT_EXTENSIONS.has(ext) && !seenUnsupported.has(f)) {
+          seenUnsupported.add(f);
+          embeddedScriptFiles.push(f);
+          unsupportedFilesCount++;
+          partial = true;
+        } else if (SOURCE_CODE_EXTENSIONS.has(ext) && !seenUnsupported.has(f)) {
+          seenUnsupported.add(f);
+          unsupportedFilesCount++;
+          partial = true;
+          diagnostics.push({
+            level: 'warning',
+            code: 'UNSUPPORTED_FILE_TYPE',
+            file: normalizeRelativePath(context.projectRoot, f),
+            message: `SAST does not support ${ext} source files; file was not analyzed`,
+          });
+        }
+      }
+    }
+
+    const eligibleFilesCount = supportedFiles.length + unsupportedFilesCount;
+    let analyzedFilesCount = 0;
+    let timedOutFilesCount = 0;
+    let cancelledFilesCount = 0;
+
     const rawFindings: RawFinding[] = [];
     const disabledSet = new Set(cfg.disabledRules ?? []);
     const enabledCategories = cfg.enabledCategories?.length ? new Set(cfg.enabledCategories) : null;
@@ -78,21 +117,31 @@ export class SastScanner implements Scanner {
     const maxTimePerFile = cfg.maxAnalysisTimeMsPerFile ?? 2_000;
 
     let processedFiles = 0;
-    for (const filePath of files) {
+    for (let idx = 0; idx < supportedFiles.length; idx++) {
+      const filePath = supportedFiles[idx];
       if (
         context.abortSignal?.aborted ||
         (context.deadlineAt !== undefined && Date.now() >= context.deadlineAt)
       ) {
         partial = true;
+        cancelledFilesCount = supportedFiles.length - idx;
         diagnostics.push({
           level: 'warning',
           code: 'SCANNER_CANCELLED',
           message: 'SAST scanner aborted before completing all files.',
         });
-        return { findings: rawFindings, diagnostics, partial: true };
+        return {
+          findings: rawFindings,
+          diagnostics,
+          partial: true,
+          eligibleFilesCount,
+          analyzedFilesCount,
+          unsupportedFilesCount,
+          timedOutFilesCount,
+          cancelledFilesCount,
+        };
       }
 
-      if (!detectSastLanguage(filePath)) continue;
       if (processedFiles > 0 && processedFiles % 10 === 0) {
         await new Promise<void>((resolve) => setImmediate(resolve));
       }
@@ -180,9 +229,12 @@ export class SastScanner implements Scanner {
         { name: 'appsec', run: () => analyzeAppSecurity(parsed) },
       ];
 
+      let fileTimedOut = false;
       for (const runner of analyzerRunners) {
         if (Date.now() - fileStart > maxTimePerFile) {
           partial = true;
+          fileTimedOut = true;
+          timedOutFilesCount++;
           diagnostics.push({
             level: 'warning',
             code: 'SAST_FILE_TIMEOUT',
@@ -215,12 +267,115 @@ export class SastScanner implements Scanner {
           });
         }
       }
+      if (!fileTimedOut) {
+        analyzedFilesCount++;
+      }
+    }
+
+    // Narrowly scoped embedded <script> / frontmatter analysis for .vue, .svelte, .astro
+    for (const filePath of embeddedScriptFiles) {
+      if (
+        context.abortSignal?.aborted ||
+        (context.deadlineAt !== undefined && Date.now() >= context.deadlineAt)
+      ) {
+        partial = true;
+        cancelledFilesCount++;
+        diagnostics.push({
+          level: 'warning',
+          code: 'SCANNER_CANCELLED',
+          message: 'SAST scanner aborted during embedded script extraction.',
+        });
+        break;
+      }
+
+      const readRes = readFileSafe(
+        filePath,
+        context.projectRoot,
+        context.config.maxFileSizeBytes,
+        context.sharedCache?.pathCache
+      );
+      if (!readRes.ok || readRes.content === undefined) continue;
+
+      const relPath = normalizeRelativePath(context.projectRoot, filePath);
+      diagnostics.push({
+        level: 'warning',
+        code: 'SAST_TEMPLATE_NOT_ANALYZED',
+        file: relPath,
+        message: `SAST analyzed embedded <script> blocks in ${path.extname(filePath).toLowerCase()} only; template markup is not analyzed`,
+      });
+
+      const extracted = extractEmbeddedScripts(filePath, readRes.content);
+      if (!extracted) continue;
+      if (extracted.hasMalformedBlocks) {
+        diagnostics.push({
+          level: 'warning',
+          code: 'SAST_PARSE_ERROR',
+          file: relPath,
+          message: extracted.malformedReason ?? 'Malformed embedded script block',
+        });
+      }
+
+      for (const block of extracted.blocks) {
+        const parsed: ParsedSastFile | null = parseSastFile(
+          filePath,
+          relPath,
+          block.alignedCode,
+          cfg,
+          undefined,
+          block.language
+        );
+        if (!parsed) continue;
+        if (parsed.hasMaterialParseErrors && parsed.parseErrors[0]) {
+          diagnostics.push({
+            level: 'warning',
+            code: 'SAST_PARSE_ERROR',
+            file: relPath,
+            message: `Syntax/parse error at line ${parsed.parseErrors[0].line}: ${parsed.parseErrors[0].message}`,
+          });
+        }
+        if (!parsed.ast) continue;
+        let tracker: TaintTracker;
+        try {
+          tracker = new TaintTracker(parsed.ast, {
+            interprocedural: cfg.interprocedural,
+            maxCallDepth: cfg.maxCallDepth,
+          });
+        } catch {
+          continue;
+        }
+        for (const runner of [
+          () => analyzeInjections(parsed, tracker),
+          () => analyzeXssAndRedirects(parsed, tracker),
+          () => analyzeSsrfAndPaths(parsed, tracker),
+          () => analyzeAppSecurity(parsed),
+        ]) {
+          try {
+            for (const f of runner()) {
+              if (disabledSet.has(f.ruleId)) continue;
+              const ruleMeta = SAST_RULE_MAP.get(f.ruleId);
+              if (enabledCategories && ruleMeta && !enabledCategories.has(ruleMeta.category)) continue;
+              if (CONFIDENCE_ORDER[f.confidence] < minConfidence) continue;
+              const overrideSev = cfg.severityOverrides?.[f.ruleId];
+              const finalFinding = overrideSev ? { ...f, severity: overrideSev } : f;
+              rawFindings.push(finalFinding);
+              context.onPartialFinding?.(finalFinding);
+            }
+          } catch {
+            // Isolated analyzer failure
+          }
+        }
+      }
     }
 
     return {
       findings: rawFindings,
       diagnostics,
       partial,
+      eligibleFilesCount,
+      analyzedFilesCount,
+      unsupportedFilesCount,
+      timedOutFilesCount,
+      cancelledFilesCount,
     };
   }
 }

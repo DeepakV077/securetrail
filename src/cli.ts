@@ -10,7 +10,7 @@ import { findWorkspaceRoots } from './frameworks/detector';
 import { printTableReport } from './reporter/tableReporter';
 import { printJsonReport } from './reporter/jsonReporter';
 import { printSarifReport } from './reporter/sarifReporter';
-import { Framework } from './types';
+import { Framework, SUPPORTED_FRAMEWORKS } from './types';
 import {
   ConfigError,
   createDefaultScannerRegistry,
@@ -76,7 +76,7 @@ program
   .description('Analyze environment variables in a project (legacy env-only check; prefer "scan")')
   .option('-e, --env-file <path>', 'Path to .env file (default: auto-detected)')
   .option('-x, --env-example <path>', 'Path to .env.example file')
-  .option('-f, --framework <name>', 'Framework: nextjs|vite|react|express|nestjs|remix|nuxt|astro|node')
+  .option('-f, --framework <name>', `Framework: ${SUPPORTED_FRAMEWORKS.filter((f) => f !== 'unknown').join('|')}`)
   .option('-o, --output <format>', 'Output format: table|json|sarif (default: table)')
   .option('--fail-on <items>', 'Comma-separated: dead,missing,empty,duplicates,security,warnings', 'missing')
   .option('--include <globs>', 'Comma-separated glob patterns to include')
@@ -97,6 +97,18 @@ program
       console.error(
         chalk.red(
           `\n  ✖ [UNKNOWN_COMMAND] Unknown command "${root}". Run "securetrail --help" to see available commands.\n`
+        )
+      );
+      process.exit(2);
+    }
+
+    if (
+      options.framework &&
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+    ) {
+      console.error(
+        chalk.red(
+          `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
         )
       );
       process.exit(2);
@@ -128,6 +140,18 @@ program
       for (const scanRoot of roots) {
         if (roots.length > 1) {
           console.log(chalk.bold(`  📦 ${scanRoot}\n`));
+        }
+
+        if (
+          options.framework &&
+          !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+        ) {
+          console.error(
+            chalk.red(
+              `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
+            )
+          );
+          process.exit(2);
         }
 
         const result = await analyze({
@@ -175,7 +199,7 @@ program
   .command('list [root]')
   .description('List all env vars found in .env and source code')
   .option('-e, --env-file <path>', 'Path to .env file')
-  .option('-f, --framework <name>', 'Framework override')
+  .option('-f, --framework <name>', `Framework override: ${SUPPORTED_FRAMEWORKS.filter((f) => f !== 'unknown').join('|')}`)
   .action(async (root: string | undefined, options) => {
     // Reject genuinely unknown command names (e.g. `securetrail bogus`) while preserving
     // `securetrail`, `securetrail .`, `securetrail ./dir`, and `securetrail check [root]`.
@@ -190,6 +214,18 @@ program
       console.error(
         chalk.red(
           `\n  ✖ [UNKNOWN_COMMAND] Unknown command "${root}". Run "securetrail --help" to see available commands.\n`
+        )
+      );
+      process.exit(2);
+    }
+
+    if (
+      options.framework &&
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+    ) {
+      console.error(
+        chalk.red(
+          `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
         )
       );
       process.exit(2);
@@ -458,6 +494,18 @@ program
       console.error(chalk.red('\n  ✖ [INVALID_ROOT] Scan root path cannot be empty.\n'));
       process.exit(2);
     }
+    if (
+      options.framework &&
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+    ) {
+      console.error(
+        chalk.red(
+          `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
+        )
+      );
+      process.exit(2);
+    }
+
     const projectRoot = root || process.cwd();
 
     let explicitScanners: ScannerCategory[] | undefined;
@@ -569,6 +617,18 @@ program
       process.exit(2);
     }
 
+    if (
+      options.framework &&
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+    ) {
+      console.error(
+        chalk.red(
+          `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
+        )
+      );
+      process.exit(2);
+    }
+
     const projectRoot = root || process.cwd();
     const scanners: ScannerCategory[] = ['secrets', 'environment'];
     if (options.dependencies !== false) scanners.push('dependencies');
@@ -645,6 +705,18 @@ configCmd
   .description('Validate project SecureTrail configuration without running scanners')
   .option('-c, --config <path>', 'Path to .securetrailrc.json or securetrail.config.json')
   .action((root: string | undefined, options) => {
+    if (
+      options.framework &&
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+    ) {
+      console.error(
+        chalk.red(
+          `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
+        )
+      );
+      process.exit(2);
+    }
+
     const projectRoot = root || process.cwd();
     try {
       loadScanConfig(projectRoot, { configPath: options.config });
@@ -668,6 +740,18 @@ configCmd
   .description('Display effective merged configuration with sensitive values redacted')
   .option('-c, --config <path>', 'Path to .securetrailrc.json or securetrail.config.json')
   .action((root: string | undefined, options) => {
+    if (
+      options.framework &&
+      !(SUPPORTED_FRAMEWORKS as readonly string[]).includes(options.framework)
+    ) {
+      console.error(
+        chalk.red(
+          `Invalid framework "${options.framework}". Supported: ${SUPPORTED_FRAMEWORKS.join(', ')}`
+        )
+      );
+      process.exit(2);
+    }
+
     const projectRoot = root || process.cwd();
     try {
       const effective = loadScanConfig(projectRoot, { configPath: options.config });

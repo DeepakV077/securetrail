@@ -35,6 +35,7 @@ export function buildJsonReportObject(report: NormalizedReport): JsonReportV1 {
         status: s.status,
         durationMs: s.durationMs,
         findingsCount: s.findingsCount,
+        ...(s.coverage ? { coverage: { ...s.coverage } } : {}),
         error: s.error ? sanitizeReportText(s.error, 500) : null,
       })),
     },

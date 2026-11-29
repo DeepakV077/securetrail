@@ -2,6 +2,7 @@
 // Framework-specific validation rules that produce warnings.
 // Each framework has its own conventions for env var naming and scoping.
 
+import * as fs from 'fs';
 import { EnvVar, EnvUsage, Framework, FrameworkWarning } from '../types';
 
 /**
@@ -20,6 +21,8 @@ export function applyFrameworkRules(
     case 'react':
       return applyReactRules(declared, usages);
     case 'express':
+    case 'fastify':
+    case 'koa':
     case 'node':
       return applyNodeRules(declared, usages);
     default:
@@ -41,7 +44,7 @@ function applyNextjsRules(declared: EnvVar[], usages: EnvUsage[]): FrameworkWarn
       const clientUsages = usages.filter(
         (u) =>
           u.key === decl.key &&
-          isClientSideFile(u.file)
+          isNextjsClientSideFile(u.file)
       );
       if (clientUsages.length > 0) {
         warnings.push({
@@ -205,6 +208,64 @@ function applyNodeRules(declared: EnvVar[], _usages: EnvUsage[]): FrameworkWarni
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/**
+ * Read leading directive ('use client' / 'use server') from a file without full parsing.
+ */
+function readNextjsDirective(filePath: string): 'client' | 'server' | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(512);
+      const bytesRead = fs.readSync(fd, buf, 0, 512, 0);
+      const head = buf.subarray(0, bytesRead).toString('utf8').replace(/^\uFEFF/, '');
+      const stripped = head
+        .replace(/^(?:\s|\/\/[^\r\n]*\r?\n|\/\*[\s\S]*?\*\/)+/, '')
+        .trimStart();
+      if (/^['"]use client['"]\s*;?/.test(stripped)) return 'client';
+      if (/^['"]use server['"]\s*;?/.test(stripped)) return 'server';
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    // Ignore unreadable paths in unit fixtures
+  }
+  return null;
+}
+
+/**
+ * Next.js App Router defaults to Server Components.
+ * Route handlers, middleware, and 'use server' actions are server-side.
+ * Only files with an explicit 'use client' directive (or legacy non-API pages/ files without server directive)
+ * are treated as client-side.
+ */
+function isNextjsClientSideFile(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, '/');
+
+  if (
+    normalized.includes('/api/') ||
+    normalized.includes('/server/') ||
+    normalized.includes('/lib/server') ||
+    normalized.includes('.server.') ||
+    /(?:^|\/)route\.[jt]sx?$/i.test(normalized) ||
+    /(?:^|\/)middleware\.[jt]sx?$/i.test(normalized)
+  ) {
+    return false;
+  }
+
+  const directive = readNextjsDirective(filePath);
+  if (directive === 'server') return false;
+  if (directive === 'client') return true;
+
+  // Next.js App Router (/app/) and generic TSX/JSX files default to Server Components unless marked 'use client'.
+  if (normalized.includes('/app/')) return false;
+
+  // Legacy Pages Router (/pages/ outside /pages/api/) and shared UI /components/ dirs
+  if (normalized.includes('/pages/') || normalized.includes('/components/')) return true;
+
+  return false;
+}
 
 function isClientSideFile(filePath: string): boolean {
   // Normalize to forward slashes for cross-platform support (Windows uses \)

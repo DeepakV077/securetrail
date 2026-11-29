@@ -10,7 +10,7 @@ SecureTrail helps developers identify security risks in their projects through a
 
 **GitHub:** https://github.com/DeepakV077/securetrail  
 **npm:** https://www.npmjs.com/package/securetrail  
-**Current version:** `v1.2.0`
+**Current version:** `v1.2.1`
 
 ---
 
@@ -56,6 +56,24 @@ SecureTrail currently provides the following scanner services:
 | Environment Scanner | Checks environment configuration and potential `.env` issues. |
 | Dependency Scanner | Identifies known vulnerabilities in project dependencies using OSV data. |
 | SAST Scanner | Provides static application security analysis. This scanner is opt-in. |
+
+### Framework & Language Support Matrix
+
+| Target / Framework | Framework Detection | Secret Scanning | Environment Analysis | SAST | Dependency Scanning |
+|---|---|---|---|---|---|
+| Node.js / Express / Fastify / Koa / NestJS | Supported | Supported (`.js`/`.ts`/`.mjs`/`.cjs`) | Supported | Supported (JS/TS) | Supported (`npm`/`pnpm`/`yarn`) |
+| Next.js (App & Pages Router) | Supported | Supported | Supported (`'use client'` vs Server Components/Route Handlers/Middleware) | Supported (JS/TS/JSX/TSX) | Supported |
+| React / Vite / Remix / Angular | Supported | Supported | Supported | Supported (JS/TS/JSX/TSX) | Supported |
+| Vue / Nuxt | Supported (`vue`, `nuxt`) | Supported (`.vue`, `.ts`, `.js`) | Partial (`.js`/`.ts` only) | Partial (`<script>` blocks only; templates not analyzed) | Supported |
+| Svelte / SvelteKit | Supported (`@sveltejs/kit`) | Supported (`.svelte`, `.ts`, `.js`) | Partial (`.js`/`.ts` only) | Partial (`<script>` blocks only; templates not analyzed) | Supported |
+| Astro | Supported (`astro`) | Supported (`.astro`, `.ts`, `.js`) | Partial (`.js`/`.ts` only) | Partial (frontmatter & `<script>` blocks only; templates not analyzed) | Supported |
+| Python / Go / Ruby / Java / Other | Unsupported (`unknown`) | Supported (text/config files) | Partial (`.env*` only) | Unsupported (`UNSUPPORTED_FILE_TYPE`, marks coverage partial) | Unsupported |
+
+### Coverage & Unsupported File Semantics
+
+- Every scanner tracks its own `eligibleFiles`, `analyzedFiles`, `unsupportedFiles`, `timedOutFiles`, `cancelledFiles`, and `isComplete` in `coverage.scanners`.
+- A scan reports `coverage.isComplete = true` only when `overallStatus === 'success'` and **every** requested scanner analyzed all eligible files without unsupported source files, read failures, timeouts, or cancellations.
+- Use `--fail-on-incomplete` to exit with code `1` whenever any requested scanner is partial, timed out, cancelled, or failed.
 
 SecureTrail also includes a risk intelligence engine to help prioritize security findings.
 

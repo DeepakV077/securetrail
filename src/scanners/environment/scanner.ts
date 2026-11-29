@@ -1,6 +1,7 @@
 // src/scanners/environment/scanner.ts
 // First-class Environment Security Service implementing the core Scanner contract.
 
+import * as path from 'path';
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
 import { SECURETRAIL_VERSION } from '../../core/version';
 import { RawFinding } from '../../core/findings/finding';
@@ -254,11 +255,32 @@ export class EnvironmentScanner implements Scanner {
         return overrideSeverity ? { ...f, severity: overrideSeverity } : f;
       });
 
+    const eligibleFilesCount = files.filter((f) => {
+      const ext = path.extname(f).toLowerCase();
+      const base = path.basename(f).toLowerCase();
+      return (
+        base.startsWith('.env') ||
+        ext === '.js' ||
+        ext === '.jsx' ||
+        ext === '.ts' ||
+        ext === '.tsx' ||
+        ext === '.mjs' ||
+        ext === '.cjs'
+      );
+    }).length;
+
+    const failedReadCount = diagnostics.filter(
+      (d) => d.code === 'UNSUPPORTED_ENCODING' || d.code === 'READ_ERROR' || d.code === 'PERMISSION_DENIED'
+    ).length;
+
     return {
       findings: combined,
       diagnostics,
       knownSecrets: Array.from(allKnownSecrets),
       partial,
+      eligibleFilesCount,
+      analyzedFilesCount: Math.max(0, eligibleFilesCount - failedReadCount),
+      unsupportedFilesCount: 0,
     };
   }
 }

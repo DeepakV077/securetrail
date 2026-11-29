@@ -112,7 +112,7 @@ export const SECRET_RULES: readonly SecretRuleDefinition[] = [
     rationale: 'Unrestricted Google/Firebase API keys can expose billed APIs or Firebase project resources.',
     defaultSeverity: 'high',
     confidenceGuidance: 'Medium-to-high; Firebase client keys may be intentionally public when properly restricted.',
-    remediation: 'Restrict the API key by HTTP referrer/app ID in Google Cloud Console or move server keys to backend secrets.',
+    remediation: 'Restrict the API key by HTTP referrer, iOS/Android app ID, and allowed APIs in Google Cloud Console, or move server keys to backend secrets.',
     tags: ['secret', 'cloud', 'firebase', 'google'],
   },
   {

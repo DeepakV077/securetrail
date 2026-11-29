@@ -109,6 +109,15 @@ export function isPathOrRouteValue(value: string): boolean {
   if (/^[a-z][a-z0-9_-]{1,30}(?:\/[a-z][a-z0-9._-]{1,40})+$/.test(trimmed)) {
     return true;
   }
+  // Dot-separated error-code enum values like "auth.invalid_password" or "errors.password_mismatch"
+  if (
+    /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/i.test(trimmed) &&
+    /(?:invalid|wrong|missing|expired|required|weak|short|long|mismatch|empty|blank|failed|error|denied|unauthorized|not_found|already_exists)/i.test(
+      trimmed
+    )
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -137,6 +146,12 @@ export function isUiProseMessage(
   if (words.length < 2) return false;
 
   const isPasswordVar = Boolean(variableName && PASSWORD_KEY_RE.test(variableName));
+  // Non-ASCII translated UI labels (e.g. Hindi, Arabic, CJK, Cyrillic multi-word UI text)
+  const hasNonAsciiLetters = /[^\x00-\x7F]/.test(trimmed) && /\p{L}/u.test(trimmed);
+  if (hasNonAsciiLetters && words.length >= 2 && !/:\/\//.test(trimmed)) {
+    return true;
+  }
+
   if (isPasswordVar) {
     // Safeguard: human passphrases can contain spaces; only mark password values as prose
     // when they clearly resemble UI validation/error copy.
@@ -153,13 +168,33 @@ export function isUiProseMessage(
 export function isPublicClientCredentialContext(
   variableName: string | undefined,
   lineText: string,
-  ruleId?: string
+  ruleId?: string,
+  contextBlock?: string
 ): boolean {
   if (ruleId !== 'SEC-SECRET-011') return false;
-  const combined = `${variableName ?? ''} ${lineText}`;
-  return /(?:NEXT_PUBLIC_|VITE_|PUBLIC_|REACT_APP_|EXPO_PUBLIC_|firebaseConfig|firebaseOptions|firebase_config)/i.test(
-    combined
+  if (variableName && /(?:gemini|server|admin|backend|private|secret)/i.test(variableName)) {
+    return false;
+  }
+
+  // Explicit public client env var prefix (e.g. NEXT_PUBLIC_FIREBASE_API_KEY)
+  if (/(?:NEXT_PUBLIC_|VITE_|PUBLIC_|REACT_APP_|EXPO_PUBLIC_)[A-Z0-9_]*(?:FIREBASE|GOOGLE)[A-Z0-9_]*/i.test(lineText)) {
+    return true;
+  }
+
+  // Standalone top-level variable declaration (e.g. `const apiKey = "AIza..."`) is not a Firebase config property
+  if (/^\s*(?:export\s+)?(?:const|let|var)\s+apiKey\b\s*=/i.test(lineText)) {
+    return false;
+  }
+
+  // Genuine multi-line or single-line Firebase web client configuration object:
+  // requires apiKey assignment AND Firebase app metadata (authDomain, projectId, etc.) in the enclosing block.
+  const block = contextBlock ?? lineText;
+  const hasApiKeyField = /\bapiKey\b\s*[:=]/i.test(lineText);
+  const hasFirebaseContainer = /(?:firebaseConfig|firebaseOptions|firebase_config|initializeApp\s*\()/i.test(block);
+  const hasFirebaseMetadata = /(?:authDomain|firebaseapp\.com|projectId|storageBucket|messagingSenderId|appId|databaseURL)/i.test(
+    block
   );
+  return hasApiKeyField && hasFirebaseContainer && hasFirebaseMetadata;
 }
 
 /**
@@ -208,7 +243,8 @@ export function analyzeMatchContext(
   extraPlaceholders: readonly string[] = [],
   gitStatus?: GitFileStatus,
   ruleId?: string,
-  variableNameOverride?: string
+  variableNameOverride?: string,
+  contextBlock?: string
 ): ContextSignals {
   const trimmed = lineText.trim();
   const isComment =
@@ -238,7 +274,13 @@ export function analyzeMatchContext(
     isPathOrRoute: isPathOrRouteValue(matchedValue),
     isNonCredentialDescriptor: isNonCredentialDescriptorAssignment(variableName, lineText),
     isProseMessage: isUiProseMessage(matchedValue, variableName),
+    isTranslatedUiLabel:
+      /\s/.test(matchedValue.trim()) &&
+      matchedValue.trim().split(/\s+/).filter(Boolean).length >= 2 &&
+      /[^\x00-\x7F]/.test(matchedValue) &&
+      /\p{L}/u.test(matchedValue) &&
+      !/:\/\//.test(matchedValue),
     isEnvReferenceName: isEnvReferenceNameValue(matchedValue),
-    isPublicClientIdentifier: isPublicClientCredentialContext(variableName, lineText, ruleId),
+    isPublicClientIdentifier: isPublicClientCredentialContext(variableName, lineText, ruleId, contextBlock),
   };
 }

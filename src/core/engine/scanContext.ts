@@ -20,17 +20,32 @@ export interface ScannerDiagnostic {
   code?: string;
 }
 
+export interface ScannerCoverageSummary {
+  eligibleFiles: number;
+  analyzedFiles: number;
+  unsupportedFiles: number;
+  timedOutFiles?: number;
+  cancelledFiles?: number;
+  isComplete: boolean;
+}
+
 export interface ScannerOutput {
   findings: RawFinding[];
   diagnostics?: ScannerDiagnostic[];
   /** Known secret literals discovered by this scanner to ensure full redaction. */
   knownSecrets?: string[];
-  /** True if the scanner completed only part of its work (e.g., some files unreadable). */
+  /** True if the scanner completed only part of its work (e.g., some files unreadable or unsupported). */
   partial?: boolean;
+  /** Optional count of files eligible for this scanner. */
+  eligibleFilesCount?: number;
   /** Optional count of files actually analyzed by this scanner. */
   analyzedFilesCount?: number;
   /** Optional count of discovered files skipped as unsupported by this scanner. */
   unsupportedFilesCount?: number;
+  /** Optional count of files that timed out during analysis. */
+  timedOutFilesCount?: number;
+  /** Optional count of eligible files not analyzed due to cancellation. */
+  cancelledFilesCount?: number;
 }
 
 export interface SharedAstCacheEntry {
@@ -54,6 +69,8 @@ export interface ScanContext {
   config: SecureTrailConfig;
   framework?: Framework;
   files?: string[];
+  /** Non-excluded, non-binary files filtered out by extension during walkFilesSafe. */
+  unsupportedFiles?: string[];
   fileDiagnostics: FileDiagnostic[];
   envFile?: string;
   envExampleFile?: string;
@@ -89,6 +106,7 @@ export interface ScannerExecutionResult {
   durationMs: number;
   findingsCount: number;
   diagnostics: ScannerDiagnostic[];
+  coverage?: ScannerCoverageSummary;
   error?: string;
 }
 
@@ -101,7 +119,10 @@ export interface ScanCoverageSummary {
   binaryFilesSkipped?: number;
   oversizedFilesSkipped: number;
   readFailures: number;
+  timedOutFiles?: number;
+  cancelledFiles?: number;
   excludedDirsMatched?: string[];
+  scanners?: Record<string, ScannerCoverageSummary>;
   isComplete: boolean;
 }
 

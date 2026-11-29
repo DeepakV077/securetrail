@@ -66,9 +66,10 @@ export function parseSastFile(
   relPath: string,
   code: string,
   config: SastScannerConfig = {},
-  sharedCache?: ScanSharedCache
+  sharedCache?: ScanSharedCache,
+  languageOverride?: SastLanguage
 ): ParsedSastFile | null {
-  const language = detectSastLanguage(filePath);
+  const language = languageOverride ?? detectSastLanguage(filePath);
   if (!language) return null;
 
   if (config.languages && !config.languages.includes(language)) {
