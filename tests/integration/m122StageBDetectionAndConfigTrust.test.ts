@@ -13,7 +13,7 @@ import { EnvironmentScanner } from '../../src/scanners/environment/scanner';
 import { SastScanner } from '../../src/scanners/sast/scanner';
 import { SecretScanner } from '../../src/scanners/secrets/scanner';
 import { decodeTextBuffer, hasBinaryMagicBytes } from '../../src/utils/filesystem/fileClassifier';
-import { readFileSafe, walkFilesSafe } from '../../src/utils/filesystem/safeFs';
+import { readFileSafe, resolveCanonicalPath, walkFilesSafe } from '../../src/utils/filesystem/safeFs';
 
 function createTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -363,7 +363,8 @@ describe('M12.2 Stage B — Detection and Configuration Trust', () => {
       expect(cfg.excludeDirs.length).toBeLessThan(loaded.excludeDirs.length);
 
       const walk = await walkFilesSafe(root, { excludeDirs: loaded.excludeDirs });
-      const relFiles = walk.files.map((f) => path.relative(root, f).replace(/\\/g, '/')).sort();
+      const canonicalRoot = resolveCanonicalPath(root);
+      const relFiles = walk.files.map((f) => path.relative(canonicalRoot, f).replace(/\\/g, '/')).sort();
 
       expect(relFiles).toContain('important.js');
       expect(relFiles).toContain('important-directory/nested.js');

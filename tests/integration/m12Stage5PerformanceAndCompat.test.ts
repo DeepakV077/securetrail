@@ -6,7 +6,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { createDefaultScannerRegistry, ScanEngine } from '../../src/core';
-import { walkFilesSafe } from '../../src/utils/filesystem/safeFs';
+import { resolveCanonicalPath, walkFilesSafe } from '../../src/utils/filesystem/safeFs';
 
 const CLI_PATH = path.resolve(__dirname, '../../dist/cli.js');
 
@@ -74,7 +74,8 @@ describe('M12 Stage 5: Performance & Real-World Compatibility', () => {
       excludeDirs: ['dist', '.next'],
       include: ['src/bundle.min.js'],
     });
-    const rels = walkRes.files.map((f) => path.relative(root, f).replace(/\\/g, '/')).sort();
+    const canonicalRoot = resolveCanonicalPath(root);
+    const rels = walkRes.files.map((f) => path.relative(canonicalRoot, f).replace(/\\/g, '/')).sort();
     expect(rels).toEqual(['src/app.ts', 'src/bundle.min.js']);
     expect(walkRes.diagnostics.some((d) => d.code === 'GENERATED_FILE_SKIPPED')).toBe(false);
 

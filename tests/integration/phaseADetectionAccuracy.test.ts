@@ -9,7 +9,7 @@ import { createDefaultScannerRegistry } from '../../src/core/engine/defaultRegis
 import { ScanEngine } from '../../src/core/engine/scanEngine';
 import { detectProviderSecrets } from '../../src/scanners/secrets/detectors/providerPatterns';
 import { SecretScanner } from '../../src/scanners/secrets/scanner';
-import { walkFilesSafe } from '../../src/utils/filesystem/safeFs';
+import { resolveCanonicalPath, walkFilesSafe } from '../../src/utils/filesystem/safeFs';
 
 function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -69,7 +69,8 @@ describe('Phase A — Universal Detection Accuracy & Generated File Discovery', 
         config: loadScanConfig(dir, { overrides: { scanners: ['secrets'] } }),
       });
 
-      const norm = (p: string) => path.relative(dir, p).replace(/\\/g, '/');
+      const canonicalDir = resolveCanonicalPath(dir);
+      const norm = (p: string) => path.relative(canonicalDir, p).replace(/\\/g, '/');
       const actionable = out.findings.filter((f) => f.severity !== 'info');
 
       let tp = 0;
@@ -146,7 +147,8 @@ describe('Phase A — Universal Detection Accuracy & Generated File Discovery', 
         maxFileSizeBytes: cfg.maxFileSizeBytes,
       });
 
-      const relWalked = walk.files.map((f) => path.relative(dir, f).replace(/\\/g, '/'));
+      const canonicalDir = resolveCanonicalPath(dir);
+      const relWalked = walk.files.map((f) => path.relative(canonicalDir, f).replace(/\\/g, '/'));
       expect(relWalked).toEqual(['src/app.ts']);
       expect(walk.skippedGeneratedFiles).toBe(5);
       expect(walk.excludedDirsMatched).toEqual(
