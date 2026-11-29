@@ -73,9 +73,10 @@ describe('M12.3.2 — Canonical Root & Symlink Containment', () => {
     const resolvedCanonical = resolveCanonicalPath(aliasRoot);
     expect(resolvedCanonical).toBe(resolveCanonicalPath(canonicalTarget));
 
-    // Walk using aliasRoot, discoverProjects using both aliasRoot and canonicalTarget
-    const walk = await walkFilesSafe(aliasRoot, { excludeDirs: ['node_modules'] });
+    // Walk using aliasRoot with explicit excludeDirs; verify walkFilesSafe honors its arguments
+    const walk = await walkFilesSafe(aliasRoot, { excludeDirs: ['node_modules', 'ignored.ts'] });
     expect(walk.excludedFilesCount).toBe(1);
+    expect(walk.files.every((f) => !f.endsWith('ignored.ts'))).toBe(true);
 
     const scopesFromAlias = discoverProjects(aliasRoot, walk.files);
     const scopesFromCanonical = discoverProjects(resolvedCanonical, walk.files);
