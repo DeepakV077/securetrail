@@ -15,7 +15,11 @@ import { RiskEngine } from '../../risk/riskEngine';
 import { RiskConfig } from '../../risk/types';
 import { Finding, RawFinding, ScannerCategory } from '../findings/finding';
 import { deduplicateFindings, normalizeFinding } from '../findings/normalizer';
-import { createPathResolutionCache, walkFilesSafe } from '../../utils/filesystem/safeFs';
+import {
+  createPathResolutionCache,
+  resolveCanonicalPath,
+  walkFilesSafe,
+} from '../../utils/filesystem/safeFs';
 import { sanitizeErrorMessage } from '../../utils/redaction/redactor';
 import {
   ScanContext,
@@ -134,10 +138,10 @@ export class ScanEngine {
     if (options.root.trim() === '') {
       throw new ScanError('INVALID_ROOT', 'Scan root path cannot be empty.');
     }
-    const projectRoot = path.resolve(options.root);
+    const resolvedRoot = path.resolve(options.root);
     let rootStat: fs.Stats;
     try {
-      rootStat = fs.statSync(projectRoot);
+      rootStat = fs.statSync(resolvedRoot);
     } catch (err) {
       throw new ScanError(
         'INVALID_ROOT',
@@ -147,6 +151,7 @@ export class ScanEngine {
     if (!rootStat.isDirectory()) {
       throw new ScanError('INVALID_ROOT', `Scan root "${options.root}" is not a directory.`);
     }
+    const projectRoot = resolveCanonicalPath(resolvedRoot);
     const config = loadScanConfig(projectRoot, {
       configPath: options.configPath,
       ignoreProjectConfig: options.ignoreProjectConfig,

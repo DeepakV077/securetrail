@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeRelativePath } from '../findings/fingerprint';
+import { resolveCanonicalPath } from '../../utils/filesystem/safeFs';
 
 export interface ProjectScope {
   projectRoot: string;
@@ -45,7 +46,13 @@ export function discoverProjects(
   root: string,
   candidateFiles: readonly string[]
 ): ProjectScope[] {
-  const absRoot = path.resolve(root);
+  const dirCache = new Map<string, string>();
+  const absRoot = resolveCanonicalPath(root, dirCache);
+  const canonicalizeFile = (filePath: string): string => {
+    const abs = path.resolve(filePath);
+    const parent = resolveCanonicalPath(path.dirname(abs), dirCache);
+    return path.join(parent, path.basename(abs));
+  };
 
   const manifestDirs = new Map<string, { name?: string; hasWorkspaces: boolean }>();
   for (const filePath of candidateFiles) {
@@ -53,7 +60,7 @@ export function discoverProjects(
     const norm = filePath.replace(/\\/g, '/');
     if (norm.includes('/node_modules/')) continue;
 
-    const dir = path.resolve(path.dirname(filePath));
+    const dir = resolveCanonicalPath(path.dirname(filePath), dirCache);
     manifestDirs.set(dir, readPackageMeta(filePath));
   }
 
@@ -81,7 +88,7 @@ export function discoverProjects(
   for (const r of sortedRoots) filesByScope.set(r, []);
 
   for (const filePath of candidateFiles) {
-    const absFile = path.resolve(filePath);
+    const absFile = canonicalizeFile(filePath);
     const owner = sortedRoots.find((projDir) => {
       const rel = path.relative(projDir, absFile);
       return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));

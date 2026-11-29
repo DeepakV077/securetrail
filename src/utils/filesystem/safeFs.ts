@@ -74,6 +74,29 @@ export const DEFAULT_MAX_FILE_SIZE_BYTES = 1024 * 1024; // 1 MB
 export const DEFAULT_MAX_FILES = 10_000;
 
 /**
+ * Resolve the canonical (realpath) form of a path, falling back to path.resolve
+ * when the path does not yet exist or cannot be realpath-resolved.
+ */
+export function resolveCanonicalPath(
+  targetPath: string,
+  cache?: Map<string, string>
+): string {
+  const abs = path.resolve(targetPath);
+  const cached = cache?.get(abs);
+  if (cached) return cached;
+  let resolved: string;
+  try {
+    resolved = fs.realpathSync(abs);
+  } catch {
+    resolved = abs;
+  }
+  if (cache && cache.size < 4096) {
+    cache.set(abs, resolved);
+  }
+  return resolved;
+}
+
+/**
  * Resolve a target path and verify it stays strictly within root (including symlink realpath).
  */
 export function resolveWithinRoot(
@@ -81,51 +104,33 @@ export function resolveWithinRoot(
   targetPath: string,
   cache?: PathResolutionCache
 ): string {
-  let realRoot: string;
-  const cachedRoot = cache?.rootRealpaths.get(root);
-  if (cachedRoot) {
-    realRoot = cachedRoot;
-  } else {
-    try {
-      realRoot = fs.realpathSync(root);
-    } catch {
-      realRoot = path.resolve(root);
-    }
-    if (cache && cache.rootRealpaths.size < 256) {
-      cache.rootRealpaths.set(root, realRoot);
-    }
-  }
+  const realRoot = resolveCanonicalPath(root, cache?.rootRealpaths);
   const candidate = path.isAbsolute(targetPath)
     ? path.resolve(targetPath)
     : path.resolve(realRoot, targetPath);
 
-  const rel = path.relative(realRoot, candidate);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    throw new PathBoundaryError(targetPath, 'Target path escapes project root');
+  if (!path.isAbsolute(targetPath)) {
+    const rel = path.relative(realRoot, candidate);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) {
+      throw new PathBoundaryError(targetPath, 'Target path escapes project root');
+    }
   }
 
-  if (cache) {
-    try {
-      const parentDir = path.dirname(candidate);
-      let realParent = cache.dirRealpaths.get(parentDir);
-      if (!realParent) {
-        realParent = fs.realpathSync(parentDir);
-        if (cache.dirRealpaths.size < 4096) {
-          cache.dirRealpaths.set(parentDir, realParent);
-        }
-      }
-      const parentRel = path.relative(realRoot, realParent);
-      if (parentRel.startsWith('..') || path.isAbsolute(parentRel)) {
-        throw new PathBoundaryError(targetPath, 'Symlink target escapes project root');
-      }
-      const stat = fs.lstatSync(candidate);
-      if (!stat.isSymbolicLink()) {
-        return path.join(realParent, path.basename(candidate));
-      }
-    } catch (err) {
-      if (err instanceof PathBoundaryError) throw err;
-      // Fall through to full realpath check below
+  let realParent: string | undefined;
+  try {
+    const parentDir = path.dirname(candidate);
+    realParent = resolveCanonicalPath(parentDir, cache?.dirRealpaths);
+    const parentRel = path.relative(realRoot, realParent);
+    if (parentRel.startsWith('..') || path.isAbsolute(parentRel)) {
+      throw new PathBoundaryError(targetPath, 'Target path escapes project root');
     }
+    const stat = fs.lstatSync(candidate);
+    if (!stat.isSymbolicLink()) {
+      return path.join(realParent, path.basename(candidate));
+    }
+  } catch (err) {
+    if (err instanceof PathBoundaryError) throw err;
+    // Fall through to full realpath check below (e.g. symlink or ENOENT)
   }
 
   try {
@@ -137,7 +142,14 @@ export function resolveWithinRoot(
     return realCandidate;
   } catch (err) {
     if (err instanceof PathBoundaryError) throw err;
-    return candidate;
+    const fallbackCandidate = realParent
+      ? path.join(realParent, path.basename(candidate))
+      : candidate;
+    const fallbackRel = path.relative(realRoot, fallbackCandidate);
+    if (fallbackRel.startsWith('..') || path.isAbsolute(fallbackRel)) {
+      throw new PathBoundaryError(targetPath, 'Target path escapes project root');
+    }
+    return fallbackCandidate;
   }
 }
 
