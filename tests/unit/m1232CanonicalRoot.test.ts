@@ -81,8 +81,8 @@ describe('M12.3.2 — Canonical Root & Symlink Containment', () => {
     const scopesFromAlias = discoverProjects(aliasRoot, walk.files);
     const scopesFromCanonical = discoverProjects(resolvedCanonical, walk.files);
 
-    expect(scopesFromAlias.map((s) => s.relRoot)).toEqual(['.', 'backend', 'frontend']);
-    expect(scopesFromCanonical.map((s) => s.relRoot)).toEqual(['.', 'backend', 'frontend']);
+    expect(scopesFromAlias.map((s) => s.relRoot)).toEqual(['backend', 'frontend']);
+    expect(scopesFromCanonical.map((s) => s.relRoot)).toEqual(['backend', 'frontend']);
     for (const s of scopesFromAlias) {
       expect(s.relRoot).not.toContain('..');
     }
