@@ -3,7 +3,12 @@
 
 import { SECRET_RULE_MAP } from '../rules/secretRules';
 import { CustomSecretRule, RawSecretMatch } from '../types';
-import { compileSafeCustomRegex, forEachLineChunk, MAX_LINE_SCAN_LENGTH } from '../utils/regexSafety';
+import {
+  compileSafeCustomRegex,
+  forEachLineChunk,
+  MAX_CUSTOM_MATCHES_PER_CHUNK,
+  MAX_LINE_SCAN_LENGTH,
+} from '../utils/regexSafety';
 
 const PASSWORD_ASSIGNMENT_RE =
   /\b([A-Za-z0-9_.-]*(?:password|passwd|pwd|db_pass|admin_pass)[A-Za-z0-9_.-]*)['"]?\s*[:=]\s*['"`]([^'"`\r\n]{6,128})['"`]/gi;
@@ -288,36 +293,39 @@ export function detectGenericSecrets(
             }
           }
 
-          // Custom rules
+          // Custom rules (bounded match iterations + safe zero-length advance)
           for (const { rule, regex } of compiledCustom) {
             regex.lastIndex = 0;
             let m: RegExpExecArray | null;
-            while ((m = regex.exec(chunk)) !== null) {
+            let iterCount = 0;
+            while (iterCount < MAX_CUSTOM_MATCHES_PER_CHUNK && (m = regex.exec(chunk)) !== null) {
+              iterCount++;
               const val = m[1] ?? m[0];
-              if (!val) break;
-              const absCol = offset + m.index;
-              const ruleId = rule.id ?? customDefaultRule?.id ?? 'SEC-SECRET-021';
-              const posKey = `${ruleId}:${i + 1}:${absCol}`;
-              const existingIdx = seenIndexByPos.get(posKey);
-              if (existingIdx === undefined || val.length > matches[existingIdx].matchedValue.length) {
-                const entry: RawSecretMatch = {
-                  ruleId,
-                  title: rule.name,
-                  description: `Matched custom secret pattern "${rule.name}".`,
-                  severity: rule.severity ?? customDefaultRule?.defaultSeverity ?? 'high',
-                  baseConfidence: rule.confidence ?? 'medium',
-                  matchedValue: val,
-                  startLine: i + 1,
-                  startColumn: absCol,
-                  lineText: line.length > MAX_LINE_SCAN_LENGTH ? chunk : line,
-                  remediation: rule.remediation ?? customDefaultRule?.remediation ?? 'Remove matched secret.',
-                  discriminator: `custom:${rule.id ?? rule.name}:${i + 1}:${absCol}`,
-                };
-                if (existingIdx !== undefined) {
-                  matches[existingIdx] = entry;
-                } else {
-                  seenIndexByPos.set(posKey, matches.length);
-                  matches.push(entry);
+              if (val) {
+                const absCol = offset + m.index;
+                const ruleId = rule.id ?? customDefaultRule?.id ?? 'SEC-SECRET-021';
+                const posKey = `${ruleId}:${i + 1}:${absCol}`;
+                const existingIdx = seenIndexByPos.get(posKey);
+                if (existingIdx === undefined || val.length > matches[existingIdx].matchedValue.length) {
+                  const entry: RawSecretMatch = {
+                    ruleId,
+                    title: rule.name,
+                    description: `Matched custom secret pattern "${rule.name}".`,
+                    severity: rule.severity ?? customDefaultRule?.defaultSeverity ?? 'high',
+                    baseConfidence: rule.confidence ?? 'medium',
+                    matchedValue: val,
+                    startLine: i + 1,
+                    startColumn: absCol,
+                    lineText: line.length > MAX_LINE_SCAN_LENGTH ? chunk : line,
+                    remediation: rule.remediation ?? customDefaultRule?.remediation ?? 'Remove matched secret.',
+                    discriminator: `custom:${rule.id ?? rule.name}:${i + 1}:${absCol}`,
+                  };
+                  if (existingIdx !== undefined) {
+                    matches[existingIdx] = entry;
+                  } else {
+                    seenIndexByPos.set(posKey, matches.length);
+                    matches.push(entry);
+                  }
                 }
               }
               if (m.index === regex.lastIndex) regex.lastIndex++;

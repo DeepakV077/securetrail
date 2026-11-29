@@ -9,6 +9,57 @@ import { sanitizeErrorMessage } from '../redaction/redactor';
 
 export type GitFileStatus = 'tracked' | 'ignored' | 'untracked' | 'unknown';
 
+const NULL_DEVICE = process.platform === 'win32' ? 'NUL' : '/dev/null';
+
+const ALLOWED_GIT_ENV_KEYS = [
+  'PATH',
+  'SystemRoot',
+  'SYSTEMROOT',
+  'COMSPEC',
+  'ComSpec',
+  'PATHEXT',
+  'WINDIR',
+  'HOME',
+  'USERPROFILE',
+  'TMPDIR',
+  'TEMP',
+  'TMP',
+  'LANG',
+  'LC_ALL',
+  'LC_CTYPE',
+  'TERM',
+] as const;
+
+export const SAFE_GIT_CONFIG_ARGS: readonly string[] = [
+  '-c', 'core.fsmonitor=false',
+  '-c', `core.hooksPath=${NULL_DEVICE}`,
+  '-c', 'protocol.ext.allow=never',
+  '-c', 'credential.helper=',
+  '-c', 'diff.external=false',
+];
+
+/**
+ * Construct a minimal, sanitized environment for Git subprocesses so inherited
+ * secrets/tokens and dangerous Git override env vars (GIT_ASKPASS, GIT_SSH_COMMAND,
+ * GIT_EXTERNAL_DIFF, GIT_CONFIG_PARAMETERS, etc.) cannot leak or execute.
+ */
+export function buildSafeGitEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const key of ALLOWED_GIT_ENV_KEYS) {
+    if (process.env[key] !== undefined) {
+      env[key] = process.env[key];
+    }
+  }
+  env.GIT_TERMINAL_PROMPT = '0';
+  env.GIT_ASKPASS = '';
+  env.SSH_ASKPASS = '';
+  env.GIT_CONFIG_NOSYSTEM = '1';
+  env.GIT_CONFIG_GLOBAL = NULL_DEVICE;
+  env.GIT_ATTR_NOSYSTEM = '1';
+  env.GIT_OPTIONAL_LOCKS = '0';
+  return env;
+}
+
 export interface GitContextResult {
   isGitRepo: boolean;
   gitAvailable: boolean;
@@ -36,7 +87,14 @@ function execFileAsync(
     const child = execFile(
       command,
       [...args],
-      { cwd, timeout: timeoutMs, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+      {
+        cwd,
+        env: buildSafeGitEnv(),
+        shell: false,
+        timeout: timeoutMs,
+        windowsHide: true,
+        maxBuffer: 8 * 1024 * 1024,
+      },
       (err, stdout, stderr) => {
         if (settled) return;
         settled = true;
@@ -171,7 +229,7 @@ export async function inspectGitContext(
     if (abortSignal?.aborted) break;
     const lsRes = await execFileAsync(
       'git',
-      ['-c', 'core.fsmonitor=false', '-c', 'core.autocrlf=false', 'ls-files', '-z'],
+      [...SAFE_GIT_CONFIG_ARGS, '-c', 'core.autocrlf=false', 'ls-files', '-z'],
       gitRoot,
       undefined,
       5000,
@@ -215,7 +273,7 @@ export async function inspectGitContext(
       const stdinPayload = untrackedCandidates.map((c) => c.gitRel).join('\0') + '\0';
       const igRes = await execFileAsync(
         'git',
-        ['-c', 'core.fsmonitor=false', 'check-ignore', '-z', '--stdin'],
+        [...SAFE_GIT_CONFIG_ARGS, 'check-ignore', '-z', '--stdin'],
         gitRoot,
         stdinPayload,
         5000,
@@ -251,7 +309,7 @@ export async function inspectGitContext(
       if (trackedFiles.has(norm)) return 'tracked';
       if (ignoredFiles.has(norm)) return 'ignored';
       const absFile = path.resolve(absRoot, norm);
-      const gitRoot = findGitRoot(absFile);
+      const gitRoot = findGitRoot(absFile, dirCache);
       if (!gitRoot || failedRoots.has(gitRoot)) return 'unknown';
       return 'untracked';
     },

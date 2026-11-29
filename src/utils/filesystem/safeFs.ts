@@ -453,7 +453,12 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
 }
 
 /**
- * Safely read a file within projectRoot, enforcing boundary and size limits.
+ * Safely read a regular file within projectRoot using descriptor-based validation
+ * (fstat, dev/ino identity check, bounded chunked read, O_NOFOLLOW/O_NONBLOCK where supported).
+ *
+ * Residual limitation: Node.js userland fs lacks per-component openat() directory-fd
+ * traversal, so concurrent parent-directory renames between resolveWithinRoot() and
+ * openSync() cannot be eliminated completely.
  */
 export function readFileSafe(
   filePath: string,
@@ -461,26 +466,122 @@ export function readFileSafe(
   maxBytes = DEFAULT_MAX_FILE_SIZE_BYTES,
   cache?: PathResolutionCache
 ): SafeReadResult {
+  const canonicalRoot = resolveCanonicalPath(projectRoot, cache?.rootRealpaths);
+  let fd: number | undefined;
   try {
-    const resolved = resolveWithinRoot(projectRoot, filePath, cache);
-    const stat = fs.lstatSync(resolved);
-    if (stat.size > maxBytes) {
+    const resolved = resolveWithinRoot(canonicalRoot, filePath, cache);
+    const relDiagPath = path.relative(canonicalRoot, resolved).replace(/\\/g, '/');
+
+    const preStat = fs.lstatSync(resolved);
+    if (preStat.isSymbolicLink()) {
       return {
         ok: false,
         diagnostic: {
-          file: path.relative(projectRoot, resolved).replace(/\\/g, '/'),
+          file: relDiagPath,
+          code: 'SYMLINK_SKIPPED',
+          message: 'Refusing to read symbolic link directly',
+        },
+      };
+    }
+    if (!preStat.isFile()) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: relDiagPath,
+          code: 'READ_ERROR',
+          message: 'Refusing to read non-regular file (directory, FIFO, device, or socket)',
+        },
+      };
+    }
+    if (preStat.size > maxBytes) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: relDiagPath,
           code: 'FILE_TOO_LARGE',
           message: `File exceeds max size of ${maxBytes} bytes`,
         },
       };
     }
-    const buf = fs.readFileSync(resolved);
+
+    let openFlags = fs.constants.O_RDONLY;
+    if (typeof fs.constants.O_NOFOLLOW === 'number') {
+      openFlags |= fs.constants.O_NOFOLLOW;
+    }
+    if (typeof fs.constants.O_NONBLOCK === 'number') {
+      openFlags |= fs.constants.O_NONBLOCK;
+    }
+
+    fd = fs.openSync(resolved, openFlags);
+    const fdStat = fs.fstatSync(fd);
+    if (!fdStat.isFile()) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: relDiagPath,
+          code: 'READ_ERROR',
+          message: 'Refusing to read non-regular file descriptor',
+        },
+      };
+    }
+    if (
+      preStat.ino !== 0 &&
+      fdStat.ino !== 0 &&
+      (preStat.dev !== fdStat.dev || preStat.ino !== fdStat.ino)
+    ) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: relDiagPath,
+          code: 'READ_ERROR',
+          message: 'File identity changed between stat and open (TOCTOU guard)',
+        },
+      };
+    }
+    if (fdStat.size > maxBytes) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: relDiagPath,
+          code: 'FILE_TOO_LARGE',
+          message: `File exceeds max size of ${maxBytes} bytes`,
+        },
+      };
+    }
+
+    // Bounded chunked read (reads at most maxBytes + 1 bytes even if file grows mid-read).
+    // Size initial buffer from fdStat.size + 1 so normal files complete in a single readSync syscall.
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    while (totalBytes <= maxBytes) {
+      const remaining = maxBytes + 1 - totalBytes;
+      const hint = totalBytes === 0 ? Math.max(fdStat.size + 1, 256) : 65_536;
+      const toRead = Math.min(65_536, remaining, hint);
+      const chunk = Buffer.allocUnsafe(toRead);
+      const bytesRead = fs.readSync(fd, chunk, 0, toRead, null);
+      if (bytesRead === 0) break;
+      chunks.push(bytesRead === toRead ? chunk : chunk.subarray(0, bytesRead));
+      totalBytes += bytesRead;
+    }
+
+    if (totalBytes > maxBytes) {
+      return {
+        ok: false,
+        diagnostic: {
+          file: relDiagPath,
+          code: 'FILE_TOO_LARGE',
+          message: `File exceeds max size of ${maxBytes} bytes`,
+        },
+      };
+    }
+
+    const buf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, totalBytes);
     const decoded = decodeTextBuffer(buf);
     if (!decoded.ok || decoded.content === undefined) {
       return {
         ok: false,
         diagnostic: {
-          file: path.relative(projectRoot, resolved).replace(/\\/g, '/'),
+          file: relDiagPath,
           code:
             decoded.errorCode === 'BINARY_CONTENT'
               ? 'BINARY_FILE_SKIPPED'
@@ -501,9 +602,19 @@ export function readFileSafe(
             ? 'PATH_OUTSIDE_ROOT'
             : code === 'EACCES' || code === 'EPERM'
               ? 'PERMISSION_DENIED'
-              : 'READ_ERROR',
+              : code === 'ELOOP'
+                ? 'SYMLINK_SKIPPED'
+                : 'READ_ERROR',
         message: (err as Error).message,
       },
     };
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        // Ignore close error
+      }
+    }
   }
 }

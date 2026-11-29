@@ -6,6 +6,7 @@ import { EnvironmentScanner } from '../../scanners/environment';
 import { SastScanner } from '../../scanners/sast';
 import { SecretScanner } from '../../scanners/secrets';
 import { ScannerCategory } from '../findings/finding';
+import { SECURETRAIL_VERSION } from '../version';
 import { ScannerRegistry } from './scannerRegistry';
 
 export interface ServiceDescriptor {
@@ -40,7 +41,7 @@ const INTELLIGENCE_ENGINES: readonly ServiceDescriptor[] = [
   {
     id: 'risk',
     name: 'Risk Assessment & Security Intelligence',
-    version: '1.2.0',
+    version: SECURETRAIL_VERSION,
     kind: 'intelligence',
     defaultEnabled: false,
     description: 'Evaluates risk scores, correlations, attack chains, P0-P4 priority, and posture (opt-in via --risk)',

@@ -144,6 +144,9 @@ export class SecretScanner implements Scanner {
     const allowlistRegexes = (cfg.allowlistPatterns ?? []).map((p) =>
       compileSafeCustomRegex(p)
     );
+    for (const cr of cfg.customRules ?? []) {
+      compileSafeCustomRegex(cr.pattern, cr.flags);
+    }
 
     let files = context.files;
     const diagnostics: ScannerDiagnostic[] = [];

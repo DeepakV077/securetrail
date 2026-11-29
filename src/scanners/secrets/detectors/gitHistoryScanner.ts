@@ -7,6 +7,7 @@ import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ScannerDiagnostic } from '../../../core/engine/scanContext';
+import { buildSafeGitEnv, SAFE_GIT_CONFIG_ARGS } from '../../../utils/git/gitContext';
 import { sanitizeErrorMessage } from '../../../utils/redaction/redactor';
 import { RawSecretMatch } from '../types';
 import { detectConnectionStrings } from './connectionStringDetector';
@@ -51,6 +52,8 @@ function execGitAsync(
       args,
       {
         cwd,
+        env: buildSafeGitEnv(),
+        shell: false,
         timeout: timeoutMs,
         maxBuffer: MAX_GIT_BUFFER_BYTES,
         windowsHide: true,
@@ -117,7 +120,7 @@ export async function scanGitHistory(
   try {
     const shallowOut = await execGitAsync(
       gitBin,
-      ['-c', 'core.fsmonitor=false', 'rev-parse', '--is-shallow-repository'],
+      [...SAFE_GIT_CONFIG_ARGS, 'rev-parse', '--is-shallow-repository'],
       projectRoot,
       timeoutMs,
       options.abortSignal
@@ -152,8 +155,7 @@ export async function scanGitHistory(
     logOutput = await execGitAsync(
       gitBin,
       [
-        '-c',
-        'core.fsmonitor=false',
+        ...SAFE_GIT_CONFIG_ARGS,
         'log',
         '-p',
         '--no-textconv',
@@ -214,9 +216,10 @@ export async function scanGitHistory(
       const addedContent = rawLine.slice(1);
       const lineArr = [addedContent];
 
+      const chunkControl = { abortSignal: options.abortSignal };
       const detected = [
-        ...detectProviderSecrets(lineArr),
-        ...detectConnectionStrings(lineArr),
+        ...detectProviderSecrets(lineArr, undefined, chunkControl),
+        ...detectConnectionStrings(lineArr, undefined, chunkControl),
         ...detectPrivateKeys(lineArr),
       ];
 
