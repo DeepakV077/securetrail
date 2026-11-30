@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { sanitizeErrorMessage } from '../redaction/redactor';
 import { GitMetadata, resolveGitMetadata } from './gitMetadata';
-import { resolveCanonicalPath } from '../filesystem/safeFs';
+import { canonicalPathsEqual, isPathWithinRoot, resolveCanonicalPath } from '../filesystem/safeFs';
 
 export type GitFileStatus = 'tracked' | 'ignored' | 'untracked' | 'unknown';
 
@@ -242,7 +242,7 @@ export async function inspectGitContext(
     const normProjectRel = rel.replace(/\\/g, '/');
     const absFile = path.resolve(absRoot, normProjectRel);
     const local = path.relative(absRoot, absFile);
-    if (!local || local === '..' || local.startsWith(`..${path.sep}`) || path.isAbsolute(local)) continue;
+    if (!local || !isPathWithinRoot(absRoot, absFile)) continue;
     const gitRoot = findGitRoot(path.dirname(absFile), dirCache);
     if (!gitRoot) continue;
     const gitRel = path.relative(gitRoot, absFile).replace(/\\/g, '/');
@@ -274,7 +274,7 @@ export async function inspectGitContext(
     let metadata: GitMetadata;
     try {
       metadata = resolveGitMetadata(gitRoot);
-      if (path.relative(gitRoot, metadata.workTree)) throw new Error('Git root changed');
+      if (!canonicalPathsEqual(gitRoot, metadata.workTree)) throw new Error('Git root changed');
     } catch {
       failedRoots.add(gitRoot);
       warnings.push('Git metadata failed trust validation; Git status is unavailable for this repository.');

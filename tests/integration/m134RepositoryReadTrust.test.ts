@@ -104,6 +104,24 @@ test('linked Git worktrees retain tracked, ignored, and history coverage', async
   expect(await scanGitHistory(linked)).toMatchObject({ partial: true });
 });
 
+test('canonical Git root aliases preserve tracked, ignored, and untracked status', async () => {
+  fixtureGit('init');
+  fs.writeFileSync(path.join(root, '.gitignore'), 'ignored.env\n');
+  fs.writeFileSync(path.join(root, 'tracked.env'), 'fixture=tracked\n');
+  fs.writeFileSync(path.join(root, 'ignored.env'), 'fixture=ignored\n');
+  fs.writeFileSync(path.join(root, 'untracked.env'), 'fixture=untracked\n');
+  fixtureGit('add', '.gitignore', 'tracked.env');
+  fixtureGit('commit', '-m', 'Synthetic fixture');
+
+  const alias = path.join(fixture, 'repo-alias');
+  fs.symlinkSync(root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  const status = await inspectGitContext(alias, ['tracked.env', 'ignored.env', 'untracked.env']);
+  expect(status.warnings).toEqual([]);
+  expect(status.getStatus('tracked.env')).toBe('tracked');
+  expect(status.getStatus('ignored.env')).toBe('ignored');
+  expect(status.getStatus('untracked.env')).toBe('untracked');
+});
+
 test('partial-clone history reports missing objects without using the configured remote', async () => {
   fixtureGit('init');
   fs.writeFileSync(path.join(root, 'tracked.txt'), 'local-only fixture');

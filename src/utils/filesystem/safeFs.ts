@@ -70,6 +70,73 @@ export interface PathResolutionCache {
   dirRealpaths: Map<string, string>;
 }
 
+export type PathBoundaryReason = 'within-root' | 'parent-traversal' | 'different-root';
+
+export interface CanonicalPathComparison {
+  /** Platform-normalized path identities used for segment-aware comparison. */
+  canonicalRoot: string;
+  canonicalTarget: string;
+  relativePath: string;
+  boundaryReason: PathBoundaryReason;
+  isWithinRoot: boolean;
+}
+
+function comparablePath(target: string, platform: NodeJS.Platform): string {
+  if (platform !== 'win32') return path.posix.normalize(target);
+  let normalized = target.replace(/\//g, '\\');
+  if (/^\\\\\?\\UNC\\/i.test(normalized)) {
+    normalized = `\\\\${normalized.slice(8)}`;
+  } else if (/^\\\\\?\\[a-z]:\\/i.test(normalized)) {
+    normalized = normalized.slice(4);
+  }
+  normalized = path.win32.normalize(normalized);
+  return normalized.replace(/^([a-z]):/i, (_match, drive: string) => `${drive.toUpperCase()}:`);
+}
+
+/**
+ * Compare canonical path identities using the host's path rules. Windows extended
+ * drive/UNC spellings and drive-letter case are normalized before segment-aware
+ * relative comparison; POSIX aliases are canonicalized by resolveCanonicalPath.
+ */
+export function compareCanonicalPaths(
+  root: string,
+  target: string,
+  platform: NodeJS.Platform = process.platform
+): CanonicalPathComparison {
+  const canonicalRoot = comparablePath(root, platform);
+  const canonicalTarget = comparablePath(target, platform);
+  const pathApi = platform === 'win32' ? path.win32 : path.posix;
+  const relativePath = pathApi.relative(canonicalRoot, canonicalTarget);
+  const isParentTraversal = relativePath === '..' ||
+    relativePath.startsWith(`..${pathApi.sep}`);
+  const isDifferentRoot = pathApi.isAbsolute(relativePath);
+  const isWithinRoot = !isParentTraversal && !isDifferentRoot;
+  return {
+    canonicalRoot,
+    canonicalTarget,
+    relativePath,
+    boundaryReason: isWithinRoot ? 'within-root'
+      : isDifferentRoot ? 'different-root' : 'parent-traversal',
+    isWithinRoot,
+  };
+}
+
+export function canonicalPathsEqual(
+  left: string,
+  right: string,
+  platform: NodeJS.Platform = process.platform
+): boolean {
+  return compareCanonicalPaths(left, right, platform).relativePath === '';
+}
+
+export function isPathWithinRoot(
+  root: string,
+  target: string,
+  platform: NodeJS.Platform = process.platform
+): boolean {
+  return compareCanonicalPaths(root, target, platform).isWithinRoot;
+}
+
 export function createPathResolutionCache(): PathResolutionCache {
   return { rootRealpaths: new Map(), dirRealpaths: new Map() };
 }
@@ -82,9 +149,8 @@ export function assertCurrentContainment(root: string, target: string): void {
   // would not detect a replacement at the same path, and an escaped leaf
   // is rejected even when the root itself was replaced by a link.
   const current = fs.realpathSync.native(target);
-  const rel = path.relative(root, current);
-  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
-    throw new PathBoundaryError(path.relative(root, target), 'Path changed or escapes project root');
+  if (!isPathWithinRoot(root, current)) {
+    throw new PathBoundaryError('target', 'Path changed or escapes project root');
   }
 }
 
@@ -101,7 +167,7 @@ export function resolveCanonicalPath(
   if (cached) return cached;
   let resolved: string;
   try {
-    resolved = fs.realpathSync(abs);
+    resolved = fs.realpathSync.native(abs);
   } catch {
     resolved = abs;
   }
@@ -132,20 +198,16 @@ function resolveContainedPath(
     ? path.resolve(targetPath)
     : path.resolve(realRoot, targetPath);
 
-  if (!path.isAbsolute(targetPath)) {
-    const rel = path.relative(realRoot, candidate);
-    if (rel.startsWith('..') || path.isAbsolute(rel)) {
-      throw new PathBoundaryError(targetPath, 'Target path escapes project root');
-    }
+  if (!path.isAbsolute(targetPath) && !isPathWithinRoot(realRoot, candidate)) {
+    throw new PathBoundaryError('target', 'Target path escapes project root');
   }
 
   let realParent: string | undefined;
   try {
     const parentDir = path.dirname(candidate);
     realParent = resolveCanonicalPath(parentDir, cache?.dirRealpaths);
-    const parentRel = path.relative(realRoot, realParent);
-    if (parentRel.startsWith('..') || path.isAbsolute(parentRel)) {
-      throw new PathBoundaryError(targetPath, 'Target path escapes project root');
+    if (!isPathWithinRoot(realRoot, realParent)) {
+      throw new PathBoundaryError('parent', 'Target path escapes project root');
     }
     const resolved = path.join(realParent, path.basename(candidate));
     const samePath = resolved === candidate;
@@ -160,10 +222,9 @@ function resolveContainedPath(
   }
 
   try {
-    const realCandidate = fs.realpathSync(candidate);
-    const realRel = path.relative(realRoot, realCandidate);
-    if (realRel.startsWith('..') || path.isAbsolute(realRel)) {
-      throw new PathBoundaryError(targetPath, 'Symlink target escapes project root');
+    const realCandidate = fs.realpathSync.native(candidate);
+    if (!isPathWithinRoot(realRoot, realCandidate)) {
+      throw new PathBoundaryError('target', 'Symlink target escapes project root');
     }
     return { resolved: realCandidate };
   } catch (err) {
@@ -171,9 +232,8 @@ function resolveContainedPath(
     const fallbackCandidate = realParent
       ? path.join(realParent, path.basename(candidate))
       : candidate;
-    const fallbackRel = path.relative(realRoot, fallbackCandidate);
-    if (fallbackRel.startsWith('..') || path.isAbsolute(fallbackRel)) {
-      throw new PathBoundaryError(targetPath, 'Target path escapes project root');
+    if (!isPathWithinRoot(realRoot, fallbackCandidate)) {
+      throw new PathBoundaryError('target', 'Target path escapes project root');
     }
     return { resolved: fallbackCandidate };
   }
@@ -185,7 +245,7 @@ function resolveContainedPath(
  */
 export async function walkFilesSafe(root: string, options: WalkOptions = {}): Promise<WalkResult> {
   const absRoot = path.resolve(root);
-  const realRoot = fs.existsSync(absRoot) ? fs.realpathSync(absRoot) : absRoot;
+  const realRoot = fs.existsSync(absRoot) ? fs.realpathSync.native(absRoot) : absRoot;
 
   const ignoreMatcher = compileIgnoreRules(options.excludeDirs ?? []);
   const extSet = options.extensions?.length
@@ -378,7 +438,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       if (entry.isDirectory()) {
         await flushPendingFiles();
         try {
-          const realDir = fs.realpathSync(fullPath);
+          const realDir = fs.realpathSync.native(fullPath);
           if (!visitedRealDirs.has(realDir)) {
             visitedRealDirs.add(realDir);
             await walkDir(fullPath);

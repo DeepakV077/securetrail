@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { readFileSafe } from '../filesystem/safeFs';
+import { canonicalPathsEqual, readFileSafe, resolveCanonicalPath } from '../filesystem/safeFs';
 
 export interface GitMetadata {
   workTree: string;
@@ -12,7 +12,7 @@ function requireOrdinaryPath(target: string, directory: boolean): void {
   const stat = fs.lstatSync(target);
   if (stat.isSymbolicLink() ||
       (directory ? !stat.isDirectory() : !stat.isFile()) ||
-      path.relative(target, fs.realpathSync.native(target))) {
+      !canonicalPathsEqual(target, fs.realpathSync.native(target))) {
     throw new Error('Unexpected Git metadata path');
   }
 }
@@ -42,7 +42,10 @@ function readPointer(target: string, prefix = ''): string {
       /^[a-z]:[^/\\]/i.test(reference))) {
     throw new Error('Unsupported Git metadata path');
   }
-  return resolved;
+  if (fs.lstatSync(resolved).isSymbolicLink()) {
+    throw new Error('Git metadata pointers cannot target symbolic links');
+  }
+  return resolveCanonicalPath(resolved);
 }
 
 function inspectMetadataTree(directory: string, budget: { remaining: number }): void {
@@ -70,7 +73,7 @@ function inspectMetadataTree(directory: string, budget: { remaining: number }): 
  * metadata layouts require a separate operator trust mechanism.
  */
 export function resolveGitMetadata(root: string): GitMetadata {
-  const workTree = fs.realpathSync.native(root);
+  const workTree = resolveCanonicalPath(root);
   const marker = path.join(workTree, '.git');
   let gitDir = marker;
   let commonDir = marker;
@@ -82,8 +85,8 @@ export function resolveGitMetadata(root: string): GitMetadata {
       throw new Error('Unsupported Git worktree metadata');
     }
     requireOrdinaryPath(gitDir, true);
-    if (path.relative(commonDir, readPointer(path.join(gitDir, 'commondir'))) ||
-        path.relative(marker, readPointer(path.join(gitDir, 'gitdir')))) {
+    if (!canonicalPathsEqual(commonDir, readPointer(path.join(gitDir, 'commondir'))) ||
+        !canonicalPathsEqual(marker, readPointer(path.join(gitDir, 'gitdir')))) {
       throw new Error('Unsupported Git worktree metadata');
     }
     requireOrdinaryPath(commonDir, true);

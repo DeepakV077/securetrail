@@ -24,6 +24,16 @@ Starting revision is `a149f9f` on local `main`, with package version 1.2.1. The 
 | M24 | Queued | No program implementation or verification. | Verify the full threat model and document residual risks. |
 | M25 | Queued | No program implementation or verification. | Assemble release evidence and await release authorization. |
 
+### M13.5 cross-platform recovery (2026-11-30)
+
+Actions run `46449525231` showed a Windows filesystem-containment failure (`PATH_OUTSIDE_ROOT`) and macOS Git-status results downgraded to `unknown`. Source review identified inconsistent path representations at the Windows boundary: canonical roots were resolved with `realpathSync` while live targets used `realpathSync.native`, and several containment checks treated every relative path beginning with `..` as traversal. The comparison now uses native canonical resolution and segment-aware relative containment, with extended-length Windows drive/UNC prefixes and drive-letter case normalized for identity comparison. Live containment checks remain in place.
+
+The macOS Git-status failure was caused by raw `path.relative` identity checks between Git metadata pointers and canonical filesystem paths. Those checks rejected legitimate aliases such as `/var` and `/private/var`; metadata paths are now canonicalized before identity comparison. Metadata validation still rejects symbolic links and unsafe metadata layouts before Git status is trusted.
+
+The local Windows recovery run passed the four focused filesystem/Git/accuracy suites (39 tests) and the full suite (381 tests across 61 suites). Coverage thresholds passed: statements 84.13%, lines 86.74%, functions 85.42%, branches 71.79%. Typecheck, lint, build, package dry run, production audit (0 vulnerabilities), SARIF schema validation, and diff hygiene passed. Hosted Windows and macOS reruns, the nine-job matrix, and dependent hosted self-scan/SARIF upload remain pending because these local edits have not been pushed.
+
+Regression tests compare synthetic Windows canonical identities with root, target, relative path, and boundary reason in assertion output; exercise drive-case and extended-length aliases on Windows; permit legitimate `..notes` filenames while rejecting parent traversal; and inspect tracked, ignored, and untracked files through a canonical Git-root alias. Existing symlink/junction escape and replacement tests remain enabled. Portable filesystem replacement races remain a documented limitation.
+
 ## Phase A implementation evidence
 
 ### Owner-approved synthetic performance exception

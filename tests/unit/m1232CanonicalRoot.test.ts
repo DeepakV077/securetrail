@@ -6,6 +6,7 @@ import { createDefaultScannerRegistry } from '../../src/core/engine/defaultRegis
 import { ScanEngine } from '../../src/core/engine/scanEngine';
 import { discoverProjects } from '../../src/core/workspace/projectDiscovery';
 import {
+  compareCanonicalPaths,
   createPathResolutionCache,
   readFileSafe,
   resolveCanonicalPath,
@@ -37,6 +38,57 @@ describe('M12.3.2 — Canonical Root & Symlink Containment', () => {
       return false;
     }
   }
+
+  it('compares synthetic Windows canonical spellings by path segments', () => {
+    const root = 'D:\\a\\securetrail';
+    const extendedTarget = '\\\\?\\d:\\a\\securetrail\\src\\index.ts';
+    const inside = compareCanonicalPaths(root, extendedTarget, 'win32');
+    expect(inside).toEqual({
+      canonicalRoot: 'D:\\a\\securetrail',
+      canonicalTarget: 'D:\\a\\securetrail\\src\\index.ts',
+      relativePath: 'src\\index.ts',
+      boundaryReason: 'within-root',
+      isWithinRoot: true,
+    });
+
+    const dotDotName = compareCanonicalPaths(root, 'd:\\a\\securetrail\\..notes', 'win32');
+    expect(dotDotName).toMatchObject({
+      relativePath: '..notes', boundaryReason: 'within-root', isWithinRoot: true,
+    });
+
+    const traversal = compareCanonicalPaths(root, 'D:\\a\\outside\\secret.txt', 'win32');
+    expect(traversal).toMatchObject({
+      relativePath: '..\\outside\\secret.txt',
+      boundaryReason: 'parent-traversal',
+      isWithinRoot: false,
+    });
+
+    const differentDrive = compareCanonicalPaths(root, 'E:\\secret.txt', 'win32');
+    expect(differentDrive).toMatchObject({ boundaryReason: 'different-root', isWithinRoot: false });
+  });
+
+  it('reads in-root files through Windows drive-case and extended-length aliases', () => {
+    const root = makeTempDir('securetrail-m1232-winpath-');
+    const file = path.join(root, 'inside.txt');
+    fs.writeFileSync(file, 'synthetic=inside\n');
+    if (process.platform === 'win32') {
+      const driveCaseRoot = root.replace(/^([A-Za-z]):/, (_match, drive: string) => `${drive.toLowerCase()}:`);
+      const extendedRoot = root.replace(/^([A-Za-z]):/, (_match, drive: string) => `\\\\?\\${drive.toLowerCase()}:`);
+      expect(readFileSafe(path.join(driveCaseRoot, 'inside.txt'), root).content).toBe('synthetic=inside\n');
+      expect(readFileSafe(path.join(extendedRoot, 'inside.txt'), root).content).toBe('synthetic=inside\n');
+    } else {
+      expect(readFileSafe(file, root).content).toBe('synthetic=inside\n');
+    }
+  });
+
+  it('accepts a legitimate in-root filename beginning with two dots', () => {
+    const root = makeTempDir('securetrail-m1232-dotdot-');
+    const fileName = '..notes.txt';
+    fs.writeFileSync(path.join(root, fileName), 'synthetic=ok\n');
+    expect(resolveWithinRoot(root, fileName)).toBe(path.join(resolveCanonicalPath(root), fileName));
+    expect(readFileSafe(fileName, root).content).toBe('synthetic=ok\n');
+    expect(() => resolveWithinRoot(root, '../outside.txt')).toThrow(PathBoundaryError);
+  });
 
   it('keeps walkFilesSafe, discoverProjects, and readFileSafe consistent across symlinked root aliases (macOS /var -> /private/var pattern)', async () => {
     const base = makeTempDir('securetrail-m1232-alias-');
