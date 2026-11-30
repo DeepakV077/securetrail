@@ -8,6 +8,7 @@ import { createDefaultScannerRegistry } from '../../src/core/engine/defaultRegis
 import { ScanEngine } from '../../src/core/engine/scanEngine';
 import { detectFramework } from '../../src/frameworks/detector';
 import { applyFrameworkRules } from '../../src/frameworks/rules';
+import * as sastAppSecurity from '../../src/scanners/sast/analyzers/appSecurityAnalyzer';
 
 const CLI_PATH = path.resolve(__dirname, '../../dist/cli.js');
 
@@ -31,6 +32,42 @@ describe('M12.3 Phases B, C, D — Vue/Svelte/Astro, False-Positive Corpus & Fra
   }
 
   describe('Phase B — Vue, Svelte & Astro Secrets + Embedded Script Extraction', () => {
+    it('reports isolated embedded analyzer failures and preserves earlier findings', async () => {
+      const root = makeRepo('embedded-analyzer-error');
+      fs.writeFileSync(path.join(root, 'Comp.vue'), '<script>function run(req) { eval(req.query.code); }</script>');
+      const mock = jest.spyOn(sastAppSecurity, 'analyzeAppSecurity').mockImplementationOnce(() => {
+        throw new Error('Synthetic analyzer failure');
+      });
+      try {
+        const report = await new ScanEngine(createDefaultScannerRegistry()).run({ root, scanners: ['sast'] });
+        expect(report.findings).toEqual(expect.arrayContaining([
+          expect.objectContaining({ scanner: 'sast', location: expect.objectContaining({ file: 'Comp.vue' }) }),
+        ]));
+        expect(report.scanners[0]).toMatchObject({
+          status: 'partial',
+          diagnostics: expect.arrayContaining([
+            expect.objectContaining({ code: 'SAST_ANALYZER_ERROR', file: 'Comp.vue' }),
+          ]),
+        });
+      } finally {
+        mock.mockRestore();
+      }
+    });
+
+    it('reports embedded AST budget failures and configured language exclusions', async () => {
+      const root = makeRepo('embedded-parser-coverage');
+      fs.writeFileSync(path.join(root, 'Budget.vue'), '<script>function run(req) { eval(req.query.code); }</script>');
+      fs.writeFileSync(path.join(root, 'Excluded.svelte'), '<script lang="ts">const x: number = 1;</script>');
+      const report = await new ScanEngine(createDefaultScannerRegistry()).run({
+        root, scanners: ['sast'], sastConfig: { languages: ['js'], maxAstNodes: 1 },
+      });
+      expect(report.findings).toEqual([]);
+      expect(report.scanners[0].diagnostics).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: 'SAST_BUDGET_EXCEEDED', file: 'Budget.vue' }),
+        expect.objectContaining({ code: 'SAST_LANGUAGE_EXCLUDED', file: 'Excluded.svelte' }),
+      ]));
+    });
+
     it('detects secrets and embedded SAST issues with exact line numbers while ignoring HTML comments', async () => {
       const root = makeRepo('vue-svelte-astro');
       const ghTok = ['ghp_', 'VueSvelteAstro9876543210AbCdEfGhIjKl'].join('');

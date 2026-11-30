@@ -102,6 +102,20 @@ export function classifySecretConfidence(
         rationale: 'Suppressed: UI/validation descriptor property holding natural-language message text.',
       };
     }
+    if (
+      signals.isNonCredentialDescriptor &&
+      signals.variableName &&
+      /(?:Hash|Fingerprint|Checksum|Digest)$/i.test(signals.variableName)
+    ) {
+      return {
+        confidence: 'low',
+        severity: 'info',
+        shouldSuppress: true,
+        contextClassification: 'non_credential_descriptor',
+        contextDimensions: ['non_credential_descriptor'],
+        rationale: 'Suppressed: assigned to a cryptographic hash, fingerprint, checksum, or digest identifier.',
+      };
+    }
     if (signals.isNonCredentialDescriptor) {
       dimensions.push('non_credential_descriptor');
       confidence = 'low';

@@ -70,6 +70,34 @@ function makeMockProvider(
 }
 
 describe('DependencyScanner & ScanEngine Integration (Stage 4)', () => {
+  test('reports an orphaned lockfile as unresolved inventory and leaves empty projects complete', async () => {
+    const orphaned = createProject({ 'package-lock.json': '{"lockfileVersion":3,"packages":{}}' });
+    const mixed = createProject({
+      'package-lock.json': '{"lockfileVersion":3,"packages":{}}',
+      'requirements.txt': 'requests==2.32.3\n',
+    });
+    const empty = createProject({ 'README.md': '# No dependency inventory' });
+    try {
+      const registry = new ScannerRegistry();
+      registry.register(new DependencyScanner({}, makeMockProvider({})));
+      const engine = new ScanEngine(registry);
+      const report = await engine.run({ root: orphaned, scanners: ['dependencies'] });
+      expect(report.coverage?.isComplete).toBe(false);
+      expect(report.scanners[0].diagnostics).toContainEqual(expect.objectContaining({
+        code: 'DEPENDENCY_INVENTORY_UNRESOLVED', file: 'package-lock.json',
+      }));
+      expect((await engine.run({ root: empty, scanners: ['dependencies'] })).coverage?.isComplete).toBe(true);
+      const mixedReport = await engine.run({ root: mixed, scanners: ['dependencies'] });
+      expect(mixedReport.coverage).toMatchObject({
+        isComplete: false, fileOutcomes: { analyzedFiles: 1, failedFiles: 1 },
+      });
+    } finally {
+      fs.rmSync(orphaned, { recursive: true, force: true });
+      fs.rmSync(mixed, { recursive: true, force: true });
+      fs.rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
   test('detects direct, transitive, multi-version, fixed-version, unmaintained, deprecated, conflict, and integrity findings', async () => {
     const root = createProject({
       'package.json': JSON.stringify({

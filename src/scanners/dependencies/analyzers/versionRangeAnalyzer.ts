@@ -3,7 +3,12 @@
 
 import { DependencyEcosystem } from '../types';
 import { AdvisoryRange, NormalizedAdvisory } from '../utils/advisoryNormalizer';
-import { compareSemver, parseSemver } from '../utils/versionUtils';
+import {
+  compareEcosystemVersions,
+  compareSemver,
+  isValidEcosystemVersion,
+  parseSemver,
+} from '../utils/versionUtils';
 
 export interface RangeEvaluationResult {
   affected: boolean;
@@ -12,19 +17,23 @@ export interface RangeEvaluationResult {
   diagnostic?: string;
 }
 
-function evaluateNpmSemverRange(
+function evaluateEcosystemAffectedRange(
+  ecosystem: DependencyEcosystem,
   version: string,
   range: AdvisoryRange
 ): { matched: boolean; rangeLabel?: string; fixedInRange: string[]; diagnostic?: string } {
-  if (!parseSemver(version)) {
+  if (!isValidEcosystemVersion(ecosystem, version)) {
     return {
       matched: false,
       fixedInRange: [],
-      diagnostic: `Invalid npm SemVer version "${version}"`,
+      diagnostic:
+        ecosystem === 'npm'
+          ? `Invalid npm SemVer version "${version}"`
+          : `Invalid ${ecosystem} version "${version}"`,
     };
   }
 
-  // OSV SEMVER events are ordered chronologically:
+  // OSV SEMVER/ECOSYSTEM events are ordered chronologically:
   // introduced opens an affected interval, fixed/last_affected/limit closes it.
   let inAffectedInterval = false;
   let lastIntroduced = '0';
@@ -36,7 +45,7 @@ function evaluateNpmSemverRange(
         inAffectedInterval = true;
         lastIntroduced = '0';
       } else {
-        const cmp = compareSemver(version, ev.introduced);
+        const cmp = compareEcosystemVersions(ecosystem, version, ev.introduced);
         if (cmp === null) {
           return {
             matched: false,
@@ -53,7 +62,7 @@ function evaluateNpmSemverRange(
 
     if (ev.fixed !== undefined) {
       fixedInRange.push(ev.fixed);
-      const cmp = compareSemver(version, ev.fixed);
+      const cmp = compareEcosystemVersions(ecosystem, version, ev.fixed);
       if (cmp === null) {
         return {
           matched: false,
@@ -67,7 +76,7 @@ function evaluateNpmSemverRange(
     }
 
     if (ev.lastAffected !== undefined) {
-      const cmp = compareSemver(version, ev.lastAffected);
+      const cmp = compareEcosystemVersions(ecosystem, version, ev.lastAffected);
       if (cmp === null) {
         return {
           matched: false,
@@ -81,7 +90,7 @@ function evaluateNpmSemverRange(
     }
 
     if (ev.limit !== undefined) {
-      const cmp = compareSemver(version, ev.limit);
+      const cmp = compareEcosystemVersions(ecosystem, version, ev.limit);
       if (cmp === null) {
         return {
           matched: false,
@@ -108,39 +117,44 @@ function evaluateNpmSemverRange(
 }
 
 function selectVerifiedUpgradeVersions(
+  ecosystem: DependencyEcosystem,
   installedVersion: string,
   candidateFixes: readonly string[],
   affectedRanges: readonly AdvisoryRange[]
 ): string[] {
-  const installedParsed = parseSemver(installedVersion);
   const unique = Array.from(new Set(candidateFixes));
 
   const safeUpgrades = unique.filter((fix) => {
-    const cmp = compareSemver(fix, installedVersion);
+    const cmp = compareEcosystemVersions(ecosystem, fix, installedVersion);
     if (cmp !== 1) return false;
     // Verify candidate fix is not itself affected by any range in the advisory
     return !affectedRanges.some(
-      (r) => (r.type === 'SEMVER' || r.type === 'ECOSYSTEM') && evaluateNpmSemverRange(fix, r).matched
+      (r) =>
+        (r.type === 'SEMVER' || r.type === 'ECOSYSTEM') &&
+        evaluateEcosystemAffectedRange(ecosystem, fix, r).matched
     );
   });
 
-  // Sort: prefer lowest verified upgrade in the same major version, preferring stable over prerelease
-  safeUpgrades.sort((a, b) => {
-    const pa = parseSemver(a);
-    const pb = parseSemver(b);
-    if (installedParsed) {
-      const aSameMajor = pa?.major === installedParsed.major ? 0 : 1;
-      const bSameMajor = pb?.major === installedParsed.major ? 0 : 1;
-      if (aSameMajor !== bSameMajor) return aSameMajor - bSameMajor;
-      if (installedParsed.prerelease.length === 0) {
-        const aPre = (pa?.prerelease.length ?? 0) > 0 ? 1 : 0;
-        const bPre = (pb?.prerelease.length ?? 0) > 0 ? 1 : 0;
-        if (aPre !== bPre) return aPre - bPre;
+  if (ecosystem === 'npm') {
+    const installedParsed = parseSemver(installedVersion);
+    safeUpgrades.sort((a, b) => {
+      const pa = parseSemver(a);
+      const pb = parseSemver(b);
+      if (installedParsed) {
+        const aSameMajor = pa?.major === installedParsed.major ? 0 : 1;
+        const bSameMajor = pb?.major === installedParsed.major ? 0 : 1;
+        if (aSameMajor !== bSameMajor) return aSameMajor - bSameMajor;
+        if (installedParsed.prerelease.length === 0) {
+          const aPre = (pa?.prerelease.length ?? 0) > 0 ? 1 : 0;
+          const bPre = (pb?.prerelease.length ?? 0) > 0 ? 1 : 0;
+          if (aPre !== bPre) return aPre - bPre;
+        }
       }
-    }
-    return compareSemver(a, b) ?? 0;
-  });
-
+      return compareSemver(a, b) ?? 0;
+    });
+  } else {
+    safeUpgrades.sort((a, b) => compareEcosystemVersions(ecosystem, a, b) ?? 0);
+  }
   return safeUpgrades;
 }
 
@@ -151,22 +165,16 @@ export function isVersionAffectedByAdvisory(
 ): RangeEvaluationResult {
   // 1. Explicit affected versions list
   if (advisory.affectedVersions.includes(installedVersion)) {
-    const safeFixes =
-      ecosystem === 'npm'
-        ? selectVerifiedUpgradeVersions(installedVersion, advisory.fixedVersions, advisory.affectedRanges)
-        : [];
+    const safeFixes = selectVerifiedUpgradeVersions(
+      ecosystem,
+      installedVersion,
+      advisory.fixedVersions,
+      advisory.affectedRanges
+    );
     return {
       affected: true,
       matchedRange: `=${installedVersion}`,
       fixedVersions: safeFixes,
-    };
-  }
-
-  if (ecosystem !== 'npm') {
-    return {
-      affected: false,
-      fixedVersions: [],
-      diagnostic: `Version matching for ecosystem "${ecosystem}" is not yet implemented`,
     };
   }
 
@@ -178,12 +186,13 @@ export function isVersionAffectedByAdvisory(
       continue;
     }
 
-    const res = evaluateNpmSemverRange(installedVersion, range);
+    const res = evaluateEcosystemAffectedRange(ecosystem, installedVersion, range);
     if (res.diagnostic) diagnostics.push(res.diagnostic);
 
     if (res.matched) {
       // Only consider fixed versions from the matching range (and strictly > installedVersion)
       const safeFixes = selectVerifiedUpgradeVersions(
+        ecosystem,
         installedVersion,
         res.fixedInRange,
         advisory.affectedRanges

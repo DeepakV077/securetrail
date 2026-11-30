@@ -7,6 +7,7 @@ import * as path from 'path';
 import { ScannerDiagnostic } from '../../../core/engine/scanContext';
 import { RawFinding } from '../../../core/findings/finding';
 import { findGitRoot, GitFileStatus, inspectGitContext } from '../../../utils/git/gitContext';
+import { readFileSafe } from '../../../utils/filesystem/safeFs';
 import { detectConnectionStrings } from '../../secrets/detectors/connectionStringDetector';
 import { detectPrivateKeys } from '../../secrets/detectors/privateKeyDetector';
 import { detectProviderSecrets } from '../../secrets/detectors/providerPatterns';
@@ -42,19 +43,12 @@ function isCoveredByEnclosingGitignores(
 
   while (true) {
     const gitignorePath = path.join(current, '.gitignore');
-    if (fs.existsSync(gitignorePath)) {
-      try {
-        const lines = fs
-          .readFileSync(gitignorePath, 'utf-8')
-          .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter((l) => l && !l.startsWith('#'));
-        const relFromDir = path.relative(current, envFilePath).replace(/\\/g, '/');
-        if (isCoveredByGitignoreLines(lines, envBasename, relFromDir)) {
-          return true;
-        }
-      } catch {
-        // Ignore unreadable .gitignore
+    const { content } = readFileSafe(gitignorePath, stopDir);
+    if (content !== undefined) {
+      const lines = content.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+      const relFromDir = path.relative(current, envFilePath).replace(/\\/g, '/');
+      if (isCoveredByGitignoreLines(lines, envBasename, relFromDir)) {
+        return true;
       }
     }
 

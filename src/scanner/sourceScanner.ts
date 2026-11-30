@@ -9,7 +9,8 @@ import { parse, ParserPlugin } from '@babel/parser';
 import traverse, { NodePath, Scope } from '@babel/traverse';
 import * as t from '@babel/types';
 import { EnvUsage } from '../types';
-import { readFileSafe, walkFilesSafe } from '../utils/filesystem/safeFs';
+import { readFileSafe, resolveCanonicalPath, walkFilesSafe } from '../utils/filesystem/safeFs';
+import { compilePathGlob } from '../utils/globMatcher';
 
 const SOURCE_EXTENSIONS = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'];
 
@@ -24,33 +25,9 @@ const DEFAULT_EXCLUDE_DIRS = [
   '.git',
 ];
 
-function globPatternToRegExp(pattern: string): RegExp {
+function sourceGlob(pattern: string): (value: string) => boolean {
   const normalized = pattern.replace(/\\/g, '/').replace(/^\.\//, '');
-  let regexStr = '^';
-  let i = 0;
-  while (i < normalized.length) {
-    const ch = normalized[i];
-    if (ch === '*' && normalized[i + 1] === '*') {
-      if (normalized[i + 2] === '/') {
-        regexStr += '(?:.*/)?';
-        i += 3;
-      } else {
-        regexStr += '.*';
-        i += 2;
-      }
-    } else if (ch === '*') {
-      regexStr += '[^/]*';
-      i += 1;
-    } else if (ch === '?') {
-      regexStr += '[^/]';
-      i += 1;
-    } else {
-      regexStr += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-      i += 1;
-    }
-  }
-  regexStr += '$';
-  return new RegExp(regexStr);
+  return compilePathGlob(normalized, { question: true, optionalDirectory: true, allowEmptyDirectory: true });
 }
 
 /**
@@ -76,14 +53,14 @@ export async function scanSourceFiles(
     followSymlinks: false,
   });
 
-  const includeMatchers = hasInclude ? include!.map(globPatternToRegExp) : null;
+  const includeMatchers = hasInclude ? include!.map(sourceGlob) : null;
   const resolvedRoot = fs.existsSync(root) ? fs.realpathSync(root) : path.resolve(root);
   const allUsages: EnvUsage[] = [];
 
   for (const file of walkResult.files) {
     if (includeMatchers) {
       const relPosix = path.relative(resolvedRoot, file).replace(/\\/g, '/');
-      if (!includeMatchers.some((re) => re.test(relPosix))) {
+      if (!includeMatchers.some((matches) => matches(relPosix))) {
         continue;
       }
     }
@@ -124,7 +101,9 @@ export function scanFile(
   if (preParsedAst) {
     ast = preParsedAst;
   } else {
-    const code = preloadedContent ?? fs.readFileSync(filePath, 'utf-8');
+    const readPath = preloadedContent === undefined ? resolveCanonicalPath(filePath) : undefined;
+    const code = readPath ? readFileSafe(readPath, path.dirname(readPath)).content : preloadedContent;
+    if (code === undefined) return [];
     const ext = path.extname(filePath).toLowerCase();
     const plugins = getBabelPlugins(ext);
 
@@ -142,6 +121,8 @@ export function scanFile(
   // ── Pass 1: Build constant string map & local env-wrapper names ────────────
   const constantStrings = buildConstantStringMap(ast);
   const envWrapperNames = collectEnvWrapperNames(ast);
+  const enumMap = collectTsStringEnums(ast);
+  const envAliasBindings = collectEnvObjectAliases(ast);
 
   // ── Pass 2: Traverse AST and collect env usages ────────────────────────────
   const usages: EnvUsage[] = [];
@@ -150,38 +131,81 @@ export function scanFile(
     MemberExpression(nodePath) {
       const node = nodePath.node;
 
-      // Pattern 1: process.env.KEY or process.env['KEY'] or process.env[var]
-      if (isProcessEnvAccess(node)) {
-        const usage = extractProcessEnvUsage(node, filePath, nodePath, constantStrings);
-        if (usage) usages.push(usage);
+      // Pattern 1: process.env.KEY / process.env['KEY'] / process.env[EXPR] / alias.KEY
+      const aliasKind = getEnvAliasKind(node.object, nodePath, envAliasBindings);
+      if (isProcessEnvAccess(node) || aliasKind === 'process.env') {
+        const extracted = extractEnvMemberUsages(
+          node,
+          filePath,
+          nodePath,
+          constantStrings,
+          enumMap,
+          aliasKind === 'process.env' ? 'process.env(alias)' : 'process.env'
+        );
+        usages.push(...extracted);
         return;
       }
 
-      // Pattern 2: import.meta.env.KEY (Vite)
-      if (isImportMetaEnvAccess(node)) {
-        const usage = extractImportMetaEnvUsage(node, filePath, nodePath, constantStrings);
-        if (usage) usages.push(usage);
+      // Pattern 2: import.meta.env.KEY / import.meta.env[EXPR] / alias.KEY
+      if (isImportMetaEnvAccess(node) || aliasKind === 'import.meta.env') {
+        const extracted = extractEnvMemberUsages(
+          node,
+          filePath,
+          nodePath,
+          constantStrings,
+          enumMap,
+          aliasKind === 'import.meta.env' ? 'import.meta.env(alias)' : 'import.meta.env'
+        );
+        usages.push(...extracted);
         return;
       }
     },
 
-    // Pattern 3: const { KEY } = process.env (destructuring)
+    // Pattern 3: const { KEY, ['KEY2']: x } = process.env | import.meta.env | alias
     VariableDeclarator(nodePath) {
       const node = nodePath.node;
-      if (
-        t.isObjectPattern(node.id) &&
+      if (!t.isObjectPattern(node.id) || !node.init) return;
+      const isDirectEnv =
         t.isMemberExpression(node.init) &&
-        isProcessEnvObject(node.init)
-      ) {
-        for (const prop of node.id.properties) {
-          if (t.isObjectProperty(prop) && t.isIdentifier(prop.key)) {
+        (isProcessEnvObject(node.init) || isImportMetaEnvObject(node.init));
+      const aliasKind = getEnvAliasKind(node.init, nodePath, envAliasBindings);
+      if (!isDirectEnv && !aliasKind) return;
+
+      const sourceLabel =
+        aliasKind ??
+        (t.isMemberExpression(node.init) && isImportMetaEnvObject(node.init)
+          ? 'import.meta.env'
+          : 'process.env');
+
+      for (const prop of node.id.properties) {
+        if (t.isObjectProperty(prop)) {
+          let keyName: string | null = null;
+          if (!prop.computed && t.isIdentifier(prop.key)) {
+            keyName = prop.key.name;
+          } else if (t.isStringLiteral(prop.key)) {
+            keyName = prop.key.value;
+          } else if (prop.computed) {
+            const evalRes = evaluateStaticStringExpr(prop.key, nodePath, constantStrings, enumMap);
+            for (const k of evalRes.values) {
+              usages.push({
+                key: k,
+                file: filePath,
+                line: prop.loc?.start.line ?? 0,
+                column: prop.loc?.start.column ?? 0,
+                isDynamic: false,
+                accessPattern: `const { [${k}] } = ${sourceLabel}`,
+              });
+            }
+            continue;
+          }
+          if (keyName) {
             usages.push({
-              key: prop.key.name,
+              key: keyName,
               file: filePath,
               line: prop.loc?.start.line ?? 0,
               column: prop.loc?.start.column ?? 0,
               isDynamic: false,
-              accessPattern: `const { ${prop.key.name} } = process.env`,
+              accessPattern: `const { ${keyName} } = ${sourceLabel}`,
             });
           }
         }
@@ -250,41 +274,227 @@ function resolveIdentifierToString(
   nodePath: NodePath,
   constantStrings: Map<string, string>
 ): string | null {
-  // Check file-level constants first (fast path)
-  if (constantStrings.has(name)) {
-    return constantStrings.get(name)!;
-  }
-
-  // Walk Babel's scope chain
+  // Walk Babel's scope chain first to respect lexical shadowing & mutability
   try {
     const binding = nodePath.scope.getBinding(name);
-    if (!binding) return null;
-
-    const bindingPath = binding.path;
-
-    // const/let/var x = "VALUE"
-    if (
-      t.isVariableDeclarator(bindingPath.node) &&
-      t.isStringLiteral((bindingPath.node as t.VariableDeclarator).init)
-    ) {
-      return ((bindingPath.node as t.VariableDeclarator).init as t.StringLiteral).value;
-    }
-
-    // Template literal with no expressions: const x = `VALUE`
-    if (
-      t.isVariableDeclarator(bindingPath.node) &&
-      t.isTemplateLiteral((bindingPath.node as t.VariableDeclarator).init)
-    ) {
-      const tpl = (bindingPath.node as t.VariableDeclarator).init as t.TemplateLiteral;
-      if (tpl.expressions.length === 0) {
-        return tpl.quasis[0].value.cooked ?? null;
+    if (binding) {
+      if (!binding.constant) return null;
+      const bindingNode = binding.path.node;
+      if (t.isVariableDeclarator(bindingNode) && bindingNode.init) {
+        let init: t.Node = bindingNode.init;
+        while (
+          t.isTSAsExpression(init) ||
+          t.isTSTypeAssertion(init) ||
+          t.isTSSatisfiesExpression(init) ||
+          t.isParenthesizedExpression(init)
+        ) {
+          init = init.expression;
+        }
+        if (t.isStringLiteral(init)) return init.value;
+        if (t.isTemplateLiteral(init) && init.expressions.length === 0) {
+          return init.quasis[0].value.cooked ?? null;
+        }
       }
+      return null;
     }
   } catch {
-    // scope walking can fail on malformed ASTs — safe to ignore
+    // scope walking can fail on malformed ASTs — fall through safely
   }
 
-  return null;
+  return constantStrings.get(name) ?? null;
+}
+
+type EnvAliasKind = 'process.env' | 'import.meta.env';
+
+function isImportMetaEnvObject(node: t.MemberExpression): boolean {
+  return t.isMetaProperty(node.object) && t.isIdentifier(node.property, { name: 'env' });
+}
+
+function collectTsStringEnums(ast: t.File): Map<string, Map<string, string>> {
+  const enums = new Map<string, Map<string, string>>();
+  traverse(ast, {
+    TSEnumDeclaration(nodePath) {
+      const members = new Map<string, string>();
+      for (const m of nodePath.node.members) {
+        const key = t.isIdentifier(m.id)
+          ? m.id.name
+          : t.isStringLiteral(m.id)
+            ? m.id.value
+            : null;
+        if (key && m.initializer && t.isStringLiteral(m.initializer)) {
+          members.set(key, m.initializer.value);
+        }
+      }
+      if (members.size > 0) {
+        enums.set(nodePath.node.id.name, members);
+      }
+    },
+  });
+  return enums;
+}
+
+function collectEnvObjectAliases(ast: t.File): Map<t.Node, EnvAliasKind> {
+  const aliases = new Map<t.Node, EnvAliasKind>();
+  traverse(ast, {
+    VariableDeclarator(nodePath) {
+      const { id, init } = nodePath.node;
+      if (!t.isIdentifier(id) || !init) return;
+      const binding = nodePath.scope.getBinding(id.name);
+      if (!binding || !binding.constant) return;
+      if (t.isMemberExpression(init)) {
+        if (isProcessEnvObject(init)) {
+          aliases.set(binding.identifier, 'process.env');
+        } else if (isImportMetaEnvObject(init)) {
+          aliases.set(binding.identifier, 'import.meta.env');
+        }
+      }
+    },
+  });
+  return aliases;
+}
+
+function getEnvAliasKind(
+  node: t.Node,
+  nodePath: NodePath,
+  aliases: Map<t.Node, EnvAliasKind>
+): EnvAliasKind | null {
+  if (!t.isIdentifier(node)) return null;
+  const binding = nodePath.scope.getBinding(node.name);
+  if (!binding) return null;
+  return aliases.get(binding.identifier) ?? null;
+}
+
+interface StaticEvalResult {
+  values: string[];
+  prefix?: string;
+}
+
+function evaluateStaticStringExpr(
+  expr: t.Node,
+  nodePath: NodePath,
+  constantStrings: Map<string, string>,
+  enumMap: Map<string, Map<string, string>>,
+  depth = 0
+): StaticEvalResult {
+  if (depth > 8) return { values: [] };
+
+  let curr = expr;
+  while (
+    t.isTSAsExpression(curr) ||
+    t.isTSTypeAssertion(curr) ||
+    t.isTSSatisfiesExpression(curr) ||
+    t.isParenthesizedExpression(curr)
+  ) {
+    curr = curr.expression;
+  }
+
+  if (t.isStringLiteral(curr)) {
+    return { values: [curr.value] };
+  }
+
+  if (t.isTemplateLiteral(curr)) {
+    if (curr.expressions.length === 0) {
+      return { values: [curr.quasis[0].value.cooked ?? ''] };
+    }
+    let combinations = [curr.quasis[0].value.cooked ?? ''];
+    let prefix: string | undefined = combinations[0] || undefined;
+    for (let i = 0; i < curr.expressions.length; i++) {
+      const sub = evaluateStaticStringExpr(curr.expressions[i], nodePath, constantStrings, enumMap, depth + 1);
+      const tail = curr.quasis[i + 1].value.cooked ?? '';
+      if (sub.values.length === 0) {
+        if (i === 0 && combinations[0]) {
+          prefix = combinations[0];
+        } else if (i === 0 && sub.prefix) {
+          prefix = combinations[0] + sub.prefix;
+        }
+        return { values: [], ...(prefix ? { prefix } : {}) };
+      }
+      const next: string[] = [];
+      for (const base of combinations) {
+        for (const val of sub.values) {
+          if (next.length < 16) next.push(`${base}${val}${tail}`);
+        }
+      }
+      combinations = next;
+    }
+    return { values: combinations };
+  }
+
+  if (t.isIdentifier(curr)) {
+    const resolved = resolveIdentifierToString(curr.name, nodePath, constantStrings);
+    if (resolved !== null) return { values: [resolved] };
+    // Check if binding points to a static expression initializer
+    const binding = nodePath.scope.getBinding(curr.name);
+    if (binding && binding.constant && t.isVariableDeclarator(binding.path.node) && binding.path.node.init) {
+      return evaluateStaticStringExpr(binding.path.node.init, binding.path, constantStrings, enumMap, depth + 1);
+    }
+    return { values: [] };
+  }
+
+  if (t.isBinaryExpression(curr) && curr.operator === '+') {
+    const left = evaluateStaticStringExpr(curr.left, nodePath, constantStrings, enumMap, depth + 1);
+    const right = evaluateStaticStringExpr(curr.right, nodePath, constantStrings, enumMap, depth + 1);
+    if (left.values.length > 0 && right.values.length > 0) {
+      const combined: string[] = [];
+      for (const l of left.values) {
+        for (const r of right.values) {
+          if (combined.length < 16) combined.push(`${l}${r}`);
+        }
+      }
+      return { values: combined };
+    }
+    if (left.values.length === 1 && left.values[0]) {
+      return { values: [], prefix: left.values[0] };
+    }
+    return { values: [] };
+  }
+
+  if (t.isMemberExpression(curr) && !curr.computed && t.isIdentifier(curr.object) && t.isIdentifier(curr.property)) {
+    // TS String Enum lookup
+    const enumMembers = enumMap.get(curr.object.name);
+    if (enumMembers?.has(curr.property.name)) {
+      return { values: [enumMembers.get(curr.property.name)!] };
+    }
+    // Constant object literal lookup: const KEYS = { DB: 'DATABASE_URL' } as const;
+    const binding = nodePath.scope.getBinding(curr.object.name);
+    if (binding && binding.constant && t.isVariableDeclarator(binding.path.node) && binding.path.node.init) {
+      let objNode: t.Node = binding.path.node.init;
+      while (t.isTSAsExpression(objNode) || t.isTSTypeAssertion(objNode) || t.isTSSatisfiesExpression(objNode)) {
+        objNode = objNode.expression;
+      }
+      if (t.isObjectExpression(objNode)) {
+        for (const prop of objNode.properties) {
+          if (
+            t.isObjectProperty(prop) &&
+            ((t.isIdentifier(prop.key) && prop.key.name === curr.property.name) ||
+              (t.isStringLiteral(prop.key) && prop.key.value === curr.property.name))
+          ) {
+            return evaluateStaticStringExpr(prop.value, binding.path, constantStrings, enumMap, depth + 1);
+          }
+        }
+      }
+    }
+  }
+
+  if (t.isConditionalExpression(curr)) {
+    const c = evaluateStaticStringExpr(curr.consequent, nodePath, constantStrings, enumMap, depth + 1);
+    const a = evaluateStaticStringExpr(curr.alternate, nodePath, constantStrings, enumMap, depth + 1);
+    if (c.values.length > 0 && a.values.length > 0) {
+      return { values: [...new Set([...c.values, ...a.values])] };
+    }
+    return { values: [] };
+  }
+
+  if (t.isLogicalExpression(curr) && (curr.operator === '||' || curr.operator === '??')) {
+    const l = evaluateStaticStringExpr(curr.left, nodePath, constantStrings, enumMap, depth + 1);
+    const r = evaluateStaticStringExpr(curr.right, nodePath, constantStrings, enumMap, depth + 1);
+    if (l.values.length > 0 && r.values.length > 0) {
+      return { values: [...new Set([...l.values, ...r.values])] };
+    }
+    return { values: [] };
+  }
+
+  return { values: [] };
 }
 
 const KNOWN_ENV_WRAPPER_NAMES = new Set([
@@ -484,41 +694,33 @@ function isImportMetaEnvAccess(node: t.MemberExpression): boolean {
   );
 }
 
-function extractProcessEnvUsage(
+function extractEnvMemberUsages(
   node: t.MemberExpression,
   filePath: string,
   nodePath: NodePath,
-  constantStrings: Map<string, string>
-): EnvUsage | null {
+  constantStrings: Map<string, string>,
+  enumMap: Map<string, Map<string, string>>,
+  prefixLabel: string
+): EnvUsage[] {
   const line = node.loc?.start.line ?? 0;
   const column = node.loc?.start.column ?? 0;
 
-  // process.env.KEY — direct dot access
+  // direct dot access: env.KEY
   if (t.isIdentifier(node.property) && !node.computed) {
-    return {
+    return [{
       key: node.property.name,
       file: filePath,
       line,
       column,
       isDynamic: false,
-      accessPattern: `process.env.${node.property.name}`,
-    };
+      accessPattern: `${prefixLabel}.${node.property.name}`,
+    }];
   }
 
-  // process.env['KEY'] — bracket string literal
-  if (node.computed && t.isStringLiteral(node.property)) {
-    return {
-      key: node.property.value,
-      file: filePath,
-      line,
-      column,
-      isDynamic: false,
-      accessPattern: `process.env['${node.property.value}']`,
-    };
-  }
+  if (!node.computed) return [];
 
-  // process.env[variable] — try to resolve via constant folding ✨
-  if (node.computed && t.isIdentifier(node.property)) {
+  // Skip wrapper function parameter `p` in `process.env[p]` inside known wrapper definitions
+  if (t.isIdentifier(node.property)) {
     const binding = nodePath.scope.getBinding(node.property.name);
     if (binding && binding.kind === 'param') {
       const fnParent = nodePath.getFunctionParent();
@@ -532,115 +734,38 @@ function extractProcessEnvUsage(
             ? fnParent.parent.id.name
             : undefined;
       if (fnName && KNOWN_ENV_WRAPPER_NAMES.has(fnName)) {
-        return null;
+        return [];
       }
     }
-
-    const resolved = resolveIdentifierToString(
-      node.property.name,
-      nodePath,
-      constantStrings
-    );
-
-    if (resolved) {
-      // Successfully resolved! Treat as static.
-      return {
-        key: resolved,
-        file: filePath,
-        line,
-        column,
-        isDynamic: false,
-        accessPattern: `process.env[${node.property.name}] → "${resolved}" (resolved)`,
-      };
-    }
-
-    // Could not resolve — genuinely dynamic
-    return {
-      key: '__dynamic__',
-      file: filePath,
-      line,
-      column,
-      isDynamic: true,
-      accessPattern: `process.env[${node.property.name}] (unresolvable)`,
-    };
   }
 
-  // process.env[expression] — complex expression, truly dynamic
-  if (node.computed) {
-    return {
-      key: '__dynamic__',
-      file: filePath,
-      line,
-      column,
-      isDynamic: true,
-      accessPattern: `process.env[<expression>]`,
-    };
-  }
-
-  return null;
-}
-
-function extractImportMetaEnvUsage(
-  node: t.MemberExpression,
-  filePath: string,
-  nodePath: NodePath,
-  constantStrings: Map<string, string>
-): EnvUsage | null {
-  const line = node.loc?.start.line ?? 0;
-  const column = node.loc?.start.column ?? 0;
-
-  // import.meta.env.KEY
-  if (t.isIdentifier(node.property) && !node.computed) {
-    return {
-      key: node.property.name,
+  const evalRes = evaluateStaticStringExpr(
+    node.property,
+    nodePath,
+    constantStrings,
+    enumMap
+  );
+  if (evalRes.values.length > 0) {
+    return evalRes.values.map((resolved) => ({
+      key: resolved,
       file: filePath,
       line,
       column,
       isDynamic: false,
-      accessPattern: `import.meta.env.${node.property.name}`,
-    };
+      accessPattern: `${prefixLabel}['${resolved}'] (resolved)`,
+    }));
   }
 
-  // import.meta.env['KEY']
-  if (node.computed && t.isStringLiteral(node.property)) {
-    return {
-      key: node.property.value,
-      file: filePath,
-      line,
-      column,
-      isDynamic: false,
-      accessPattern: `import.meta.env['${node.property.value}']`,
-    };
-  }
-
-  // import.meta.env[variable] — try constant folding
-  if (node.computed && t.isIdentifier(node.property)) {
-    const resolved = resolveIdentifierToString(
-      node.property.name,
-      nodePath,
-      constantStrings
-    );
-    if (resolved) {
-      return {
-        key: resolved,
-        file: filePath,
-        line,
-        column,
-        isDynamic: false,
-        accessPattern: `import.meta.env[${node.property.name}] → "${resolved}" (resolved)`,
-      };
-    }
-    return {
-      key: '__dynamic__',
-      file: filePath,
-      line,
-      column,
-      isDynamic: true,
-      accessPattern: `import.meta.env[${node.property.name}] (unresolvable)`,
-    };
-  }
-
-  return null;
+  const exprLabel = t.isIdentifier(node.property) ? node.property.name : '<expression>';
+  return [{
+    key: '__dynamic__',
+    file: filePath,
+    line,
+    column,
+    isDynamic: true,
+    accessPattern: `${prefixLabel}[${exprLabel}] (unresolvable)`,
+    ...(evalRes.prefix ? { dynamicPrefix: evalRes.prefix } : {}),
+  }];
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

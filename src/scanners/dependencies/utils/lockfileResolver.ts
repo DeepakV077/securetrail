@@ -1,8 +1,9 @@
 // src/scanners/dependencies/utils/lockfileResolver.ts
 // Workspace-aware lockfile resolution for single-package and monorepo layouts (npm, pnpm, yarn).
 
-import * as fs from 'fs';
 import * as path from 'path';
+import { readFileSafe } from '../../../utils/filesystem/safeFs';
+import { compilePathGlob } from '../../../utils/globMatcher';
 import { PackageManager } from '../types';
 
 export interface LockfileCandidate {
@@ -30,17 +31,16 @@ const LOCKFILE_PRIORITY: ReadonlyArray<{ name: string; pm: PackageManager }> = [
   { name: 'yarn.lock', pm: 'yarn' },
 ];
 
-function globPatternToRegex(pattern: string): RegExp {
+export function isSupportedNodeLockfile(file: string): boolean {
+  return LOCKFILE_PRIORITY.some(({ name }) => name === path.basename(file));
+}
+
+function workspaceGlob(pattern: string): (value: string) => boolean {
   const cleaned = pattern
     .replace(/\\/g, '/')
     .replace(/^\.\//, '')
     .replace(/\/+$/, '');
-  const escaped = cleaned
-    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*\*/g, '::GLOBSTAR::')
-    .replace(/\*/g, '[^/]*')
-    .replace(/::GLOBSTAR::/g, '.*');
-  return new RegExp(`^${escaped}$`);
+  return compilePathGlob(cleaned);
 }
 
 function matchesWorkspacePatterns(relDirPosix: string, patterns: string[]): boolean {
@@ -48,16 +48,18 @@ function matchesWorkspacePatterns(relDirPosix: string, patterns: string[]): bool
   const negative = patterns.filter((p) => p.startsWith('!')).map((p) => p.slice(1).trim());
 
   if (positive.length === 0) return true;
-  const matchedPositive = positive.some((p) => globPatternToRegex(p).test(relDirPosix));
+  const matchedPositive = positive.some((p) => workspaceGlob(p)(relDirPosix));
   if (!matchedPositive) return false;
 
-  const matchedNegative = negative.some((p) => globPatternToRegex(p).test(relDirPosix));
+  const matchedNegative = negative.some((p) => workspaceGlob(p)(relDirPosix));
   return !matchedNegative;
 }
 
-function readWorkspacePatternsFromPackageJson(pkgJsonPath: string): { isRoot: boolean; patterns: string[] | null } {
+function readWorkspacePatternsFromPackageJson(pkgJsonPath: string, root: string): { isRoot: boolean; patterns: string[] | null } {
   try {
-    const raw = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8')) as unknown;
+    const result = readFileSafe(pkgJsonPath, root);
+    if (result.content === undefined) return { isRoot: false, patterns: null };
+    const raw = JSON.parse(result.content) as unknown;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return { isRoot: false, patterns: null };
     }
@@ -87,9 +89,10 @@ function readWorkspacePatternsFromPackageJson(pkgJsonPath: string): { isRoot: bo
   }
 }
 
-function readPnpmWorkspacePatterns(yamlPath: string): string[] | null {
+function readPnpmWorkspacePatterns(yamlPath: string, root: string): string[] | null {
   try {
-    const content = fs.readFileSync(yamlPath, 'utf8');
+    const { content } = readFileSafe(yamlPath, root);
+    if (content === undefined) return null;
     const patterns: string[] = [];
     let inPackages = false;
     for (const rawLine of content.split(/\r?\n/)) {
@@ -153,7 +156,7 @@ export class WorkspaceLockfileResolver {
       let patterns: string[] | null = null;
 
       if (fileSet.has(pkgJsonPath)) {
-        const meta = readWorkspacePatternsFromPackageJson(pkgJsonPath);
+        const meta = readWorkspacePatternsFromPackageJson(pkgJsonPath, this.absProjectRoot);
         if (meta.isRoot) {
           isWsRoot = true;
           patterns = meta.patterns;
@@ -161,7 +164,7 @@ export class WorkspaceLockfileResolver {
       }
       if (fileSet.has(pnpmWsPath)) {
         isWsRoot = true;
-        const pnpmPatterns = readPnpmWorkspacePatterns(pnpmWsPath);
+        const pnpmPatterns = readPnpmWorkspacePatterns(pnpmWsPath, this.absProjectRoot);
         if (pnpmPatterns) patterns = pnpmPatterns;
       }
 

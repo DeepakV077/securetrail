@@ -26,7 +26,7 @@ const PROVIDER_SPECS: readonly ProviderPatternSpec[] = [
   // Cloud: AWS Secret Access Key assignment
   {
     ruleId: 'SEC-SECRET-002',
-    regex: /\b(?:aws_secret_access_key|aws_secret_key|AWS_SECRET_ACCESS_KEY|AWS_SECRET_KEY)\b\s*[:=]\s*['"]?([A-Za-z0-9/+=]{40})['"]?/g,
+    regex: /\b(?:aws_secret_access_key|aws_secret_key|AWS_SECRET_ACCESS_KEY|AWS_SECRET_KEY|awsSecretAccessKey|secretAccessKey)\b\s*[:=]\s*['"]?([A-Za-z0-9/+=]{40})['"]?/g,
     captureGroup: 1,
     confidence: 'high',
   },
@@ -37,17 +37,17 @@ const PROVIDER_SPECS: readonly ProviderPatternSpec[] = [
     captureGroup: 1,
     confidence: 'high',
   },
-  // Developer platforms: GitLab PAT
+  // Developer platforms: GitLab PAT / deploy / runner / OAuth tokens
   {
     ruleId: 'SEC-SECRET-004',
-    regex: /\b(glpat-[A-Za-z0-9_-]{20,})\b/g,
+    regex: /\b((?:glpat|gldt|glrt|gloas)-[A-Za-z0-9_-]{20,})\b/g,
     captureGroup: 1,
     confidence: 'high',
   },
-  // AI: OpenAI (sk-proj- or sk-) — avoid matching sk-or- / sk-ant- / sk_live_
+  // AI: OpenAI (sk-proj-, sk-svcacct-, sk-admin-, or sk-) — avoid matching sk-or- / sk-ant- / sk_live_
   {
     ruleId: 'SEC-SECRET-005',
-    regex: /\b(sk-proj-[A-Za-z0-9_-]{20,}|sk-(?!or-|ant-)[A-Za-z0-9]{20,})\b/g,
+    regex: /\b(sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}|sk-(?!or-|ant-)[A-Za-z0-9]{20,})\b/g,
     captureGroup: 1,
     confidence: 'high',
   },
@@ -65,17 +65,17 @@ const PROVIDER_SPECS: readonly ProviderPatternSpec[] = [
     captureGroup: 1,
     confidence: 'high',
   },
-  // Payment: Stripe live & test secret/restricted keys
+  // Payment: Stripe live & test secret/restricted/webhook keys
   {
     ruleId: 'SEC-SECRET-008',
-    regex: /\b((?:sk|rk)_(?:live|test)_[0-9a-zA-Z]{16,})\b/g,
+    regex: /\b((?:sk|rk)_(?:live|test)_[0-9a-zA-Z]{16,}|whsec_[0-9a-zA-Z]{24,})\b/g,
     captureGroup: 1,
     confidence: 'high',
   },
   // Communication: Slack tokens
   {
     ruleId: 'SEC-SECRET-009',
-    regex: /\b(xox[bpoas]-[0-9]{10,}-[0-9A-Za-z-]{10,}|xapp-[0-9]-[A-Z0-9]+-[0-9]+-[a-z0-9]+)\b/g,
+    regex: /\b(xox[bpoasr]-[0-9]{10,}-[0-9A-Za-z-]{10,}|xapp-[0-9]-[A-Z0-9]+-[0-9]+-[a-z0-9]+)\b/g,
     captureGroup: 1,
     confidence: 'high',
   },
@@ -93,10 +93,10 @@ const PROVIDER_SPECS: readonly ProviderPatternSpec[] = [
     captureGroup: 1,
     confidence: 'medium',
   },
-  // Backend: Supabase access token (sbp_) or service role key assignment
+  // Backend: Supabase access token (sbp_ / sb_secret_) or service role key assignment
   {
     ruleId: 'SEC-SECRET-012',
-    regex: /\b(sbp_[a-f0-9]{32,})\b/g,
+    regex: /\b(sbp_[a-f0-9]{32,}|sb_secret_[A-Za-z0-9_-]{20,})\b/g,
     captureGroup: 1,
     confidence: 'high',
   },

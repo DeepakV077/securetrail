@@ -33,6 +33,7 @@ export interface EnvUsage {
   column: number;
   isDynamic: boolean;
   accessPattern: string;
+  dynamicPrefix?: string;
 }
 
 export interface AnalysisResult {

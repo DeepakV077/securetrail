@@ -1,9 +1,9 @@
 // src/security.ts
 // Security checks: .gitignore validation + secret value exposure detection.
 
-import * as fs from 'fs';
 import * as path from 'path';
 import { EnvVar, SecurityIssue } from './types';
+import { readFileSafe } from './utils/filesystem/safeFs';
 
 // Patterns that suggest a value is a real secret (not a placeholder)
 const SECRET_VALUE_PATTERNS = [
@@ -30,18 +30,18 @@ const SECRET_KEY_PATTERNS = [
  * Returns a SecurityIssue if it's not protected.
  */
 export function checkGitignore(root: string, envFile: string): SecurityIssue | null {
-  const gitignorePath = path.join(root, '.gitignore');
+  const gitignorePath = path.resolve(root, '.gitignore');
+  const { content: gitignoreContent } = readFileSafe(gitignorePath, root);
 
-  if (!fs.existsSync(gitignorePath)) {
+  if (gitignoreContent === undefined) {
     return {
       type: 'gitignore',
       severity: 'critical',
-      message: `No .gitignore file found. Your .env file (${path.basename(envFile)}) may be committed to git — this exposes all your secrets.`,
+      message: `No readable .gitignore file found. Your .env file (${path.basename(envFile)}) may be committed to git and expose secrets.`,
       file: envFile,
     };
   }
 
-  const gitignoreContent = fs.readFileSync(gitignorePath, 'utf-8');
   const lines = gitignoreContent
     .split('\n')
     .map((l) => l.trim())

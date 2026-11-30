@@ -6,6 +6,8 @@ import { parse, ParserPlugin } from '@babel/parser';
 import traverse from '@babel/traverse';
 import * as t from '@babel/types';
 import * as path from 'path';
+import type { AcquireSource } from '../../../core/engine/sourceAcquisition';
+import { FileOutcome } from '../../../core/engine/fileCoverage';
 import { ScanSharedCache, ScannerDiagnostic } from '../../../core/engine/scanContext';
 import { RawFinding } from '../../../core/findings/finding';
 import { scanFile } from '../../../scanner/sourceScanner';
@@ -159,7 +161,13 @@ export async function analyzeVariableUsage(
   maxFileSizeBytes: number,
   sensitiveVarNames: readonly string[] = [],
   allowedPublicVars: readonly string[] = [],
-  cancellation: { abortSignal?: AbortSignal; deadlineAt?: number; sharedCache?: ScanSharedCache } = {}
+  cancellation: {
+    abortSignal?: AbortSignal;
+    deadlineAt?: number;
+    sharedCache?: ScanSharedCache;
+    acquireSource?: AcquireSource;
+    recordOutcome?: (file: string, outcome: FileOutcome, reason?: string) => void;
+  } = {}
 ): Promise<{
   findings: RawFinding[];
   usages: EnvUsage[];
@@ -185,13 +193,21 @@ export async function analyzeVariableUsage(
     const ext = path.extname(filePath).toLowerCase();
     if (!CODE_EXTENSIONS.has(ext)) continue;
 
-    const readRes = readFileSafe(
+    const readRes = cancellation.acquireSource
+      ? await cancellation.acquireSource(filePath, projectRoot, maxFileSizeBytes,
+        cancellation.abortSignal, cancellation.deadlineAt)
+      : readFileSafe(
       filePath,
       projectRoot,
       maxFileSizeBytes,
       cancellation.sharedCache?.pathCache
     );
+    if (!readRes) {
+      partial = true;
+      break;
+    }
     if (!readRes.ok || readRes.content === undefined) {
+      cancellation.recordOutcome?.(filePath, 'failed', readRes.diagnostic?.code ?? 'READ_ERROR');
       if (readRes.diagnostic) {
         diagnostics.push({
           level:
@@ -214,6 +230,8 @@ export async function analyzeVariableUsage(
     }
 
     // Conservative lexical prefilter: every supported env-access pattern contains "env"
+    let parseComplete = true;
+    let recoveredErrors = false;
     if (readRes.content.includes('env')) {
       try {
         let ast: t.File | null = null;
@@ -222,11 +240,11 @@ export async function analyzeVariableUsage(
             filePath,
             filePath,
             readRes.content,
-            {},
-            cancellation.sharedCache
+            {}
           );
           if (parsed?.ast) {
             ast = parsed.ast;
+            recoveredErrors = parsed.hasMaterialParseErrors;
           }
         }
         if (!ast) {
@@ -240,14 +258,28 @@ export async function analyzeVariableUsage(
               ast = null;
             }
           }
+          recoveredErrors = Boolean((ast as (t.File & { errors?: unknown[] }) | null)?.errors?.length);
         }
         if (ast) {
           usages.push(...scanFile(filePath, readRes.content, ast));
           fallbacks.push(...detectFallbackUsagesFromAst(ast, filePath));
+        } else {
+          parseComplete = false;
         }
       } catch {
-        // Malformed files shouldn't crash the scan
+        parseComplete = false;
       }
+    }
+    if (parseComplete && !recoveredErrors) {
+      cancellation.recordOutcome?.(filePath, 'analyzed');
+    } else {
+      partial = true;
+      const code = parseComplete ? 'ENV_SOURCE_ANALYSIS_PARTIAL' : 'ENV_SOURCE_ANALYSIS_FAILED';
+      cancellation.recordOutcome?.(filePath, parseComplete ? 'partial' : 'failed', code);
+      diagnostics.push({
+        level: 'warning', code, file: path.relative(projectRoot, filePath),
+        message: 'Environment variable usage analysis could not complete for this source file.',
+      });
     }
 
     processedSinceYield++;
@@ -295,14 +327,35 @@ export async function analyzeVariableUsage(
   }
 
   const usedStaticKeys = new Set<string>();
+  const allReferencedKeys = new Set<string>();
   const firstUsageByKey = new Map<string, EnvUsage>();
+  const dynamicUsages: EnvUsage[] = [];
+
   for (const u of usages) {
-    if (u.isDynamic) continue;
+    if (u.isDynamic) {
+      dynamicUsages.push(u);
+      continue;
+    }
+    allReferencedKeys.add(u.key);
     if (OS_GLOBALS.has(u.key)) continue;
     if (framework === 'vite' && VITE_BUILTINS.has(u.key)) continue;
     usedStaticKeys.add(u.key);
     if (!firstUsageByKey.has(u.key)) firstUsageByKey.set(u.key, u);
   }
+
+  for (const dyn of dynamicUsages) {
+    diagnostics.push({
+      level: 'info',
+      code: 'ENV_DYNAMIC_ACCESS',
+      file: dyn.file,
+      message: `Unresolved dynamic environment access at line ${dyn.line || 1}: ${dyn.accessPattern}`,
+    });
+  }
+
+  const hasUnconstrainedDynamic = dynamicUsages.some((d) => !d.dynamicPrefix);
+  const dynamicPrefixes = dynamicUsages
+    .map((d) => d.dynamicPrefix)
+    .filter((p): p is string => Boolean(p));
 
   // ENV-022: Used in source code, missing from all non-example env files (only if at least one env file or example exists, or always flag missing)
   const env022 = ENVIRONMENT_RULE_MAP.get('ENV-022')!;
@@ -346,22 +399,32 @@ export async function analyzeVariableUsage(
     }
 
     // ENV-020: Declared in .env.example but unused in source (informational)
-    const env020 = ENVIRONMENT_RULE_MAP.get('ENV-020')!;
-    for (const ef of exampleFiles) {
-      for (const e of ef.entries) {
-        if (!usedStaticKeys.has(e.key)) {
-          findings.push({
-            ruleId: env020.id,
-            scanner: 'environment',
-            title: 'Unused variable in .env.example',
-            description: `"${e.key}" is declared in ${ef.relPath} but never referenced in scanned source code.`,
-            severity: env020.defaultSeverity,
-            confidence: 'medium',
-            location: { file: ef.filePath, startLine: e.line },
-            evidence: `${e.key}=`,
-            remediation: env020.remediation,
-            fingerprintDiscriminator: `unused-example:${e.key}`,
-          });
+    // Suppress when unconstrained dynamic env access makes unused-variable detection uncertain.
+    if (hasUnconstrainedDynamic) {
+      diagnostics.push({
+        level: 'info',
+        code: 'ENV_UNUSED_UNCERTAIN',
+        message: 'Skipped unused .env.example variable checks because dynamic environment access makes usage uncertain.',
+      });
+    } else {
+      const env020 = ENVIRONMENT_RULE_MAP.get('ENV-020')!;
+      for (const ef of exampleFiles) {
+        for (const e of ef.entries) {
+          const matchedByPrefix = dynamicPrefixes.some((p) => e.key.startsWith(p));
+          if (!allReferencedKeys.has(e.key) && !matchedByPrefix) {
+            findings.push({
+              ruleId: env020.id,
+              scanner: 'environment',
+              title: 'Unused variable in .env.example',
+              description: `"${e.key}" is declared in ${ef.relPath} but never referenced in scanned source code.`,
+              severity: env020.defaultSeverity,
+              confidence: 'medium',
+              location: { file: ef.filePath, startLine: e.line },
+              evidence: `${e.key}=`,
+              remediation: env020.remediation,
+              fingerprintDiscriminator: `unused-example:${e.key}`,
+            });
+          }
         }
       }
     }

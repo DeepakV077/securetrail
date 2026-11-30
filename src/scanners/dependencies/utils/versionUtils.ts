@@ -152,3 +152,111 @@ export function satisfiesNpmRange(versionStr: string, rangeStr: string): boolean
 
   return false;
 }
+
+export interface ParsedPep440 {
+  epoch: number;
+  release: number[];
+  preType: 'a' | 'b' | 'rc' | null;
+  preNum: number;
+  post: number | null;
+  dev: number | null;
+  raw: string;
+}
+
+const PEP440_RE =
+  /^v?(?:(\d+)!)?(\d+(?:\.\d+)*)(?:[-._]?(a|alpha|b|beta|c|rc|pre|preview)[-_.]?(\d*))?(?:[-._]?post(\d+)|-(\d+))?(?:[-._]?dev(\d*))?(?:\+[A-Za-z0-9._-]+)?$/i;
+
+export function parsePep440(version: string): ParsedPep440 | null {
+  const trimmed = version.trim();
+  const m = trimmed.match(PEP440_RE);
+  if (!m) return null;
+
+  const epoch = m[1] ? Number(m[1]) : 0;
+  const release = m[2].split('.').map(Number);
+
+  let preType: 'a' | 'b' | 'rc' | null = null;
+  let preNum = 0;
+  if (m[3]) {
+    const rawPre = m[3].toLowerCase();
+    if (rawPre === 'a' || rawPre === 'alpha') preType = 'a';
+    else if (rawPre === 'b' || rawPre === 'beta') preType = 'b';
+    else preType = 'rc';
+    preNum = m[4] ? Number(m[4]) : 0;
+  }
+
+  const post = m[5] !== undefined ? Number(m[5]) : m[6] !== undefined ? Number(m[6]) : null;
+  const dev = m[7] !== undefined ? (m[7] ? Number(m[7]) : 0) : null;
+
+  return { epoch, release, preType, preNum, post, dev, raw: trimmed };
+}
+
+export function comparePep440(aStr: string, bStr: string): -1 | 0 | 1 | null {
+  const a = parsePep440(aStr);
+  const b = parsePep440(bStr);
+  if (!a || !b) return null;
+
+  if (a.epoch !== b.epoch) return a.epoch < b.epoch ? -1 : 1;
+
+  const maxLen = Math.max(a.release.length, b.release.length);
+  for (let i = 0; i < maxLen; i++) {
+    const av = a.release[i] ?? 0;
+    const bv = b.release[i] ?? 0;
+    if (av !== bv) return av < bv ? -1 : 1;
+  }
+
+  // PEP 440 ordering within same release:
+  // .devN < pre-release (a/b/rc) < final < .postN
+  const rank = (v: ParsedPep440): number => {
+    if (v.dev !== null && v.preType === null && v.post === null) return 0;
+    if (v.preType !== null) return 1;
+    if (v.post !== null) return 3;
+    return 2;
+  };
+  const ra = rank(a);
+  const rb = rank(b);
+  if (ra !== rb) return ra < rb ? -1 : 1;
+
+  if (ra === 0) {
+    if (a.dev !== b.dev) return a.dev! < b.dev! ? -1 : 1;
+    return 0;
+  }
+  if (ra === 1) {
+    const preOrder = { a: 0, b: 1, rc: 2 } as const;
+    if (preOrder[a.preType!] !== preOrder[b.preType!]) {
+      return preOrder[a.preType!] < preOrder[b.preType!] ? -1 : 1;
+    }
+    if (a.preNum !== b.preNum) return a.preNum < b.preNum ? -1 : 1;
+    if ((a.dev !== null) !== (b.dev !== null)) return a.dev !== null ? -1 : 1;
+    if (a.dev !== null && b.dev !== null && a.dev !== b.dev) return a.dev < b.dev ? -1 : 1;
+    return 0;
+  }
+  if (ra === 3) {
+    if (a.post !== b.post) return a.post! < b.post! ? -1 : 1;
+    return 0;
+  }
+  return 0;
+}
+
+export function normalizeGoVersion(version: string): string {
+  const trimmed = version.trim().replace(/\+incompatible$/i, '');
+  return trimmed.startsWith('v') ? trimmed.slice(1) : trimmed;
+}
+
+export function isValidEcosystemVersion(
+  ecosystem: 'npm' | 'pypi' | 'go',
+  version: string
+): boolean {
+  if (ecosystem === 'npm') return parseSemver(version) !== null;
+  if (ecosystem === 'pypi') return parsePep440(version) !== null;
+  return parseSemver(normalizeGoVersion(version)) !== null;
+}
+
+export function compareEcosystemVersions(
+  ecosystem: 'npm' | 'pypi' | 'go',
+  a: string,
+  b: string
+): -1 | 0 | 1 | null {
+  if (ecosystem === 'npm') return compareSemver(a, b);
+  if (ecosystem === 'pypi') return comparePep440(a, b);
+  return compareSemver(normalizeGoVersion(a), normalizeGoVersion(b));
+}

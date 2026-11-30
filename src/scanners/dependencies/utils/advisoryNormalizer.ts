@@ -4,6 +4,14 @@
 
 import { Severity } from '../../../core/findings/finding';
 
+function normalizePackageNameForCompare(name: string, ecosystem: string): string {
+  const lower = name.trim().toLowerCase();
+  if (ecosystem.toLowerCase() === 'pypi') {
+    return lower.replace(/[-_.]+/g, '-');
+  }
+  return lower;
+}
+
 export interface AdvisoryRangeEvent {
   introduced?: string;
   fixed?: string;
@@ -129,8 +137,14 @@ export function normalizeOsvAdvisory(
       if (pkg) {
         const pkgName = typeof pkg.name === 'string' ? pkg.name : '';
         const pkgEco = typeof pkg.ecosystem === 'string' ? pkg.ecosystem : '';
-        if (pkgName && pkgName !== targetPackage) continue;
         if (pkgEco && pkgEco.toLowerCase() !== targetEcosystem.toLowerCase()) continue;
+        if (
+          pkgName &&
+          normalizePackageNameForCompare(pkgName, targetEcosystem) !==
+            normalizePackageNameForCompare(targetPackage, targetEcosystem)
+        ) {
+          continue;
+        }
       }
 
       if (Array.isArray(affObj.versions)) {

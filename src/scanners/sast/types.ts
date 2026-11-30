@@ -32,6 +32,8 @@ export interface TaintInfo {
   sourceLine: number;
   propagationPath: string[];
   sanitizer?: SanitizerDecision;
+  /** Categories for which a sufficient sanitizer has been applied along this flow */
+  sanitizedCategories?: SastCategory[];
 }
 
 export interface FunctionSummary {
@@ -41,6 +43,41 @@ export interface FunctionSummary {
   taintedParamToReturn: number[];
   /** True if the function directly returns a taint source regardless of args */
   returnsSource: TaintInfo | null;
+  /** Categories sanitized on the return value when passing a parameter through */
+  sanitizedCategories?: SastCategory[];
+}
+
+export interface ModuleImportBinding {
+  localName: string;
+  importedName: string; // 'default', '*', or named export
+  sourceSpecifier: string;
+  resolvedPath: string | null;
+  kind: 'relative' | 'external' | 'dynamic' | 'unresolved';
+}
+
+export interface ModuleExportEntry {
+  taint: TaintInfo | null;
+  fnSummary: FunctionSummary | null;
+}
+
+export interface ModuleTaintSummary {
+  filePath: string;
+  relPath: string;
+  imports: ModuleImportBinding[];
+  exports: Map<string, ModuleExportEntry>;
+  reExports: Array<{
+    exportedName: string;
+    importedName: string;
+    resolvedPath: string | null;
+  }>;
+  dynamicImports: Array<{ line: number; kind: 'import' | 'require' }>;
+}
+
+export interface TaintAnalysisDiagnostics {
+  fixpointIterations: number;
+  budgetExhausted: boolean;
+  callDepthTruncated: boolean;
+  unsupportedConstructs: string[];
 }
 
 export interface ParseErrorInfo {

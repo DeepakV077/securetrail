@@ -42,7 +42,7 @@ const TEST_FIXTURE_FILE_RE = /(?:^|\/)(?:tests?|__tests__|__mocks__|fixtures?|sp
 const DOC_FILE_RE = /(?:^|\/)(?:README|CHANGELOG|CONTRIBUTING|docs?)(?:\/|\.|$)/i;
 
 const NON_CREDENTIAL_DESCRIPTOR_SUFFIX_RE =
-  /(?:Error|Err|Message|Msg|Hint|Placeholder|Label|Title|Text|Description|Desc|Prompt|Tooltip|Helper|Header|Headers|Param|Params|Query|Cookie|Field|Fields|Column|Name|EnvVar|EnvKey|Path|Route|Endpoint|Url|Uri|Dir|File|FilePath|Prefix|Suffix|Pattern|Regex|Format|Type|Length|MinLength|MaxLength|MinLen|MaxLen|Rule|Schema|Status|State|Mode|Event|Action|I18nKey)$/i;
+  /(?:Error|Err|Message|Msg|Hint|Placeholder|Label|Title|Text|Description|Desc|Prompt|Tooltip|Helper|Header|Headers|Param|Params|Query|Cookie|Field|Fields|Column|Name|EnvVar|EnvKey|Path|Route|Endpoint|Url|Uri|Dir|File|FilePath|Prefix|Suffix|Pattern|Regex|Format|Type|Length|MinLength|MaxLength|MinLen|MaxLen|Rule|Schema|Status|State|Mode|Event|Action|I18nKey|Hash|Fingerprint|Checksum|Digest)$/i;
 
 const UI_ATTR_RE =
   /\b(?:placeholder|aria-label|aria-description|title|alt|htmlFor|data-testid)\s*=\s*['"`]/i;

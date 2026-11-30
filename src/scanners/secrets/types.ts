@@ -69,6 +69,7 @@ export interface RawSecretMatch {
   severity: Severity;
   baseConfidence: Confidence;
   matchedValue: string;
+  additionalRedactValues?: string[];
   startLine: number;
   endLine?: number;
   startColumn?: number;

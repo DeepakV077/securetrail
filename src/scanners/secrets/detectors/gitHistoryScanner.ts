@@ -7,7 +7,8 @@ import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ScannerDiagnostic } from '../../../core/engine/scanContext';
-import { buildSafeGitEnv, SAFE_GIT_CONFIG_ARGS } from '../../../utils/git/gitContext';
+import { buildSafeGitEnv, resolveGitExecutable, SAFE_GIT_CONFIG_ARGS } from '../../../utils/git/gitContext';
+import { GitMetadata, resolveGitMetadata } from '../../../utils/git/gitMetadata';
 import { sanitizeErrorMessage } from '../../../utils/redaction/redactor';
 import { RawSecretMatch } from '../types';
 import { detectConnectionStrings } from './connectionStringDetector';
@@ -34,7 +35,7 @@ const MAX_GIT_BUFFER_BYTES = 10 * 1024 * 1024; // 10 MB
 function execGitAsync(
   gitBin: string,
   args: string[],
-  cwd: string,
+  metadata: GitMetadata,
   timeoutMs: number,
   abortSignal?: AbortSignal
 ): Promise<string> {
@@ -51,8 +52,8 @@ function execGitAsync(
       gitBin,
       args,
       {
-        cwd,
-        env: buildSafeGitEnv(),
+        cwd: metadata.workTree,
+        env: buildSafeGitEnv(metadata),
         shell: false,
         timeout: timeoutMs,
         maxBuffer: MAX_GIT_BUFFER_BYTES,
@@ -103,7 +104,7 @@ export async function scanGitHistory(
   const matches: Array<RawSecretMatch & { file: string; commitHash: string }> = [];
   const gitDir = path.join(projectRoot, '.git');
 
-  if (!fs.existsSync(gitDir)) {
+  if (!fs.lstatSync(gitDir, { throwIfNoEntry: false })) {
     diagnostics.push({
       level: 'info',
       code: 'GIT_NOT_A_REPO',
@@ -111,8 +112,27 @@ export async function scanGitHistory(
     });
     return { matches, diagnostics, partial: false };
   }
+  let metadata: GitMetadata;
+  try {
+    metadata = resolveGitMetadata(projectRoot);
+  } catch {
+    diagnostics.push({
+      level: 'warning',
+      code: 'GIT_METADATA_UNTRUSTED',
+      message: 'Git metadata failed trust validation; Git history coverage is unavailable.',
+    });
+    return { matches, diagnostics, partial: true };
+  }
 
-  const gitBin = options.gitExecutable ?? 'git';
+  const gitBin = resolveGitExecutable(options.gitExecutable);
+  if (!gitBin) {
+    diagnostics.push({
+      level: 'error',
+      code: 'GIT_NOT_FOUND',
+      message: 'Git executable not found; cannot perform Git history scan.',
+    });
+    return { matches, diagnostics, partial: true };
+  }
   const maxCommits = Math.max(1, options.maxCommits ?? DEFAULT_MAX_COMMITS);
   const timeoutMs = Math.max(100, options.timeoutMs ?? DEFAULT_GIT_TIMEOUT_MS);
 
@@ -121,7 +141,7 @@ export async function scanGitHistory(
     const shallowOut = await execGitAsync(
       gitBin,
       [...SAFE_GIT_CONFIG_ARGS, 'rev-parse', '--is-shallow-repository'],
-      projectRoot,
+      metadata,
       timeoutMs,
       options.abortSignal
     );
@@ -161,10 +181,17 @@ export async function scanGitHistory(
         '--no-textconv',
         '--no-color',
         '--no-ext-diff',
+        '--no-notes',
+        '--no-show-signature',
+        '--no-decorate',
+        '--submodule=short',
+        '--root',
+        '--src-prefix=a/',
+        '--dst-prefix=b/',
         `--max-count=${maxCommits}`,
         '--format=COMMIT:%H',
       ],
-      projectRoot,
+      metadata,
       timeoutMs,
       options.abortSignal
     );

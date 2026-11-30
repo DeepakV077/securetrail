@@ -40,21 +40,53 @@ export function buildDependencyGraph(
     directMap.set(d.name, [...(directMap.get(d.name) ?? []), d]);
   }
 
+  const ecosystem = manifest.ecosystem ?? 'npm';
   const edges = new Map<string, string[]>();
   const unresolvedDependencies: ManifestDependency[] = [];
+  const unsupportedDependencies: ManifestDependency[] = [];
 
-  // Case 1: No usable lockfile -> do NOT invent installed versions
+  // Case 1: No usable lockfile -> resolve exact-pinned manifest entries if self-resolving,
+  // otherwise record unresolved/unsupported without inventing versions.
   if (!lockfile || lockfile.malformed || lockfile.unsupported) {
     const records: DependencyRecord[] = [];
+    const defaultPm = ecosystem === 'go' ? 'go' : ecosystem === 'pypi' ? 'pip' : (lockfile?.packageManager ?? 'unknown');
     for (const [name, deps] of directMap.entries()) {
+      const primary = deps[0];
+      if (primary.unsupported) {
+        unsupportedDependencies.push(...deps);
+        continue;
+      }
+      if (primary.resolvedVersion) {
+        const isDirect = primary.isDirect ?? true;
+        const scopes: DependencyScope[] = isDirect
+          ? Array.from(new Set(deps.map((d) => d.scope)))
+          : ['transitive'];
+        records.push({
+          ecosystem,
+          name,
+          installedVersion: primary.resolvedVersion,
+          declaredRange: primary.declaredRange,
+          packageManager: defaultPm,
+          isDirect,
+          scopes,
+          parents: [],
+          introducedBy: [name],
+          manifestPath: manifest.relPath,
+          lockfilePath: lockfile?.relPath,
+          integrity: primary.integrity,
+          hasIntegrity: Boolean(primary.integrity && primary.integrity.trim().length > 0),
+        });
+        continue;
+      }
+
       unresolvedDependencies.push(...deps);
       records.push({
-        ecosystem: 'npm',
+        ecosystem,
         name,
         installedVersion: null,
-        declaredRange: deps[0].declaredRange,
-        packageManager: lockfile?.packageManager ?? 'unknown',
-        isDirect: true,
+        declaredRange: primary.declaredRange,
+        packageManager: defaultPm,
+        isDirect: primary.isDirect ?? true,
         scopes: Array.from(new Set(deps.map((d) => d.scope))),
         parents: [],
         introducedBy: [name],
@@ -65,15 +97,17 @@ export function buildDependencyGraph(
     }
 
     return {
+      ecosystem,
       rootName: manifest.name,
       manifestPath: manifest.relPath,
       lockfilePath: lockfile?.relPath,
-      packageManager: lockfile?.packageManager ?? 'unknown',
+      packageManager: defaultPm,
       hasLockfile: Boolean(lockfile),
       records,
       edges,
       conflicts: [],
       unresolvedDependencies,
+      unsupportedDependencies,
     };
   }
 
@@ -170,7 +204,7 @@ export function buildDependencyGraph(
     versionSetByName.get(pkg.name)!.add(pkg.version);
 
     records.push({
-      ecosystem: 'npm',
+      ecosystem,
       name: pkg.name,
       installedVersion: pkg.version,
       declaredRange: directEntries?.[0]?.declaredRange,
@@ -195,6 +229,7 @@ export function buildDependencyGraph(
   }
 
   return {
+    ecosystem,
     rootName: manifest.name,
     manifestPath: manifest.relPath,
     lockfilePath: lockfile.relPath,

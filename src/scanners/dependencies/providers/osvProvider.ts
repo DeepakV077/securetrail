@@ -116,6 +116,10 @@ function mapEcosystemToOsv(eco: DependencyEcosystem): string {
     switch (eco) {
         case 'npm':
             return 'npm';
+        case 'pypi':
+            return 'PyPI';
+        case 'go':
+            return 'Go';
     }
 }
 

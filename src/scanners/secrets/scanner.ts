@@ -2,6 +2,7 @@
 // Unified SecretScanner implementing the core Scanner contract.
 
 import * as path from 'path';
+import { FileOutcome, FileOutcomeRecord, fileIdentity, recordFileOutcome } from '../../core/engine/fileCoverage';
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
 import { SECURETRAIL_VERSION } from '../../core/version';
 import { RawFinding } from '../../core/findings/finding';
@@ -11,11 +12,13 @@ import { readFileSafe, walkFilesSafe } from '../../utils/filesystem/safeFs';
 import { GitFileStatus, inspectGitContext } from '../../utils/git/gitContext';
 import { redactEvidence } from '../../utils/redaction/redactor';
 import { detectConnectionStrings } from './detectors/connectionStringDetector';
+import { detectEncodedSecrets } from './detectors/encodedSecretDetector';
 import { detectHighEntropySecrets } from './detectors/entropyDetector';
 import { detectGenericSecrets } from './detectors/genericDetector';
 import { scanGitHistory } from './detectors/gitHistoryScanner';
 import { detectPrivateKeys } from './detectors/privateKeyDetector';
 import { detectProviderSecrets } from './detectors/providerPatterns';
+import { detectTemplateLiteralSecrets } from './detectors/templateLiteralDetector';
 import { RawSecretMatch, SecretScannerConfig } from './types';
 import { classifySecretConfidence } from './utils/confidence';
 import { analyzeMatchContext } from './utils/contextAnalyzer';
@@ -63,6 +66,7 @@ const PROVIDER_RULE_IDS = new Set([
   'SEC-SECRET-005', 'SEC-SECRET-006', 'SEC-SECRET-007', 'SEC-SECRET-008',
   'SEC-SECRET-009', 'SEC-SECRET-010', 'SEC-SECRET-011', 'SEC-SECRET-012',
   'SEC-SECRET-013', 'SEC-SECRET-016',
+  'SEC-SECRET-022', 'SEC-SECRET-023', 'SEC-SECRET-024',
 ]);
 
 function isBinaryContent(content: string): boolean {
@@ -192,6 +196,27 @@ export class SecretScanner implements Scanner {
     const targetFiles = hasExplicitAllowFilter
       ? files.filter((f) => isAllowedTargetFile(f, allowedExtensions, allowedFilenames))
       : files.filter((f) => !isKnownBinaryExtension(f));
+    const fileOutcomes = new Map<string, FileOutcomeRecord>();
+    const record = (file: string, outcome: FileOutcome, reason?: string): void =>
+      recordFileOutcome(fileOutcomes, context.projectRoot, file, outcome, reason);
+    const targetSet = new Set(targetFiles);
+    for (const file of files) {
+      if (!targetSet.has(file)) record(file, 'unsupported', 'UNSUPPORTED_FILE_TYPE');
+    }
+    context.registerFileOutcomes?.(interruption => {
+      const snapshot = new Map(fileOutcomes);
+      for (const file of targetFiles) {
+        const id = fileIdentity(context.projectRoot, file);
+        if (!snapshot.has(id)) snapshot.set(id, { outcome: interruption, reason: 'SCANNER_INTERRUPTED' });
+      }
+      return snapshot;
+    });
+    const recordInterruption = (index: number): void => {
+      const timedOut = context.deadlineAt !== undefined && Date.now() >= context.deadlineAt;
+      for (const file of targetFiles.slice(index)) {
+        record(file, timedOut ? 'timedOut' : 'cancelled', timedOut ? 'SCANNER_TIMEOUT' : 'SCANNER_CANCELLED');
+      }
+    };
     const unsupportedFilesCount = Math.max(0, files.length - targetFiles.length);
     if (unsupportedFilesCount > 0) {
       partial = true;
@@ -223,7 +248,8 @@ export class SecretScanner implements Scanner {
           code: 'SCANNER_CANCELLED',
           message: `Secret scanner aborted after scanning ${idx}/${targetFiles.length} file(s).`,
         });
-        return { findings: rawFindings, diagnostics, knownSecrets, partial: true };
+        recordInterruption(idx);
+        return { findings: rawFindings, diagnostics, knownSecrets, partial: true, fileOutcomes };
       }
 
       if (idx > 0 && idx % 10 === 0) {
@@ -241,6 +267,8 @@ export class SecretScanner implements Scanner {
         context.sharedCache?.pathCache
       );
       if (!readRes.ok || readRes.content === undefined) {
+        const code = readRes.diagnostic?.code ?? 'READ_ERROR';
+        record(filePath, code === 'BINARY_FILE_SKIPPED' || code === 'UNSUPPORTED_ENCODING' ? 'unsupported' : 'failed', code);
         if (readRes.diagnostic) {
           diagnostics.push({
             level:
@@ -264,6 +292,7 @@ export class SecretScanner implements Scanner {
       }
 
       if (isBinaryContent(readRes.content)) {
+        record(filePath, 'unsupported', 'BINARY_FILE_SKIPPED');
         continue;
       }
       analyzedFilesCount++;
@@ -298,6 +327,8 @@ export class SecretScanner implements Scanner {
         ...detectProviderSecrets(lines, onTruncatedLine, chunkControl),
         ...detectPrivateKeys(lines),
         ...detectConnectionStrings(lines, onTruncatedLine, chunkControl),
+        ...detectEncodedSecrets(lines, onTruncatedLine, chunkControl),
+        ...detectTemplateLiteralSecrets(lines, ext),
         ...detectGenericSecrets(lines, isEnvFile, cfg.customRules ?? [], isYamlFile, onTruncatedLine, chunkControl),
         ...detectHighEntropySecrets(
           lines,
@@ -317,7 +348,8 @@ export class SecretScanner implements Scanner {
           file: relPosix,
           message: `Secret scanner aborted mid-file while scanning ${relPosix}`,
         });
-        return { findings: rawFindings, diagnostics, knownSecrets, partial: true };
+        recordInterruption(idx);
+        return { findings: rawFindings, diagnostics, knownSecrets, partial: true, fileOutcomes };
       }
 
       const prevLen = rawFindings.length;
@@ -339,6 +371,7 @@ export class SecretScanner implements Scanner {
       for (let i = prevLen; i < rawFindings.length; i++) {
         context.onPartialFinding?.(rawFindings[i]);
       }
+      record(filePath, lineTruncated ? 'partial' : 'analyzed', lineTruncated ? 'LINE_SCAN_TRUNCATED' : undefined);
     }
 
     // Opt-in Git history scanning
@@ -381,6 +414,7 @@ export class SecretScanner implements Scanner {
       eligibleFilesCount: files.length,
       analyzedFilesCount,
       unsupportedFilesCount,
+      fileOutcomes,
     };
   }
 
@@ -411,12 +445,15 @@ export class SecretScanner implements Scanner {
         continue;
       }
 
-      if (allowlistValues.has(match.matchedValue)) continue;
+      const valuesToCheck = [match.matchedValue, ...(match.additionalRedactValues ?? [])];
+      if (valuesToCheck.some((val) => allowlistValues.has(val))) continue;
       if (
-        allowlistRegexes.some((re) => {
-          re.lastIndex = 0;
-          return re.test(match.matchedValue);
-        })
+        allowlistRegexes.some((re) =>
+          valuesToCheck.some((val) => {
+            re.lastIndex = 0;
+            return re.test(val);
+          })
+        )
       ) {
         continue;
       }
@@ -452,8 +489,13 @@ export class SecretScanner implements Scanner {
       }
 
       outKnownSecrets.push(match.matchedValue);
+      if (match.additionalRedactValues) {
+        for (const extra of match.additionalRedactValues) {
+          if (extra && extra.length >= 4) outKnownSecrets.push(extra);
+        }
+      }
       const finalSeverity = cfg.severityOverrides?.[match.ruleId] ?? classification.severity;
-      const redactedLine = redactEvidence(match.lineText, [match.matchedValue], 200);
+      const redactedLine = redactEvidence(match.lineText, valuesToCheck, 200);
 
       outFindings.push({
         ruleId: match.ruleId,
@@ -467,6 +509,7 @@ export class SecretScanner implements Scanner {
           startLine: match.startLine,
           ...(match.endLine !== undefined ? { endLine: match.endLine } : {}),
           ...(match.startColumn !== undefined ? { startColumn: match.startColumn } : {}),
+          ...(match.endColumn !== undefined ? { endColumn: match.endColumn } : {}),
         },
         evidence: redactedLine,
         remediation: match.remediation,

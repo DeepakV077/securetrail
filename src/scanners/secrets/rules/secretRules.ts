@@ -215,6 +215,36 @@ export const SECRET_RULES: readonly SecretRuleDefinition[] = [
     remediation: 'Remove the matched credential and rotate it according to your organization policy.',
     tags: ['secret', 'custom'],
   },
+  {
+    id: 'SEC-SECRET-022',
+    name: 'Base64EncodedSecret',
+    description: 'Detects a credential embedded inside a Base64 or base64url-encoded literal.',
+    rationale: 'Encoding credentials in Base64 or base64url does not protect them and often indicates obfuscated secrets.',
+    defaultSeverity: 'high',
+    confidenceGuidance: 'High when the decoded payload matches a known credential, private key, or connection string.',
+    remediation: 'Remove the encoded credential from source code, rotate the exposed secret, and load it from a secret manager.',
+    tags: ['secret', 'encoded', 'base64'],
+  },
+  {
+    id: 'SEC-SECRET-023',
+    name: 'HexEncodedSecret',
+    description: 'Detects a credential embedded inside a hexadecimal-encoded literal.',
+    rationale: 'Hex-encoded credentials in source code are trivially reversible and expose underlying secrets.',
+    defaultSeverity: 'high',
+    confidenceGuidance: 'High when the decoded payload matches a known credential, private key, or connection string.',
+    remediation: 'Remove the hex-encoded credential from source code, rotate the exposed secret, and load it from a secret manager.',
+    tags: ['secret', 'encoded', 'hex'],
+  },
+  {
+    id: 'SEC-SECRET-024',
+    name: 'MultilineTemplateSecret',
+    description: 'Detects credentials or connection strings inside multiline JS/TS template literals.',
+    rationale: 'Multiline template literals can conceal credentials, keys, or connection strings across line boundaries.',
+    defaultSeverity: 'high',
+    confidenceGuidance: 'High when structured credentials or private keys are present inside a template literal.',
+    remediation: 'Remove the hardcoded secret from the template literal, rotate it, and inject it via environment or secret management.',
+    tags: ['secret', 'multiline', 'template-literal'],
+  },
 ];
 
 export const SECRET_RULE_MAP = new Map<string, SecretRuleDefinition>(

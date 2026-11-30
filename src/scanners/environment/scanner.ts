@@ -2,6 +2,7 @@
 // First-class Environment Security Service implementing the core Scanner contract.
 
 import * as path from 'path';
+import { FileOutcome, FileOutcomeRecord, fileIdentity, recordFileOutcome } from '../../core/engine/fileCoverage';
 import { ScanContext, Scanner, ScannerDiagnostic, ScannerOutput } from '../../core/engine/scanContext';
 import { SECURETRAIL_VERSION } from '../../core/version';
 import { RawFinding } from '../../core/findings/finding';
@@ -46,6 +47,9 @@ export class EnvironmentScanner implements Scanner {
     }
 
     const diagnostics: ScannerDiagnostic[] = [];
+    const fileOutcomes = new Map<string, FileOutcomeRecord>();
+    const recordOutcome = (file: string, outcome: FileOutcome, reason?: string): void =>
+      recordFileOutcome(fileOutcomes, context.projectRoot, file, outcome, reason);
     let partial = false;
 
     let files = context.files;
@@ -70,6 +74,16 @@ export class EnvironmentScanner implements Scanner {
       }
     }
 
+    const eligibleFiles = files.filter(file => path.basename(file).toLowerCase().startsWith('.env') ||
+      ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'].includes(path.extname(file).toLowerCase()));
+    context.registerFileOutcomes?.(interruption => {
+      const snapshot = new Map(fileOutcomes);
+      for (const file of eligibleFiles) {
+        const id = fileIdentity(context.projectRoot, file);
+        if (!snapshot.has(id)) snapshot.set(id, { outcome: interruption, reason: 'SCANNER_INTERRUPTED' });
+      }
+      return snapshot;
+    });
     const projects = discoverProjects(context.projectRoot, files);
     const isMonorepo = projects.length > 1;
     const allRawFindings: RawFinding[] = [];
@@ -131,6 +145,12 @@ export class EnvironmentScanner implements Scanner {
       );
       diagnostics.push(...envRes.diagnostics);
       if (envRes.partial) partial = true;
+      for (const env of envRes.envFiles) recordOutcome(env.filePath, 'analyzed');
+      for (const diagnostic of envRes.diagnostics) {
+        if (diagnostic.file && diagnostic.code && diagnostic.code !== 'GENERATED_FILE_SKIPPED') {
+          recordOutcome(path.resolve(scope.projectRoot, diagnostic.file), 'failed', diagnostic.code);
+        }
+      }
 
       const exposureRes = await analyzeEnvExposure(scope.projectRoot, envRes.envFiles);
       diagnostics.push(...exposureRes.diagnostics);
@@ -164,6 +184,8 @@ export class EnvironmentScanner implements Scanner {
           abortSignal: context.abortSignal,
           deadlineAt: context.deadlineAt,
           sharedCache: context.sharedCache,
+          acquireSource: context.acquireSource,
+          recordOutcome,
         }
       );
       diagnostics.push(...usageRes.diagnostics);
@@ -255,19 +277,17 @@ export class EnvironmentScanner implements Scanner {
         return overrideSeverity ? { ...f, severity: overrideSeverity } : f;
       });
 
-    const eligibleFilesCount = files.filter((f) => {
-      const ext = path.extname(f).toLowerCase();
-      const base = path.basename(f).toLowerCase();
-      return (
-        base.startsWith('.env') ||
-        ext === '.js' ||
-        ext === '.jsx' ||
-        ext === '.ts' ||
-        ext === '.tsx' ||
-        ext === '.mjs' ||
-        ext === '.cjs'
-      );
-    }).length;
+    const timedOut = context.deadlineAt !== undefined && Date.now() >= context.deadlineAt;
+    for (const file of eligibleFiles) {
+      if (fileOutcomes.has(fileIdentity(context.projectRoot, file))) continue;
+      if (timedOut || context.abortSignal?.aborted) {
+        recordOutcome(file, timedOut ? 'timedOut' : 'cancelled', timedOut ? 'SCANNER_TIMEOUT' : 'SCANNER_CANCELLED');
+      } else if (path.basename(file).toLowerCase().startsWith('.env')) {
+        recordOutcome(file, 'excluded', 'ENV_FILE_OUTSIDE_ANALYSIS_SCOPE');
+      } else {
+        recordOutcome(file, 'skipped', 'ENV_SOURCE_OUTSIDE_ANALYSIS_SCOPE');
+      }
+    }
 
     const failedReadCount = diagnostics.filter(
       (d) => d.code === 'UNSUPPORTED_ENCODING' || d.code === 'READ_ERROR' || d.code === 'PERMISSION_DENIED'
@@ -278,9 +298,10 @@ export class EnvironmentScanner implements Scanner {
       diagnostics,
       knownSecrets: Array.from(allKnownSecrets),
       partial,
-      eligibleFilesCount,
-      analyzedFilesCount: Math.max(0, eligibleFilesCount - failedReadCount),
+      eligibleFilesCount: eligibleFiles.length,
+      analyzedFilesCount: Math.max(0, eligibleFiles.length - failedReadCount),
       unsupportedFilesCount: 0,
+      fileOutcomes,
     };
   }
 }
