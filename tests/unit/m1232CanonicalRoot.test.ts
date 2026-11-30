@@ -1,10 +1,14 @@
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { PathBoundaryError } from '../../src/core/errors/scanErrors';
 import { createDefaultScannerRegistry } from '../../src/core/engine/defaultRegistry';
+import { fileIdentity } from '../../src/core/engine/fileCoverage';
 import { ScanEngine } from '../../src/core/engine/scanEngine';
+import { normalizeRelativePath } from '../../src/core/findings/fingerprint';
 import { discoverProjects } from '../../src/core/workspace/projectDiscovery';
+import { SecretScanner } from '../../src/scanners/secrets/scanner';
 import {
   compareCanonicalPaths,
   createPathResolutionCache,
@@ -199,5 +203,48 @@ describe('M12.3.2 — Canonical Root & Symlink Containment', () => {
     // Direct traversal & absolute external path always rejected
     expect(() => resolveWithinRoot(repo, '../outside/secret.txt')).toThrow(PathBoundaryError);
     expect(() => resolveWithinRoot(repo, externalTarget)).toThrow(PathBoundaryError);
+  });
+
+  it('normalizes relative paths and preserves Git status when projectRoot is a symlink/junction alias', async () => {
+    const base = makeTempDir('securetrail-m1352-alias-git-');
+    const realRepo = path.join(base, 'real-repo');
+    const aliasRepo = path.join(base, 'nested', 'alias-repo');
+    fs.mkdirSync(path.join(realRepo, 'tests'), { recursive: true });
+    fs.mkdirSync(path.dirname(aliasRepo), { recursive: true });
+
+    execFileSync('git', ['init'], { cwd: realRepo, stdio: 'ignore' });
+    fs.writeFileSync(path.join(realRepo, '.gitignore'), 'tests/.env.local\n');
+    const synthAws = 'AKIA' + '9KMP2XQ8VL4NR7WZ';
+    fs.writeFileSync(path.join(realRepo, 'tests', '.env.local'), `AWS_ACCESS_KEY_ID=${synthAws}\n`);
+
+    let linked = true;
+    try {
+      fs.symlinkSync(realRepo, aliasRepo, process.platform === 'win32' ? 'junction' : 'dir');
+    } catch {
+      linked = false;
+    }
+
+    if (linked) {
+      const canonicalFile = path.join(resolveCanonicalPath(realRepo), 'tests', '.env.local');
+      expect(normalizeRelativePath(aliasRepo, canonicalFile)).toBe('tests/.env.local');
+      expect(fileIdentity(aliasRepo, canonicalFile)).toBe('tests/.env.local');
+
+      const out = await new SecretScanner().scan({
+        projectRoot: aliasRepo,
+        fileDiagnostics: [],
+        config: {
+          scanners: ['secrets'],
+          excludeDirs: ['.git'],
+          followSymlinks: false,
+          maxFileSizeBytes: 1024 * 1024,
+          maxFiles: 1000,
+          concurrency: 2,
+          scannerTimeoutMs: 10000,
+          allowlist: [],
+        },
+      });
+      expect(out.findings[0]?.metadata?.gitStatus).toBe('ignored');
+      expect(out.findings[0]?.metadata?.contextClassification).toBe('gitignored_test_env');
+    }
   });
 });

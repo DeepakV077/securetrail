@@ -1,4 +1,4 @@
-import * as path from 'path';
+import { normalizeRelativePath } from '../findings/fingerprint';
 
 export type FileOutcome =
   | 'analyzed' | 'partial' | 'unsupported' | 'excluded'
@@ -25,7 +25,7 @@ const OUTCOME_BITS: Record<FileOutcome, number> = {
 const ELIGIBLE_BIT = 1 << 8;
 
 export function fileIdentity(root: string, file: string): string {
-  return path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
+  return normalizeRelativePath(root, file);
 }
 
 export function recordFileOutcome(

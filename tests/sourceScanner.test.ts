@@ -244,4 +244,45 @@ describe('scanSourceFiles (safeFs traversal)', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('resolves include patterns consistently when root is a canonical alias', async () => {
+    const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-alias-'));
+    const realRoot = path.join(baseDir, 'real-project');
+    const aliasRoot = path.join(baseDir, 'alias-project');
+    try {
+      fs.mkdirSync(path.join(realRoot, 'src'), { recursive: true });
+      fs.writeFileSync(path.join(realRoot, 'src', 'a.ts'), 'const a = process.env.ALIAS_VAR;\n');
+
+      // Deterministic check: native realpath resolution aligns root with walkFilesSafe output
+      const origNative = fs.realpathSync.native;
+      const nativeSpy = jest.spyOn(fs.realpathSync, 'native').mockImplementation(((p: fs.PathLike) => {
+        const str = p.toString();
+        if (path.resolve(str) === path.resolve(aliasRoot)) {
+          return origNative(realRoot);
+        }
+        return origNative(p);
+      }) as typeof fs.realpathSync.native);
+
+      try {
+        const usages = await scanSourceFiles(realRoot, ['src/**/*.ts']);
+        expect(usages.map((u) => u.key)).toEqual(['ALIAS_VAR']);
+      } finally {
+        nativeSpy.mockRestore();
+      }
+
+      let linked = false;
+      try {
+        fs.symlinkSync(realRoot, aliasRoot, process.platform === 'win32' ? 'junction' : 'dir');
+        linked = true;
+      } catch {
+        // Junctions may be restricted in sandboxed Windows environments; hosted CI exercises real links.
+      }
+      if (linked) {
+        const aliasUsages = await scanSourceFiles(aliasRoot, ['src/**/*.ts']);
+        expect(aliasUsages.map((u) => u.key)).toEqual(['ALIAS_VAR']);
+      }
+    } finally {
+      fs.rmSync(baseDir, { recursive: true, force: true });
+    }
+  });
 });

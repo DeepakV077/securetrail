@@ -54,7 +54,7 @@ export async function scanSourceFiles(
   });
 
   const includeMatchers = hasInclude ? include!.map(sourceGlob) : null;
-  const resolvedRoot = fs.existsSync(root) ? fs.realpathSync(root) : path.resolve(root);
+  const resolvedRoot = resolveCanonicalPath(root);
   const allUsages: EnvUsage[] = [];
 
   for (const file of walkResult.files) {

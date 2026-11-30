@@ -3,6 +3,7 @@
 
 import * as crypto from 'crypto';
 import * as path from 'path';
+import { isPathWithinRoot, resolveCanonicalPath } from '../../utils/filesystem/safeFs';
 
 export interface FingerprintInput {
   ruleId: string;
@@ -22,7 +23,23 @@ export function normalizeRelativePath(projectRoot: string, filePath: string): st
     ? path.resolve(filePath)
     : path.resolve(absRoot, filePath);
 
-  const rel = path.relative(absRoot, absFile) || path.basename(absFile);
+  if (isPathWithinRoot(absRoot, absFile)) {
+    const rel = path.relative(absRoot, absFile) || path.basename(absFile);
+    return rel.replace(/\\/g, '/');
+  }
+
+  // Handle root/file pairs where one side is canonicalized (e.g. macOS /var -> /private/var
+  // or Windows 8.3 short vs long paths from walkFilesSafe).
+  const canonRoot = resolveCanonicalPath(absRoot);
+  if (isPathWithinRoot(canonRoot, absFile)) {
+    const rel = path.relative(canonRoot, absFile) || path.basename(absFile);
+    return rel.replace(/\\/g, '/');
+  }
+
+  const canonFile = resolveCanonicalPath(absFile);
+  const effectiveRoot = isPathWithinRoot(canonRoot, canonFile) ? canonRoot : absRoot;
+  const effectiveFile = isPathWithinRoot(canonRoot, canonFile) ? canonFile : absFile;
+  const rel = path.relative(effectiveRoot, effectiveFile) || path.basename(effectiveFile);
   return rel.replace(/\\/g, '/');
 }
 

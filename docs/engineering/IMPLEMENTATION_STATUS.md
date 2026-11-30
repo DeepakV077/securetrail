@@ -34,6 +34,12 @@ The local Windows recovery run passed the four focused filesystem/Git/accuracy s
 
 Regression tests compare synthetic Windows canonical identities with root, target, relative path, and boundary reason in assertion output; exercise drive-case and extended-length aliases on Windows; permit legitimate `..notes` filenames while rejecting parent traversal; and inspect tracked, ignored, and untracked files through a canonical Git-root alias. Existing symlink/junction escape and replacement tests remain enabled. Portable filesystem replacement races remain a documented limitation.
 
+### M13.5.2 cross-platform compatibility recovery (2026-11-30)
+
+Hosted run `46459203917` on `ea3b1c0` passed all three `ubuntu-latest` jobs and failed on `windows-latest` (`tests/sourceScanner.test.ts:171`) and `macos-latest` (`tests/integration/m10AccuracyCorpus.test.ts:73, 615`), leaving `SecureTrail Self-Scan (SARIF)` skipped. Both failures traced to callers normalizing paths relative to a non-canonical `projectRoot` while `walkFilesSafe` returned `realpathSync.native` paths: `src/scanner/sourceScanner.ts` used `fs.realpathSync(root)` (preserving Windows 8.3 short paths such as `RUNNER~1`), and `normalizeRelativePath` in `src/core/findings/fingerprint.ts` (and `fileIdentity` in `src/core/engine/fileCoverage.ts`) used lexical `path.resolve(projectRoot)` (mismatched on macOS `/var` -> `/private/var` and Windows short/long aliases).
+
+`sourceScanner.ts` now uses `resolveCanonicalPath(root)`, `normalizeRelativePath` falls back to `resolveCanonicalPath` when a root/target pair crosses an alias boundary, and `fileIdentity` delegates to `normalizeRelativePath`. Local verification passed `tsc --noEmit`, `npm run lint`, `npm run build`, 383/383 tests across 61 suites (statements 84.09%, branches 71.73%, functions 85.42%, lines 86.69%), strict source and online root dependency self-scans with OASIS SARIF schema validation, `npm audit --omit=dev` (0 vulnerabilities), `npm pack --dry-run` (246 files), and `git diff --check`.
+
 ## Phase A implementation evidence
 
 ### Owner-approved synthetic performance exception
