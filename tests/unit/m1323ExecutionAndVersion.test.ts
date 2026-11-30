@@ -50,6 +50,8 @@ describe('M13.2.3 — Execution Security & Version Consistency', () => {
         expect(safeEnv.GIT_CONFIG_NOSYSTEM).toBe('1');
         expect(safeEnv.GIT_ATTR_NOSYSTEM).toBe('1');
         expect(safeEnv.GIT_OPTIONAL_LOCKS).toBe('0');
+        expect(safeEnv.GIT_NO_LAZY_FETCH).toBe('1');
+        expect(safeEnv.GIT_ALLOW_PROTOCOL).toBe('');
       } finally {
         for (const [k, v] of Object.entries(prev)) {
           if (v === undefined) delete process.env[k];

@@ -1,6 +1,8 @@
 // tests/unit/jsonReporter.test.ts
 import * as fs from 'fs';
 import * as path from 'path';
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
 import { ScanReport } from '../../src/core/engine/scanContext';
 import { normalizeFinding } from '../../src/core/findings/normalizer';
 import { normalizeScanReport } from '../../src/reporting/normalizers/reportNormalizer';
@@ -63,6 +65,13 @@ describe('M7 Stage 4: Versioned JSON Reporter & Schema', () => {
     const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf-8'));
     expect(schema.properties.schemaVersion.const).toBe('1.0.0');
     expect(schema.required).toContain('riskAssessment');
+    const validate = addFormats(new Ajv({ strict: false })).compile(schema);
+    for (const report of [makeScanReport(), makeScanReport(5, true, true)]) {
+      const document = JSON.parse(formatJsonReport(normalizeScanReport(report)));
+      const valid = validate(document);
+      expect({ valid, errors: validate.errors?.map(({ instancePath, keyword }) => ({ instancePath, keyword })) })
+        .toEqual({ valid: true, errors: undefined });
+    }
   });
 
   test('serializes empty report with explicit null riskAssessment and passes validation', () => {

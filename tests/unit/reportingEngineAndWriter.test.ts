@@ -93,7 +93,7 @@ describe('M7 Stage 6: ReportingEngine & Safe OutputWriter', () => {
   });
 
   test('OutputWriter writes relative files, blocks traversal/absolute/overwrite, and supports explicit overwrite', async () => {
-    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-writer-'));
+    const tmpBase = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-writer-')));
 
     // Relative path with nested parent creation
     const res1 = await writeReportSafely('{"ok":true}', 'reports/out.json', { baseDir: tmpBase });
@@ -137,6 +137,50 @@ describe('M7 Stage 6: ReportingEngine & Safe OutputWriter', () => {
     await expect(
       writeReportSafely('x', 'reports', { baseDir: tmpBase })
     ).rejects.toBeInstanceOf(OutputWriteError);
+  });
+
+  test('concurrent writers cannot replace a report when overwrite is disabled', async () => {
+    const tmpBase = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-writer-race-')));
+    try {
+      const attempts = await Promise.allSettled([
+        writeReportSafely('first', 'concurrent.json', { baseDir: tmpBase }),
+        writeReportSafely('second', 'concurrent.json', { baseDir: tmpBase }),
+      ]);
+      const firstWon = attempts[0].status === 'fulfilled';
+      expect(attempts.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(1);
+      expect(attempts[firstWon ? 1 : 0]).toMatchObject({
+        status: 'rejected',
+        reason: { code: 'FILE_EXISTS' },
+      });
+      expect(fs.readFileSync(path.join(tmpBase, 'concurrent.json'), 'utf-8'))
+        .toBe(firstWon ? 'first' : 'second');
+      expect(fs.readdirSync(tmpBase).filter(file => file.startsWith('.securetrail-tmp-'))).toEqual([]);
+    } finally {
+      fs.rmSync(tmpBase, { recursive: true, force: true });
+    }
+  });
+
+  test('refuses publication after a parent directory is replaced', async () => {
+    const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'securetrail-writer-parent-')));
+    const parent = path.join(base, 'reports');
+    const moved = path.join(base, 'moved');
+    fs.mkdirSync(parent);
+    const open = fs.promises.open.bind(fs.promises);
+    const mock = jest.spyOn(fs.promises, 'open').mockImplementationOnce(async (...args) => {
+      fs.renameSync(parent, moved);
+      fs.mkdirSync(parent);
+      return open(...args);
+    });
+    try {
+      await expect(writeReportSafely('private report payload', 'reports/report.json', { baseDir: base }))
+        .rejects.toMatchObject({ code: 'INVALID_PATH' });
+      expect(fs.readdirSync(moved)).toEqual([]);
+      expect(fs.existsSync(path.join(parent, 'report.json'))).toBe(false);
+      expect(fs.statSync(path.join(parent, fs.readdirSync(parent)[0])).size).toBe(0);
+    } finally {
+      mock.mockRestore();
+      fs.rmSync(base, { recursive: true, force: true });
+    }
   });
 
   test('OutputWriter cleans up temp files if rename fails', async () => {

@@ -9,7 +9,7 @@ import { analyze } from './analyzer';
 import { findWorkspaceRoots } from './frameworks/detector';
 import { printTableReport } from './reporter/tableReporter';
 import { printJsonReport } from './reporter/jsonReporter';
-import { printSarifReport } from './reporter/sarifReporter';
+import { generateSarifReport, printSarifReport } from './reporter/sarifReporter';
 import { Framework, SUPPORTED_FRAMEWORKS } from './types';
 import {
   ConfigError,
@@ -78,6 +78,8 @@ program
   .option('-x, --env-example <path>', 'Path to .env.example file')
   .option('-f, --framework <name>', `Framework: ${SUPPORTED_FRAMEWORKS.filter((f) => f !== 'unknown').join('|')}`)
   .option('-o, --output <format>', 'Output format: table|json|sarif (default: table)')
+  .option('--output-file <path>', 'Write a legacy SARIF report to a file')
+  .option('--overwrite', 'Allow overwriting an existing output file')
   .option('--fail-on <items>', 'Comma-separated: dead,missing,empty,duplicates,security,warnings', 'missing')
   .option('--include <globs>', 'Comma-separated glob patterns to include')
   .option('--exclude <dirs>', 'Comma-separated dirs to exclude')
@@ -123,6 +125,10 @@ program
       process.exit(2);
     }
     const outputFormat = (rawFormat === 'terminal' ? 'table' : rawFormat) as 'table' | 'json' | 'sarif';
+    if (options.outputFile !== undefined && (outputFormat !== 'sarif' || options.monorepo)) {
+      console.error('[INVALID_OPTION] --output-file requires SARIF output for a single project.');
+      process.exit(2);
+    }
     const failOn = (options.failOn as string).split(',').map((s: string) => s.trim());
 
     try {
@@ -170,7 +176,12 @@ program
         if (outputFormat === 'json') {
           printJsonReport(result);
         } else if (outputFormat === 'sarif') {
-          printSarifReport(result);
+          if (options.outputFile !== undefined) {
+            const rendered = JSON.stringify(generateSarifReport(result), null, 2) + '\n';
+            await writeReportSafely(rendered, options.outputFile, { overwrite: Boolean(options.overwrite) });
+          } else {
+            printSarifReport(result);
+          }
         } else {
           printTableReport(result, options.quiet);
         }
@@ -190,7 +201,7 @@ program
 
     } catch (err) {
       console.error(chalk.red('\n  ✖ Error running securetrail:'));
-      console.error(chalk.dim(`  ${(err as Error).message}\n`));
+      console.error(chalk.dim(`  ${sanitizeErrorMessage(err)}\n`));
       process.exit(2);
     }
   });
@@ -407,12 +418,13 @@ async function executeScanAndReport(params: SharedScanCommandParams): Promise<vo
 
     const hasIncompleteCoverage =
       Boolean(params.failOnIncomplete) &&
-      (report.overallStatus !== 'success' ||
+      (report.overallStatus !== 'success' || report.coverage?.isComplete === false ||
         report.scanners.some(
-          (r) =>
-            r.status !== 'success' &&
+          (r) => r.diagnostics.some((d) => d.code === 'VULN_LOOKUP_OFFLINE' || d.code === 'VULN_LOOKUP_DISABLED' ||
+              d.code?.endsWith('_SCANNER_DISABLED')) ||
+            (r.status !== 'success' &&
             (r.status !== 'skipped' ||
-              r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED'))
+              r.diagnostics.some((d) => d.code === 'SCANNER_NOT_REGISTERED')))
         ));
 
     if (

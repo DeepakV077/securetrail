@@ -84,13 +84,19 @@ jobs:
         id: self-scan
         run: |
           set +e
-          rm -f securetrail-results.sarif
-          node dist/cli.js scan src --all --risk --offline --format sarif --output securetrail-results.sarif --overwrite --fail-on critical
+          REPORT_DIR=$(mktemp -d .securetrail-ci.XXXXXX) || exit 2
+          REPORT="$REPORT_DIR/self-scan.sarif"
+          node dist/cli.js scan src --scanner secrets,environment,sast --risk --ignore-project-config --format sarif --output "$REPORT" --fail-on critical --fail-on-incomplete
           EXIT_CODE=$?
           SARIF_VALID="false"
-          if [ -f securetrail-results.sarif ]; then
-            node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("securetrail-results.sarif","utf8"));if(d.version!=="2.1.0"||!Array.isArray(d.runs))process.exit(1);' && SARIF_VALID="true"
+          if [ "$EXIT_CODE" -eq 0 ] || [ "$EXIT_CODE" -eq 1 ]; then
+            if node scripts/validate-ci-sarif.js "$REPORT" --schema; then
+              SARIF_VALID="true"
+            else
+              EXIT_CODE=2
+            fi
           fi
+          echo "report=$REPORT" >> "$GITHUB_OUTPUT"
           echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
           echo "sarif-valid=$SARIF_VALID" >> "$GITHUB_OUTPUT"
           exit 0
@@ -99,11 +105,22 @@ jobs:
         if: steps.self-scan.outputs.sarif-valid == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: securetrail-results.sarif
+          sarif_file: ${{ steps.self-scan.outputs.report }}
           category: securetrail-self-scan
 
       - name: Enforce scan exit code
+        env:
+          EXIT_CODE: ${{ steps.self-scan.outputs.exit-code }}
         run: |
-          if [ "${{ steps.self-scan.outputs.exit-code }}" -ne 0 ]; then
-            exit "${{ steps.self-scan.outputs.exit-code }}"
-          fi
+          case "$EXIT_CODE" in
+            0) ;;
+            1|2) exit "$EXIT_CODE" ;;
+            *) exit 2 ;;
+          esac
+
+      - name: Gate root dependency advisory coverage
+        run: |
+          REPORT_DIR=$(mktemp -d .securetrail-ci.XXXXXX)
+          REPORT="$REPORT_DIR/dependencies.sarif"
+          node dist/cli.js scan . --scanner dependencies --ignore-project-config --format sarif --output "$REPORT" --fail-on critical --fail-on-incomplete
+          node scripts/validate-ci-sarif.js "$REPORT" --schema

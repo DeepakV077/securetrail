@@ -48,6 +48,14 @@ inputs:
     description: 'Disable external OSV network lookups in scan mode (true|false)'
     required: false
     default: 'false'
+  fail-on-incomplete:
+    description: 'Fail scan mode if required scanner coverage is incomplete (true|false)'
+    required: false
+    default: 'true'
+  ignore-project-config:
+    description: 'Ignore repository-local SecureTrail config and ignore file in scan mode (true|false)'
+    required: false
+    default: 'false'
   config:
     description: 'Path to .securetrailrc.json or securetrail.config.json'
     required: false
@@ -89,11 +97,12 @@ runs:
     - name: Prepare SecureTrail CLI
       shell: bash
       run: |
-        if [ ! -f "${{ github.action_path }}/dist/cli.js" ]; then
-          npm --prefix "${{ github.action_path }}" ci --ignore-scripts
-          npm --prefix "${{ github.action_path }}" run build
-        elif [ ! -d "${{ github.action_path }}/node_modules" ]; then
-          npm --prefix "${{ github.action_path }}" ci --omit=dev --ignore-scripts
+        if [ ! -f "$GITHUB_ACTION_PATH/dist/cli.js" ]; then
+          npm --prefix "$GITHUB_ACTION_PATH" ci --ignore-scripts
+          npm --prefix "$GITHUB_ACTION_PATH" run build
+        elif [ ! -f "$GITHUB_ACTION_PATH/node_modules/ajv-draft-04/package.json" ] ||
+             [ ! -f "$GITHUB_ACTION_PATH/node_modules/ajv-formats/package.json" ]; then
+          npm --prefix "$GITHUB_ACTION_PATH" ci --include=dev --ignore-scripts
         fi
 
     - name: Run SecureTrail
@@ -110,69 +119,91 @@ runs:
         INPUT_ALL: ${{ inputs.all }}
         INPUT_RISK: ${{ inputs.risk }}
         INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_FAIL_ON_INCOMPLETE: ${{ inputs.fail-on-incomplete }}
+        INPUT_IGNORE_PROJECT_CONFIG: ${{ inputs.ignore-project-config }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_OVERWRITE: ${{ inputs.overwrite }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
-        CLI_JS: ${{ github.action_path }}/dist/cli.js
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
       run: |
         set +e
-        rm -f "$INPUT_SARIF_FILE"
+        CLI_JS="$GITHUB_ACTION_PATH/dist/cli.js"
 
         if [ "$INPUT_MODE" != "check" ] && [ "$INPUT_MODE" != "scan" ]; then
-          echo "::error::Invalid mode '$INPUT_MODE'. Expected 'check' or 'scan'."
+          echo "::error::Invalid mode. Expected 'check' or 'scan'."
           echo "passed=false" >> "$GITHUB_OUTPUT"
           echo "sarif-valid=false" >> "$GITHUB_OUTPUT"
           exit 2
         fi
 
+        for KEY in INPUT_ALL INPUT_RISK INPUT_OFFLINE INPUT_FAIL_ON_INCOMPLETE INPUT_IGNORE_PROJECT_CONFIG INPUT_OVERWRITE INPUT_UPLOAD_SARIF; do
+          case "${!KEY}" in
+            true|false) ;;
+            *)
+              echo "::error::Invalid boolean for $KEY. Expected 'true' or 'false'."
+              echo "passed=false" >> "$GITHUB_OUTPUT"
+              echo "sarif-valid=false" >> "$GITHUB_OUTPUT"
+              exit 2
+              ;;
+          esac
+        done
+
         EXIT_CODE=0
+        EXPECT_SARIF=false
         if [ "$INPUT_MODE" = "check" ]; then
-          ARGS=("check" "$INPUT_ROOT" "--output" "$INPUT_OUTPUT" "--fail-on" "$INPUT_FAIL_ON")
+          ARGS=("check" "--output" "$INPUT_OUTPUT" "--fail-on" "$INPUT_FAIL_ON")
           if [ -n "$INPUT_ENV_FILE" ]; then ARGS+=("--env-file" "$INPUT_ENV_FILE"); fi
           if [ -n "$INPUT_FRAMEWORK" ]; then ARGS+=("--framework" "$INPUT_FRAMEWORK"); fi
 
           DEAD_COUNT=""
           MISSING_COUNT=""
-          if [ "$INPUT_OUTPUT" = "sarif" ]; then
-            node "$CLI_JS" "${ARGS[@]}" > "$INPUT_SARIF_FILE"
+          if [[ "$INPUT_OUTPUT" == [Ss][Aa][Rr][Ii][Ff] ]]; then
+            EXPECT_SARIF=true
+            ARGS+=("--output-file" "$INPUT_SARIF_FILE")
+            if [ "$INPUT_OVERWRITE" = "true" ]; then ARGS+=("--overwrite"); fi
+            node "$CLI_JS" "${ARGS[@]}" -- "$INPUT_ROOT"
             EXIT_CODE=$?
-          elif [ "$INPUT_OUTPUT" = "json" ]; then
-            TMP_JSON=$(mktemp)
-            node "$CLI_JS" "${ARGS[@]}" > "$TMP_JSON"
+          elif [[ "$INPUT_OUTPUT" == [Jj][Ss][Oo][Nn] ]]; then
+            TMP_JSON=$(mktemp) || exit 2
+            node "$CLI_JS" "${ARGS[@]}" -- "$INPUT_ROOT" > "$TMP_JSON"
             EXIT_CODE=$?
             cat "$TMP_JSON"
             DEAD_COUNT=$(node -e 'try{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(d&&d.summary&&d.summary.dead!==undefined?d.summary.dead:""));}catch{}' "$TMP_JSON")
             MISSING_COUNT=$(node -e 'try{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(d&&d.summary&&d.summary.missing!==undefined?d.summary.missing:""));}catch{}' "$TMP_JSON")
             rm -f "$TMP_JSON"
           else
-            node "$CLI_JS" "${ARGS[@]}"
+            node "$CLI_JS" "${ARGS[@]}" -- "$INPUT_ROOT"
             EXIT_CODE=$?
           fi
           echo "dead-count=$DEAD_COUNT" >> "$GITHUB_OUTPUT"
           echo "missing-count=$MISSING_COUNT" >> "$GITHUB_OUTPUT"
         else
-          ARGS=("scan" "$INPUT_ROOT" "--format" "sarif" "--output" "$INPUT_SARIF_FILE")
+          EXPECT_SARIF=true
+          ARGS=("scan" "--format" "sarif" "--output" "$INPUT_SARIF_FILE")
           if [ "$INPUT_OVERWRITE" = "true" ]; then ARGS+=("--overwrite"); fi
           if [ "$INPUT_ALL" = "true" ]; then ARGS+=("--all"); fi
           if [ -n "$INPUT_SCANNERS" ]; then ARGS+=("--scanner" "$INPUT_SCANNERS"); fi
           if [ "$INPUT_RISK" = "true" ]; then ARGS+=("--risk"); fi
           if [ "$INPUT_OFFLINE" = "true" ]; then ARGS+=("--offline"); fi
+          if [ "$INPUT_FAIL_ON_INCOMPLETE" = "true" ]; then ARGS+=("--fail-on-incomplete"); fi
+          if [ "$INPUT_IGNORE_PROJECT_CONFIG" = "true" ]; then ARGS+=("--ignore-project-config"); fi
           if [ -n "$INPUT_CONFIG" ]; then ARGS+=("--config" "$INPUT_CONFIG"); fi
           if [ -n "$INPUT_FAIL_ON" ] && [ "$INPUT_FAIL_ON" != "missing" ]; then
             ARGS+=("--fail-on" "$INPUT_FAIL_ON")
           fi
 
-          node "$CLI_JS" "${ARGS[@]}"
+          node "$CLI_JS" "${ARGS[@]}" -- "$INPUT_ROOT"
           EXIT_CODE=$?
           echo "dead-count=" >> "$GITHUB_OUTPUT"
           echo "missing-count=" >> "$GITHUB_OUTPUT"
         fi
 
         SARIF_VALID="false"
-        if [ -f "$INPUT_SARIF_FILE" ]; then
-          node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(d.version!=="2.1.0"||!Array.isArray(d.runs))process.exit(1);' "$INPUT_SARIF_FILE" 2>/dev/null
-          if [ $? -eq 0 ]; then
+        if [ "$EXPECT_SARIF" = "true" ] && { [ "$EXIT_CODE" -eq 0 ] || [ "$EXIT_CODE" -eq 1 ]; }; then
+          if node "$GITHUB_ACTION_PATH/scripts/validate-ci-sarif.js" "$INPUT_SARIF_FILE" --schema; then
             SARIF_VALID="true"
+          else
+            EXIT_CODE=2
           fi
         fi
 
