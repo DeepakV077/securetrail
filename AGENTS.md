@@ -1,0 +1,11 @@
+# SecureTrail engineering instructions
+
+- Preserve the TypeScript CLI and public API. Keep discovery, configuration, scanners, normalization, risk, policy, and reporting independently testable. Reuse shared boundary code and keep internal contracts typed.
+- Treat scanned repositories as untrusted data. Never execute target code, scripts, plugins, or commands. Use canonical containment, bounded reads, symlink and junction checks, safe subprocess arguments, bounded regex and network work, and cancellation. Distinguish explicit operator-selected inputs from repository defaults.
+- Redact credentials before findings or diagnostics cross a scanner boundary. Use synthetic credentials in tests. Keep credentials out of reports, errors, caches, and logs.
+- Scanners must report eligibility, coverage, and uncertainty honestly. Preserve findings produced before interruption. Keep fingerprints, ordering, and rule IDs stable. Distinguish unavailable advisory data from a completed lookup.
+- Add positive and negative cases for detection changes and targeted boundary regression tests. Match labelled findings one-to-one when calculating accuracy. Run targeted tests, the full suite, type checking, build, package dry run, and diff checks as applicable. Record actual results and unavailable checks.
+- Avoid adding a dependency when existing code can meet the same contract. Review licenses, security, transitive cost, and runtime compatibility. Use mocked advisory services in ordinary tests. Obtain owner approval for major production dependencies, paid services, mandatory cloud dependencies, or external disclosure of source or secrets.
+- Preserve existing work, CLI defaults, exports, exit codes, and report contracts. Prefer additive public changes. Obtain owner approval before breaking compatibility, performing destructive filesystem operations, committing, pushing, creating branches or tags, changing package versions, publishing, or creating releases.
+- Measure runtime and memory at equivalent scan coverage. Report cooperative limits accurately and test cancellation and resource bounds with synthetic workloads.
+- Document supported inputs, limitations, and compatibility implications. Maintain the [maturity roadmap](docs/engineering/MATURITY_ROADMAP.md) and [implementation ledger](docs/engineering/IMPLEMENTATION_STATUS.md).

@@ -72,6 +72,7 @@ SecureTrail currently provides the following scanner services:
 ### Coverage & Unsupported File Semantics
 
 - Every scanner tracks its own `eligibleFiles`, `analyzedFiles`, `unsupportedFiles`, `timedOutFiles`, `cancelledFiles`, and `isComplete` in `coverage.scanners`.
+- Built-in scanners track normalized file identities. The JSON report's `scan.coverage.fileOutcomes` counts unique files per outcome, including partial analysis, exclusions, failures, and skips. A file can contribute to several outcomes when scanners reach different results. Directory exclusions prune traversal, so files inside those directories are absent from the observed-file totals. Custom scanners that provide counts alone continue to use the legacy coverage fields.
 - A scan reports `coverage.isComplete = true` only when `overallStatus === 'success'` and **every** requested scanner analyzed all eligible files without unsupported source files, read failures, timeouts, or cancellations.
 - Use `--fail-on-incomplete` to exit with code `1` whenever any requested scanner is partial, timed out, cancelled, or failed.
 
@@ -310,6 +311,8 @@ securetrail scan . --format sarif --output results.sarif --fail-on-incomplete
 
 - **Secret Redaction**: Matched secret literals are redacted across terminal, JSON, SARIF, diagnostics, and `config show` outputs.
 - **Incomplete Scans**: If a scanner times out (`timedOut`), is cancelled (`cancelled`), fails (`failed`), or hits file/permission limits (`partial`), `scan.status` is reported as `partial` (or `failed` if all scanners fail) and SARIF `executionSuccessful` is `false`. Use `--fail-on-incomplete` in CI to fail builds on partial coverage.
+
+The composite Action applies `fail-on-incomplete: 'true'` by default in scan mode. A dependency scan with offline advisory lookups fails that check because advisory coverage was unavailable. Use `ignore-project-config: 'true'` with a trusted CI policy. The Action uses a workspace-relative `sarif-file` and preserves existing reports when `overwrite: 'false'`. Legacy `check` still writes SARIF to stdout by default. Use `check --output sarif --output-file results.sarif` to write through the same guarded output path.
 
 ### Configuration
 
