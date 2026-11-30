@@ -30,6 +30,8 @@ import {
   ScanReport,
 } from './scanContext';
 import { ScannerRegistry } from './scannerRegistry';
+import { FileOutcomeRecord, FileOutcomes, fileIdentity, summarizeFileOutcomes } from './fileCoverage';
+import { createSourceAcquisition } from './sourceAcquisition';
 import { SECURETRAIL_VERSION } from '../version';
 
 export const ENGINE_VERSION = SECURETRAIL_VERSION;
@@ -194,6 +196,7 @@ export class ScanEngine {
       maxFileSizeBytes: config.maxFileSizeBytes,
       maxFiles: config.maxFiles,
       abortSignal: options.abortSignal,
+      collectFileOutcomes: true,
     });
 
     const sharedCache = {
@@ -228,6 +231,7 @@ export class ScanEngine {
     const scannerResults: ScannerExecutionResult[] = [];
     const allNormalizedFindings: Finding[] = [];
     const analyzedCountByScanner = new Map<string, number>();
+    const outcomesByScanner = new Map<string, FileOutcomes>();
 
     // Execute scanners with bounded concurrency.
     // On larger repositories (>= 200 files), run fast non-AST scanners (secrets, dependencies)
@@ -251,12 +255,18 @@ export class ScanEngine {
 
     try {
       for (const batch of scannerBatches) {
+        const acquisition = batch.some(scanner => scanner.id === 'environment') &&
+          batch.some(scanner => scanner.id === 'sast')
+          ? createSourceAcquisition(sharedCache.pathCache)
+          : undefined;
+        const batchContext = acquisition ? { ...context, acquireSource: acquisition.acquire } : context;
         const batchResults = await Promise.all(
-          batch.map((scanner) => this.executeScanner(scanner, context))
-        );
+          batch.map((scanner) => this.executeScanner(scanner, batchContext))
+        ).finally(() => acquisition?.close());
 
-        for (const { execResult, rawFindings, knownSecrets, analyzedFilesCount } of batchResults) {
+        for (const { execResult, rawFindings, knownSecrets, analyzedFilesCount, fileOutcomes } of batchResults) {
           scannerResults.push(execResult);
+          if (fileOutcomes) outcomesByScanner.set(execResult.scannerId, fileOutcomes);
           if (analyzedFilesCount !== undefined) {
             analyzedCountByScanner.set(execResult.scannerId, analyzedFilesCount);
           }
@@ -303,6 +313,7 @@ export class ScanEngine {
         (d) =>
           d.code === 'PERMISSION_DENIED' ||
           d.code === 'READ_ERROR' ||
+          d.code === 'PATH_OUTSIDE_ROOT' ||
           d.code === 'MAX_FILES_REACHED' ||
           d.code === 'FILE_TOO_LARGE'
       );
@@ -358,6 +369,20 @@ export class ScanEngine {
     const allScannersComplete = scannerResults.every(
       (r) => r.status === 'success' && (r.coverage ? r.coverage.isComplete : true)
     );
+    let exactOutcomes: ReturnType<typeof summarizeFileOutcomes> | undefined;
+    if (scannerResults.length > 0 && scannerResults.every(r => outcomesByScanner.has(r.scannerId))) {
+      const discovery = walkResult.fileOutcomes ?? new Map<string, FileOutcomeRecord>();
+      const observed = new Set([...outcomesByScanner.values()].flatMap(outcomes => [...outcomes.keys()]));
+      for (const file of walkResult.unsupportedFiles ?? []) {
+        const id = fileIdentity(projectRoot, file);
+        if (!observed.has(id)) discovery.set(id, { outcome: 'unsupported', reason: 'UNSUPPORTED_FILE_TYPE' });
+      }
+      for (const file of walkResult.files) {
+        const id = fileIdentity(projectRoot, file);
+        if (!observed.has(id)) discovery.set(id, { outcome: 'skipped', reason: 'NO_ELIGIBLE_SCANNER', eligible: false });
+      }
+      exactOutcomes = summarizeFileOutcomes([discovery, ...outcomesByScanner.values()]);
+    }
     const coverage = {
       discoveredFiles:
         walkResult.files.length +
@@ -379,6 +404,15 @@ export class ScanEngine {
       ...(excludedDirsMatched.length > 0 ? { excludedDirsMatched } : {}),
       ...(Object.keys(scannerCoverageMap).length > 0 ? { scanners: scannerCoverageMap } : {}),
       isComplete: overallStatus === 'success' && allScannersComplete,
+      ...(exactOutcomes ? {
+        fileOutcomes: exactOutcomes,
+        discoveredFiles: exactOutcomes.observedFiles,
+        analyzedFiles: exactOutcomes.analyzedFiles,
+        unsupportedFiles: exactOutcomes.unsupportedFiles,
+        excludedFiles: exactOutcomes.excludedFiles,
+        timedOutFiles: exactOutcomes.timedOutFiles,
+        cancelledFiles: exactOutcomes.cancelledFiles,
+      } : {}),
     };
 
     const runRisk = options.risk ?? config.risk?.enabled ?? false;
@@ -422,8 +456,10 @@ export class ScanEngine {
     rawFindings: RawFinding[];
     knownSecrets: string[];
     analyzedFilesCount?: number;
+    fileOutcomes?: FileOutcomes;
   }> {
     const start = Date.now();
+    let snapshotFileOutcomes: Parameters<NonNullable<ScanContext['registerFileOutcomes']>>[0] | undefined;
     const deadlineAt = start + context.config.scannerTimeoutMs;
     try {
       const { output } = await runWithCancellationAndTimeout(
@@ -433,6 +469,7 @@ export class ScanEngine {
             abortSignal: signal,
             deadlineAt,
             onPartialFinding,
+            registerFileOutcomes: snapshot => { snapshotFileOutcomes = snapshot; },
           }),
         scanner.id,
         context.config.scannerTimeoutMs,
@@ -447,20 +484,24 @@ export class ScanEngine {
       const hitDeadline =
         Boolean(output.partial) &&
         (Date.now() >= deadlineAt || diagnostics.some((d) => d.code === 'SCANNER_TIMEOUT'));
+      const fileOutcomes = output.fileOutcomes ? summarizeFileOutcomes([output.fileOutcomes]) : undefined;
       const wasCancelled = Boolean(context.abortSignal?.aborted);
       const status = wasCancelled
         ? 'cancelled'
         : hitDeadline
           ? 'timedOut'
-          : output.partial || hasFileErrors
+          : output.partial || hasFileErrors || diagnostics.some(d => d.code?.endsWith('_SCANNER_DISABLED')) || Boolean(fileOutcomes && (
+              fileOutcomes.partiallyAnalyzedFiles || fileOutcomes.failedFiles || fileOutcomes.timedOutFiles ||
+              fileOutcomes.cancelledFiles || fileOutcomes.unsupportedFiles || fileOutcomes.skippedFiles
+            ))
             ? 'partial'
             : 'success';
 
-      const scannerEligible = output.eligibleFilesCount ?? output.analyzedFilesCount ?? 0;
-      const scannerAnalyzed = output.analyzedFilesCount ?? scannerEligible;
-      const scannerUnsupported = output.unsupportedFilesCount ?? 0;
-      const scannerTimedOut = output.timedOutFilesCount ?? 0;
-      const scannerCancelled = output.cancelledFilesCount ?? 0;
+      const scannerEligible = fileOutcomes?.eligibleFiles ?? output.eligibleFilesCount ?? output.analyzedFilesCount ?? 0;
+      const scannerAnalyzed = fileOutcomes?.analyzedFiles ?? output.analyzedFilesCount ?? scannerEligible;
+      const scannerUnsupported = output.unsupportedFilesCount ?? fileOutcomes?.unsupportedFiles ?? 0;
+      const scannerTimedOut = fileOutcomes?.timedOutFiles ?? output.timedOutFilesCount ?? 0;
+      const scannerCancelled = fileOutcomes?.cancelledFiles ?? output.cancelledFilesCount ?? 0;
       const scannerComplete =
         status === 'success' &&
         scannerTimedOut === 0 &&
@@ -484,6 +525,7 @@ export class ScanEngine {
             ...(scannerTimedOut > 0 ? { timedOutFiles: scannerTimedOut } : {}),
             ...(scannerCancelled > 0 ? { cancelledFiles: scannerCancelled } : {}),
             isComplete: scannerComplete,
+            ...(fileOutcomes ? { fileOutcomes } : {}),
           },
           ...(hitDeadline
             ? { error: `Scanner "${scanner.id}" timed out after ${context.config.scannerTimeoutMs}ms` }
@@ -494,6 +536,7 @@ export class ScanEngine {
         rawFindings: output.findings,
         knownSecrets: output.knownSecrets ?? [],
         analyzedFilesCount: output.analyzedFilesCount,
+        fileOutcomes: output.fileOutcomes,
       };
     } catch (err) {
       const durationMs = Date.now() - start;
@@ -506,6 +549,8 @@ export class ScanEngine {
           : [];
 
       const status = isTimeout ? 'timedOut' : isCancelled ? 'cancelled' : 'failed';
+      const interruptedOutcomes = snapshotFileOutcomes?.(status);
+      const fileOutcomes = interruptedOutcomes ? summarizeFileOutcomes([interruptedOutcomes]) : undefined;
       const diagCode = isTimeout
         ? err.code
         : isCancelled
@@ -532,8 +577,18 @@ export class ScanEngine {
             },
           ],
           error: safeError,
+          ...(fileOutcomes ? { coverage: {
+            eligibleFiles: fileOutcomes.eligibleFiles,
+            analyzedFiles: fileOutcomes.analyzedFiles,
+            unsupportedFiles: fileOutcomes.unsupportedFiles,
+            timedOutFiles: fileOutcomes.timedOutFiles,
+            cancelledFiles: fileOutcomes.cancelledFiles,
+            isComplete: false,
+            fileOutcomes,
+          } } : {}),
         },
         rawFindings: preservedFindings,
+        fileOutcomes: interruptedOutcomes,
         knownSecrets: [],
       };
     }

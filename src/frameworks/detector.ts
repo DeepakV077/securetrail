@@ -4,14 +4,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Framework } from '../types';
+import { assertCurrentContainment, readFileSafe, resolveCanonicalPath, resolveWithinRoot } from '../utils/filesystem/safeFs';
 
 export function detectFramework(root: string): Framework {
-  const pkgPath = path.join(root, 'package.json');
-  if (!fs.existsSync(pkgPath)) return 'unknown';
+  const { content } = readFileSafe('package.json', root);
+  if (content === undefined) return 'unknown';
 
   let pkg: Record<string, unknown>;
   try {
-    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as unknown;
+    const parsed = JSON.parse(content) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return 'unknown';
     }
@@ -65,12 +66,12 @@ export function detectFramework(root: string): Framework {
  * and returns each sub-package that has its own .env file.
  */
 export function findWorkspaceRoots(root: string): string[] {
-  const pkgPath = path.join(root, 'package.json');
-  if (!fs.existsSync(pkgPath)) return [root];
+  const { content } = readFileSafe('package.json', root);
+  if (content === undefined) return [root];
 
   let pkg: Record<string, unknown>;
   try {
-    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as unknown;
+    const parsed = JSON.parse(content) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return [root];
     }
@@ -80,26 +81,35 @@ export function findWorkspaceRoots(root: string): string[] {
   }
 
   const workspaces: string[] = [];
+  const canonicalRoot = resolveCanonicalPath(root);
 
   // npm/yarn workspaces: { "workspaces": ["packages/*", "apps/*"] }
   const ws = pkg.workspaces;
-  const patterns: string[] = Array.isArray(ws)
+  const patterns: unknown[] = Array.isArray(ws)
     ? ws
     : Array.isArray((ws as Record<string, unknown>)?.packages)
       ? ((ws as Record<string, string[]>).packages)
       : [];
 
   for (const pattern of patterns) {
+    if (typeof pattern !== 'string') continue;
     // Expand simple glob patterns like "packages/*"
     const base = pattern.replace(/\/\*$/, '');
-    const baseDir = path.join(root, base);
-    if (!fs.existsSync(baseDir)) continue;
-
-    for (const entry of fs.readdirSync(baseDir)) {
-      const sub = path.join(baseDir, entry);
-      if (fs.statSync(sub).isDirectory()) {
+    try {
+      const baseDir = resolveWithinRoot(canonicalRoot, base);
+      assertCurrentContainment(canonicalRoot, baseDir);
+      const before = fs.lstatSync(baseDir);
+      const entries = fs.readdirSync(baseDir, { withFileTypes: true });
+      assertCurrentContainment(canonicalRoot, baseDir);
+      const after = fs.lstatSync(baseDir);
+      if (before.dev !== after.dev || before.ino !== after.ino || !after.isDirectory()) continue;
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        const sub = resolveWithinRoot(canonicalRoot, path.join(baseDir, entry.name));
         workspaces.push(sub);
       }
+    } catch {
+      // Ignore missing, unreadable and out-of-root workspace paths.
     }
   }
 

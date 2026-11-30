@@ -4,8 +4,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { SUPPORTED_FRAMEWORKS } from '../../types';
-import { decodeTextBuffer } from '../../utils/filesystem/fileClassifier';
-import { loadIgnoreList } from '../../utils/ignoreConfig';
+import { readFileSafe, resolveCanonicalPath } from '../../utils/filesystem/safeFs';
+import { loadIgnoreList } from '../../utils/projectIgnoreFile';
 import { ConfigError } from '../errors/scanErrors';
 import { DEFAULT_SCAN_CONFIG, SecureTrailConfig } from './defaultConfig';
 
@@ -97,10 +97,11 @@ const ALLOWED_RISK_KEYS = new Set<string>([
   'minPriority',
 ]);
 
-function assertNoUnsafeKeys(value: unknown, pathPrefix: string, configPath?: string): void {
+function assertNoUnsafeKeys(value: unknown, pathPrefix: string, configPath?: string, depth = 0): void {
+  if (depth > 32) throw new ConfigError('Configuration nesting exceeds 32 levels.', configPath);
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      assertNoUnsafeKeys(value[i], `${pathPrefix}[${i}]`, configPath);
+      assertNoUnsafeKeys(value[i], `${pathPrefix}[${i}]`, configPath, depth + 1);
     }
     return;
   }
@@ -115,7 +116,7 @@ function assertNoUnsafeKeys(value: unknown, pathPrefix: string, configPath?: str
       }
       const child = (value as Record<string, unknown>)[key];
       const nextPrefix = pathPrefix ? `${pathPrefix}.${key}` : key;
-      assertNoUnsafeKeys(child, nextPrefix, configPath);
+      assertNoUnsafeKeys(child, nextPrefix, configPath, depth + 1);
     }
   }
 }
@@ -454,22 +455,31 @@ export function loadScanConfig(
   const ignorePatterns = options.ignoreProjectConfig ? [] : loadIgnoreList(absRoot);
 
   let fileConfig: Partial<SecureTrailConfig> = {};
-  const candidatePath = options.configPath
-    ? path.resolve(absRoot, options.configPath)
-    : options.ignoreProjectConfig
-      ? undefined
-      : CONFIG_FILENAMES.map((f) => path.join(absRoot, f)).find((p) => fs.existsSync(p));
+  let candidatePath: string | undefined;
+  try {
+    candidatePath = options.configPath
+      ? path.resolve(absRoot, options.configPath)
+      : options.ignoreProjectConfig
+        ? undefined
+        : CONFIG_FILENAMES.map(f => path.join(absRoot, f))
+          .find(p => fs.lstatSync(p, { throwIfNoEntry: false }) !== undefined);
+  } catch {
+    throw new ConfigError('Unable to inspect project configuration.');
+  }
 
   if (candidatePath) {
     if (!fs.existsSync(candidatePath)) {
       throw new ConfigError(`Config file not found: ${candidatePath}`, candidatePath);
     }
     try {
-      const decoded = decodeTextBuffer(fs.readFileSync(candidatePath));
-      if (!decoded.ok || decoded.content === undefined) {
-        throw new ConfigError(decoded.message ?? 'Unable to decode config file as text', candidatePath);
+      // An explicitly selected configuration can reside outside the scan root.
+      const readPath = options.configPath ? resolveCanonicalPath(candidatePath) : candidatePath;
+      const readRoot = options.configPath ? path.dirname(readPath) : absRoot;
+      const result = readFileSafe(readPath, readRoot);
+      if (!result.ok || result.content === undefined) {
+        throw new ConfigError(`Unable to read config file (${result.diagnostic?.code ?? 'READ_ERROR'}).`, candidatePath);
       }
-      const parsed = JSON.parse(decoded.content);
+      const parsed = JSON.parse(result.content);
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
         throw new ConfigError('Config file must contain a JSON object', candidatePath);
       }
@@ -478,7 +488,7 @@ export function loadScanConfig(
     } catch (err) {
       if (err instanceof ConfigError) throw err;
       throw new ConfigError(
-        `Invalid JSON in config file: ${(err as Error).message}`,
+        'Invalid JSON in config file.',
         candidatePath
       );
     }

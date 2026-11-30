@@ -5,7 +5,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PathBoundaryError } from '../../core/errors/scanErrors';
+import { FileOutcomeRecord } from '../../core/engine/fileCoverage';
 import { compileIgnoreRules } from '../ignoreConfig';
+import { compilePathGlob } from '../globMatcher';
 import {
   decodeTextBuffer,
   hasBinaryMagicBytes,
@@ -40,6 +42,7 @@ export interface WalkOptions {
   maxFileSizeBytes?: number;
   maxFiles?: number;
   abortSignal?: AbortSignal;
+  collectFileOutcomes?: boolean;
 }
 
 export interface WalkResult {
@@ -52,6 +55,7 @@ export interface WalkResult {
   oversizedFilesSkipped?: number;
   readFailures?: number;
   excludedDirsMatched?: string[];
+  fileOutcomes?: Map<string, FileOutcomeRecord>;
 }
 
 export interface SafeReadResult {
@@ -72,6 +76,17 @@ export function createPathResolutionCache(): PathResolutionCache {
 
 export const DEFAULT_MAX_FILE_SIZE_BYTES = 1024 * 1024; // 1 MB
 export const DEFAULT_MAX_FILES = 10_000;
+
+export function assertCurrentContainment(root: string, target: string): void {
+  // Compare against the original canonical root. Re-resolving the root
+  // would not detect a replacement at the same path, and an escaped leaf
+  // is rejected even when the root itself was replaced by a link.
+  const current = fs.realpathSync.native(target);
+  const rel = path.relative(root, current);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    throw new PathBoundaryError(path.relative(root, target), 'Path changed or escapes project root');
+  }
+}
 
 /**
  * Resolve the canonical (realpath) form of a path, falling back to path.resolve
@@ -104,7 +119,15 @@ export function resolveWithinRoot(
   targetPath: string,
   cache?: PathResolutionCache
 ): string {
-  const realRoot = resolveCanonicalPath(root, cache?.rootRealpaths);
+  return resolveContainedPath(resolveCanonicalPath(root, cache?.rootRealpaths), targetPath, cache).resolved;
+}
+
+function resolveContainedPath(
+  realRoot: string,
+  targetPath: string,
+  cache?: PathResolutionCache,
+  verifyBeforeRead = false
+): { resolved: string; initialStat?: fs.Stats } {
   const candidate = path.isAbsolute(targetPath)
     ? path.resolve(targetPath)
     : path.resolve(realRoot, targetPath);
@@ -124,9 +147,12 @@ export function resolveWithinRoot(
     if (parentRel.startsWith('..') || path.isAbsolute(parentRel)) {
       throw new PathBoundaryError(targetPath, 'Target path escapes project root');
     }
+    const resolved = path.join(realParent, path.basename(candidate));
+    const samePath = resolved === candidate;
+    if (verifyBeforeRead && samePath) assertCurrentContainment(realRoot, candidate);
     const stat = fs.lstatSync(candidate);
     if (!stat.isSymbolicLink()) {
-      return path.join(realParent, path.basename(candidate));
+      return verifyBeforeRead && samePath ? { resolved, initialStat: stat } : { resolved };
     }
   } catch (err) {
     if (err instanceof PathBoundaryError) throw err;
@@ -139,7 +165,7 @@ export function resolveWithinRoot(
     if (realRel.startsWith('..') || path.isAbsolute(realRel)) {
       throw new PathBoundaryError(targetPath, 'Symlink target escapes project root');
     }
-    return realCandidate;
+    return { resolved: realCandidate };
   } catch (err) {
     if (err instanceof PathBoundaryError) throw err;
     const fallbackCandidate = realParent
@@ -149,7 +175,7 @@ export function resolveWithinRoot(
     if (fallbackRel.startsWith('..') || path.isAbsolute(fallbackRel)) {
       throw new PathBoundaryError(targetPath, 'Target path escapes project root');
     }
-    return fallbackCandidate;
+    return { resolved: fallbackCandidate };
   }
 }
 
@@ -178,15 +204,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       return (relPosix: string) => relPosix.endsWith(suffix);
     }
     if (normPat.includes('*')) {
-      const reStr =
-        '^' +
-        normPat
-          .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-          .replace(/\*\*/g, '.*')
-          .replace(/\*/g, '[^/]*') +
-        '$';
-      const re = new RegExp(reStr);
-      return (relPosix: string) => re.test(relPosix);
+      return compilePathGlob(normPat, { question: true });
     }
     return (relPosix: string) => relPosix === normPat || relPosix.endsWith('/' + normPat);
   });
@@ -196,6 +214,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
 
   const files: string[] = [];
   const unsupportedFiles: string[] = [];
+  const fileOutcomes = options.collectFileOutcomes ? new Map<string, FileOutcomeRecord>() : undefined;
   const diagnostics: FileDiagnostic[] = ignoreMatcher.diagnostics.map((d) => ({
     file: '.securetrailignore',
     code: d.code,
@@ -219,13 +238,21 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
 
     let entries: fs.Dirent[];
     try {
+      assertCurrentContainment(realRoot, dir);
+      const before = fs.lstatSync(dir);
       entries = await fs.promises.readdir(dir, { withFileTypes: true });
+      assertCurrentContainment(realRoot, dir);
+      const after = fs.lstatSync(dir);
+      if (before.dev !== after.dev || before.ino !== after.ino || !after.isDirectory()) {
+        throw new Error('Directory changed during traversal');
+      }
     } catch (err) {
       readFailures++;
       const code = (err as NodeJS.ErrnoException).code;
       diagnostics.push({
         file: path.relative(realRoot, dir) || '.',
-        code: code === 'EACCES' || code === 'EPERM' ? 'PERMISSION_DENIED' : 'READ_ERROR',
+        code: err instanceof PathBoundaryError ? 'PATH_OUTSIDE_ROOT'
+          : code === 'EACCES' || code === 'EPERM' ? 'PERMISSION_DENIED' : 'READ_ERROR',
         message: `Cannot read directory: ${(err as Error).message}`,
       });
       return;
@@ -239,7 +266,15 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       if (pendingFiles.length === 0) return;
       const batchSize = 16;
       for (let i = 0; i < pendingFiles.length; i += batchSize) {
-        if (abortSignal?.aborted || files.length >= maxFiles) break;
+        if (abortSignal?.aborted) break;
+        if (files.length >= maxFiles) {
+          diagnostics.push({
+            file: path.relative(realRoot, dir) || '.',
+            code: 'MAX_FILES_REACHED',
+            message: `Stopped traversal after reaching maxFiles limit (${maxFiles})`,
+          });
+          break;
+        }
         const slice = pendingFiles.slice(i, i + batchSize);
         const stats = await Promise.all(
           slice.map(async ({ fullPath, relPosix }) => {
@@ -263,6 +298,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
           }
           if (item.err || !item.stat) {
             const code = (item.err as NodeJS.ErrnoException)?.code;
+            fileOutcomes?.set(item.relPosix, { outcome: 'failed', reason: code ?? 'READ_ERROR' });
             diagnostics.push({
               file: item.relPosix,
               code: code === 'EACCES' || code === 'EPERM' ? 'PERMISSION_DENIED' : 'READ_ERROR',
@@ -300,6 +336,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
               excludedDirsMatchedSet.add(relPosix);
             } else {
               excludedFilesCount++;
+              if (entry.isFile()) fileOutcomes?.set(relPosix, { outcome: 'excluded', reason: 'IGNORE_RULE' });
             }
             continue;
           }
@@ -364,15 +401,21 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
     await flushPendingFiles();
   }
 
-  async function isBinaryFileByMagic(fullPath: string): Promise<boolean> {
+  async function isBinaryFileByMagic(fullPath: string, initial: fs.Stats): Promise<boolean> {
     let fh: fs.promises.FileHandle | undefined;
     try {
-      fh = await fs.promises.open(fullPath, 'r');
+      assertCurrentContainment(realRoot, fullPath);
+      const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0);
+      fh = await fs.promises.open(fullPath, flags);
+      const opened = await fh.stat();
+      assertCurrentContainment(realRoot, fullPath);
+      if (!opened.isFile() || opened.dev !== initial.dev || opened.ino !== initial.ino) {
+        throw new Error('File changed during binary classification');
+      }
       const buf = Buffer.alloc(8192);
       const { bytesRead } = await fh.read(buf, 0, 8192, 0);
+      assertCurrentContainment(realRoot, fullPath);
       return hasBinaryMagicBytes(buf.subarray(0, bytesRead));
-    } catch {
-      return false;
     } finally {
       if (fh) {
         await fh.close().catch(() => undefined);
@@ -383,6 +426,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
   async function handleFile(fullPath: string, relPosix: string, stat: fs.Stats): Promise<void> {
     if ((options.skipBinaryFiles ?? true) && isKnownBinaryExtension(fullPath)) {
       binaryFilesSkipped++;
+      fileOutcomes?.set(relPosix, { outcome: 'unsupported', reason: 'BINARY_FILE_SKIPPED' });
       return;
     }
 
@@ -390,6 +434,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       const gen = isGeneratedArtifactFile(fullPath);
       if (gen.isGenerated) {
         skippedGeneratedFiles++;
+        fileOutcomes?.set(relPosix, { outcome: 'skipped', reason: 'GENERATED_FILE_SKIPPED' });
         diagnostics.push({
           file: relPosix,
           code: 'GENERATED_FILE_SKIPPED',
@@ -399,26 +444,39 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
       }
     }
 
-    if (stat.size > maxFileSizeBytes) {
-      if ((options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
-        binaryFilesSkipped++;
+    if (options.skipBinaryFiles ?? true) {
+      try {
+        if (await isBinaryFileByMagic(fullPath, stat)) {
+          binaryFilesSkipped++;
+          fileOutcomes?.set(relPosix, { outcome: 'unsupported', reason: 'BINARY_FILE_SKIPPED' });
+          diagnostics.push({
+            file: relPosix,
+            code: 'BINARY_FILE_SKIPPED',
+            message: 'Skipped binary file (magic header or NUL bytes detected)',
+          });
+          return;
+        }
+      } catch (err) {
+        readFailures++;
+        fileOutcomes?.set(relPosix, { outcome: 'failed', reason: 'CLASSIFICATION_FAILED' });
+        const code = (err as NodeJS.ErrnoException).code;
+        diagnostics.push({
+          file: relPosix,
+          code: err instanceof PathBoundaryError ? 'PATH_OUTSIDE_ROOT'
+            : code === 'EACCES' || code === 'EPERM' ? 'PERMISSION_DENIED' : 'READ_ERROR',
+          message: 'File could not be safely classified',
+        });
         return;
       }
+    }
+
+    if (stat.size > maxFileSizeBytes) {
       oversizedFilesSkipped++;
+      fileOutcomes?.set(relPosix, { outcome: 'skipped', reason: 'FILE_TOO_LARGE' });
       diagnostics.push({
         file: relPosix,
         code: 'FILE_TOO_LARGE',
         message: `Skipped file exceeding ${maxFileSizeBytes} bytes (${stat.size} bytes)`,
-      });
-      return;
-    }
-
-    if ((options.skipBinaryFiles ?? true) && (await isBinaryFileByMagic(fullPath))) {
-      binaryFilesSkipped++;
-      diagnostics.push({
-        file: relPosix,
-        code: 'BINARY_FILE_SKIPPED',
-        message: 'Skipped binary file (magic header or NUL bytes detected)',
       });
       return;
     }
@@ -449,6 +507,7 @@ export async function walkFilesSafe(root: string, options: WalkOptions = {}): Pr
     oversizedFilesSkipped,
     readFailures,
     excludedDirsMatched: Array.from(excludedDirsMatchedSet).sort(),
+    ...(fileOutcomes ? { fileOutcomes } : {}),
   };
 }
 
@@ -464,15 +523,16 @@ export function readFileSafe(
   filePath: string,
   projectRoot: string,
   maxBytes = DEFAULT_MAX_FILE_SIZE_BYTES,
-  cache?: PathResolutionCache
+  cache?: PathResolutionCache,
+  acquisition?: { active: () => boolean }
 ): SafeReadResult {
   const canonicalRoot = resolveCanonicalPath(projectRoot, cache?.rootRealpaths);
   let fd: number | undefined;
   try {
-    const resolved = resolveWithinRoot(canonicalRoot, filePath, cache);
+    const { resolved, initialStat } = resolveContainedPath(canonicalRoot, filePath, cache, true);
     const relDiagPath = path.relative(canonicalRoot, resolved).replace(/\\/g, '/');
-
-    const preStat = fs.lstatSync(resolved);
+    if (!initialStat) assertCurrentContainment(canonicalRoot, resolved);
+    const preStat = initialStat ?? fs.lstatSync(resolved);
     if (preStat.isSymbolicLink()) {
       return {
         ok: false,
@@ -514,6 +574,7 @@ export function readFileSafe(
 
     fd = fs.openSync(resolved, openFlags);
     const fdStat = fs.fstatSync(fd);
+    assertCurrentContainment(canonicalRoot, resolved);
     if (!fdStat.isFile()) {
       return {
         ok: false,
@@ -554,6 +615,7 @@ export function readFileSafe(
     const chunks: Buffer[] = [];
     let totalBytes = 0;
     while (totalBytes <= maxBytes) {
+      if (acquisition && !acquisition.active()) throw new Error('Source acquisition interrupted');
       const remaining = maxBytes + 1 - totalBytes;
       const hint = totalBytes === 0 ? Math.max(fdStat.size + 1, 256) : 65_536;
       const toRead = Math.min(65_536, remaining, hint);
@@ -576,6 +638,17 @@ export function readFileSafe(
     }
 
     const buf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, totalBytes);
+    assertCurrentContainment(canonicalRoot, resolved);
+    if (acquisition) {
+      const finalFd = fs.fstatSync(fd);
+      const finalPath = fs.lstatSync(resolved);
+      const sameObservation = (stat: fs.Stats): boolean =>
+        stat.isFile() && stat.dev === fdStat.dev && stat.ino === fdStat.ino &&
+        stat.size === fdStat.size && stat.mtimeMs === fdStat.mtimeMs && stat.ctimeMs === fdStat.ctimeMs;
+      if (!sameObservation(finalFd) || !sameObservation(finalPath) || totalBytes !== fdStat.size) {
+        throw new Error('Source changed during acquisition');
+      }
+    }
     const decoded = decodeTextBuffer(buf);
     if (!decoded.ok || decoded.content === undefined) {
       return {

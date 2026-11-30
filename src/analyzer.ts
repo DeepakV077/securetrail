@@ -4,12 +4,12 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { parseEnvFile, getPrimaryEnvFile, compareEnvAndExample } from './parser/envFileParser';
+import { parseEnvFile, getPrimaryEnvFile, compareParsedEnvAndExample } from './parser/envFileParser';
 import { scanSourceFiles } from './scanner/sourceScanner';
 import { detectFramework } from './frameworks/detector';
 import { applyFrameworkRules } from './frameworks/rules';
 import { checkGitignore, detectExposedSecrets } from './security';
-import { loadIgnoreList } from './utils/ignoreConfig';
+import { loadIgnoreList } from './utils/projectIgnoreFile';
 import { AnalysisResult, EnvVar, EnvUsage, ScanOptions } from './types';
 
 // True OS/shell globals — never in .env, never flag as missing
@@ -27,20 +27,21 @@ export async function analyze(options: ScanOptions): Promise<AnalysisResult> {
 
   // ── 1. Parse env file ──────────────────────────────────────────────────────
   const envFilePath = getPrimaryEnvFile(root, options.envFile);
-  const { vars: declaredVars, duplicates } = parseEnvFile(envFilePath);
+  const { vars: declaredVars, duplicates } = parseEnvFile(envFilePath, options.envFile ? undefined : root);
 
   // ── 2. Parse .env.example and compute mismatches ───────────────────────────
   const examplePath = options.envExampleFile
     ? path.resolve(root, options.envExampleFile)
     : path.join(root, '.env.example');
 
-  const exampleMismatches = fs.existsSync(examplePath)
-    ? compareEnvAndExample(envFilePath, examplePath)
+  const exampleExists = fs.existsSync(examplePath);
+  const { vars: exampleVars } = parseEnvFile(examplePath, options.envExampleFile ? undefined : root);
+  const exampleMismatches = exampleExists
+    ? compareParsedEnvAndExample(envFilePath, examplePath, declaredVars, exampleVars)
     : [];
 
   // Merge example vars (keys not already in declared) for analysis
   const declaredKeys = new Set(declaredVars.map((v) => v.key));
-  const { vars: exampleVars } = parseEnvFile(examplePath);
   for (const ev of exampleVars) {
     if (!declaredKeys.has(ev.key)) {
       declaredVars.push({ ...ev, value: undefined });

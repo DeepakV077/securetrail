@@ -13,7 +13,7 @@ import { ReportingEngine } from '../../src/reporting';
 import { OsvProvider } from '../../src/scanners/dependencies/providers/osvProvider';
 import { scanGitHistory } from '../../src/scanners/secrets/detectors/gitHistoryScanner';
 import { SecretScanner } from '../../src/scanners/secrets';
-import { inspectGitContext } from '../../src/utils/git/gitContext';
+import { buildSafeGitEnv, inspectGitContext } from '../../src/utils/git/gitContext';
 
 const CLI_PATH = path.resolve(__dirname, '../../dist/cli.js');
 
@@ -31,10 +31,9 @@ describe('M12.1 Security, Reliability, Performance & Accuracy', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
-    for (const d of tempDirs) {
+    for (const d of tempDirs.splice(0)) {
       fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
     }
-    tempDirs.length = 0;
   });
 
   test('1. P0 Security: malicious core.fsmonitor in .git/config never executes during gitContext or gitHistory', async () => {
@@ -46,15 +45,19 @@ describe('M12.1 Security, Reliability, Performance & Accuracy', () => {
     });
     tempDirs.push(dir);
 
-    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' });
-    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, stdio: 'ignore' });
-    execFileSync('git', ['config', 'user.name', 'Test User'], { cwd: dir, stdio: 'ignore' });
-    execFileSync('git', ['add', '.gitignore', 'tracked.ts', 'file with spaces.ts'], { cwd: dir, stdio: 'ignore' });
-    execFileSync('git', ['commit', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
+    const git = (...args: string[]): void => {
+      execFileSync('git', [
+        '-c', 'user.email=test@example.com', '-c', 'user.name=Test User',
+        '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=disabled-hooks', ...args,
+      ], { cwd: dir, env: buildSafeGitEnv(), stdio: 'ignore' });
+    };
+    git('init');
+    git('add', '.gitignore', 'tracked.ts', 'file with spaces.ts');
+    git('commit', '-m', 'init');
 
     const markerPath = path.join(dir, 'fsmonitor_pwned.txt').replace(/\\/g, '/');
     const maliciousCmd = `${process.execPath.replace(/\\/g, '/')} -e "require('fs').writeFileSync('${markerPath}','pwned')"`;
-    execFileSync('git', ['config', 'core.fsmonitor', maliciousCmd], { cwd: dir, stdio: 'ignore' });
+    git('config', 'core.fsmonitor', maliciousCmd);
 
     const gitCtx = await inspectGitContext(dir, ['tracked.ts', 'ignored.env', 'file with spaces.ts']);
     expect(gitCtx.isGitRepo).toBe(true);

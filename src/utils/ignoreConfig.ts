@@ -1,5 +1,4 @@
-import * as fs from 'fs';
-import * as path from 'path';
+import { compilePathGlob } from './globMatcher';
 
 export interface IgnoreRuleDiagnostic {
   pattern: string;
@@ -13,7 +12,7 @@ export interface CompiledIgnoreRule {
   dirOnly: boolean;
   anchored: boolean;
   prefixLiteral?: string;
-  regex: RegExp;
+  matches: (value: string) => boolean;
 }
 
 export interface CompiledIgnoreMatcher {
@@ -21,36 +20,6 @@ export interface CompiledIgnoreMatcher {
   diagnostics: IgnoreRuleDiagnostic[];
   isIgnored: (relPosixPath: string, name: string, isDirectory: boolean) => boolean;
   hasPotentialNegationUnder: (relDirPosix: string) => boolean;
-}
-
-function escapeRegexChar(ch: string): string {
-  return /[.+^${}()|[\]\\]/.test(ch) ? `\\${ch}` : ch;
-}
-
-function globToRegexSource(pattern: string): string {
-  let out = '';
-  let i = 0;
-  while (i < pattern.length) {
-    if (pattern[i] === '*' && pattern[i + 1] === '*') {
-      if (pattern[i + 2] === '/') {
-        out += '(?:.+/)?';
-        i += 3;
-      } else {
-        out += '.*';
-        i += 2;
-      }
-    } else if (pattern[i] === '*') {
-      out += '[^/]*';
-      i += 1;
-    } else if (pattern[i] === '?') {
-      out += '[^/]';
-      i += 1;
-    } else {
-      out += escapeRegexChar(pattern[i]);
-      i += 1;
-    }
-  }
-  return out;
 }
 
 function isRootEscapingPattern(pattern: string): boolean {
@@ -103,10 +72,9 @@ export function compileIgnoreRules(patterns: readonly string[]): CompiledIgnoreM
     if (!pat) continue;
 
     const anchored = hasLeadingSlash || pat.includes('/');
-    const globSrc = globToRegexSource(pat);
-    const regex = anchored
-      ? new RegExp(`^${globSrc}(?:/.*)?$`)
-      : new RegExp(`(?:^|/)${globSrc}(?:/.*)?$`);
+    const matches = compilePathGlob(pat, {
+      unanchored: !anchored, descendants: true, question: true, optionalDirectory: true,
+    });
 
     const prefixLiteral = !pat.includes('*') && !pat.includes('?') ? pat : undefined;
 
@@ -116,7 +84,7 @@ export function compileIgnoreRules(patterns: readonly string[]): CompiledIgnoreM
       dirOnly,
       anchored,
       prefixLiteral,
-      regex,
+      matches,
     });
   }
 
@@ -125,9 +93,9 @@ export function compileIgnoreRules(patterns: readonly string[]): CompiledIgnoreM
       const slashIdx = relPosix.lastIndexOf('/');
       if (slashIdx === -1) return false;
       const parentDir = relPosix.slice(0, slashIdx);
-      return rule.regex.test(parentDir);
+      return rule.matches(parentDir);
     }
-    return rule.regex.test(relPosix);
+    return rule.matches(relPosix);
   }
 
   return {
@@ -148,7 +116,7 @@ export function compileIgnoreRules(patterns: readonly string[]): CompiledIgnoreM
       if (!normDir) return false;
       for (const rule of rules) {
         if (!rule.negated) continue;
-        if (rule.regex.test(normDir)) return true;
+        if (rule.matches(normDir)) return true;
         if (!rule.anchored) return true;
         if (rule.prefixLiteral) {
           if (
@@ -165,18 +133,4 @@ export function compileIgnoreRules(patterns: readonly string[]): CompiledIgnoreM
       return false;
     },
   };
-}
-
-/**
- * Load ignore patterns from .securetrailignore in root (distinct from .gitignore).
- * Preserves CRLF/LF, spaces, Unicode, glob, and negation rules.
- */
-export function loadIgnoreList(root: string): string[] {
-  const ignorePath = path.join(root, '.securetrailignore');
-  if (!fs.existsSync(ignorePath)) return [];
-  return fs
-    .readFileSync(ignorePath, 'utf-8')
-    .split(/\r\n|\r|\n/)
-    .map((l) => l.replace(/^\uFEFF/, '').trim())
-    .filter((l) => l && !l.startsWith('#'));
 }

@@ -2,6 +2,7 @@
 // Distinguishes binary assets (PNG, JPEG, WebP, WOFF2, etc.) from text-based files
 // (SVG, XML, JSON, JS/TS, CSS, HTML) before size-limit or text-scanning checks.
 
+import { isUtf8 } from 'node:buffer';
 import * as path from 'path';
 
 export const KNOWN_BINARY_EXTENSIONS = new Set([
@@ -111,6 +112,17 @@ export interface DecodeTextResult {
   message?: string;
 }
 
+function decodeUtf8(payload: Buffer, encoding: 'utf-8' | 'utf-8-bom'): DecodeTextResult {
+  if (!isUtf8(payload)) {
+    return {
+      ok: false,
+      errorCode: 'UNSUPPORTED_ENCODING',
+      message: 'Invalid UTF-8 byte sequence',
+    };
+  }
+  return { ok: true, content: payload.toString('utf-8'), encoding };
+}
+
 /**
  * Decode a raw file buffer into text while handling UTF-8, UTF-8 BOM, UTF-16 LE BOM,
  * and UTF-16 BE BOM. Rejects true binary files (magic headers or NUL bytes) and
@@ -132,7 +144,7 @@ export function decodeTextBuffer(buf: Buffer): DecodeTextResult {
         message: 'Binary NUL bytes detected in file',
       };
     }
-    return { ok: true, content: payload.toString('utf-8'), encoding: 'utf-8-bom' };
+    return decodeUtf8(payload, 'utf-8-bom');
   }
 
   // UTF-16 LE BOM: FF FE
@@ -175,5 +187,5 @@ export function decodeTextBuffer(buf: Buffer): DecodeTextResult {
     };
   }
 
-  return { ok: true, content: buf.toString('utf-8'), encoding: 'utf-8' };
+  return decodeUtf8(buf, 'utf-8');
 }

@@ -5,6 +5,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { EnvVar, DuplicateVar, ExampleMismatch } from '../types';
+import { ScanError } from '../core/errors/scanErrors';
+import { readFileSafe, resolveCanonicalPath } from '../utils/filesystem/safeFs';
 
 export interface ParsedEnvFile {
   vars: EnvVar[];
@@ -14,12 +16,16 @@ export interface ParsedEnvFile {
 /**
  * Parse a .env-style file. Returns vars AND any duplicate keys found.
  */
-export function parseEnvFile(filePath: string): ParsedEnvFile {
+export function parseEnvFile(filePath: string, projectRoot?: string): ParsedEnvFile {
   if (!fs.existsSync(filePath)) {
     return { vars: [], duplicates: [] };
   }
 
-  const content = fs.readFileSync(filePath, 'utf-8');
+  const readPath = projectRoot === undefined ? resolveCanonicalPath(filePath) : path.resolve(filePath);
+  const { content, diagnostic } = readFileSafe(readPath, projectRoot ?? path.dirname(readPath));
+  if (content === undefined) {
+    throw new ScanError(diagnostic?.code ?? 'READ_ERROR', 'Unable to read environment file safely.');
+  }
   const lines = content.split('\n');
   const vars: EnvVar[] = [];
 
@@ -71,11 +77,16 @@ export function compareEnvAndExample(
   envPath: string,
   examplePath: string
 ): ExampleMismatch[] {
+  return compareParsedEnvAndExample(envPath, examplePath, parseEnvFile(envPath).vars, parseEnvFile(examplePath).vars);
+}
+
+export function compareParsedEnvAndExample(
+  envPath: string,
+  examplePath: string,
+  envVars: readonly EnvVar[],
+  exampleVars: readonly EnvVar[],
+): ExampleMismatch[] {
   const mismatches: ExampleMismatch[] = [];
-
-  const { vars: envVars } = parseEnvFile(envPath);
-  const { vars: exampleVars } = parseEnvFile(examplePath);
-
   const envKeys = new Map(envVars.map((v) => [v.key, v]));
   const exampleKeys = new Map(exampleVars.map((v) => [v.key, v]));
 

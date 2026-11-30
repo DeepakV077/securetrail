@@ -67,7 +67,7 @@ export function parsePnpmLock(
   for (const raw of lines.slice(0, 20)) {
     const m = raw.match(/^lockfileVersion:\s*(.+)$/);
     if (m) {
-      lockfileVersion = unquote(m[1]);
+      lockfileVersion = unquote(m[1].replace(/\s#.*$/, ''));
       break;
     }
   }
@@ -85,6 +85,12 @@ export function parsePnpmLock(
   }
 
   const majorVer = parseInt(lockfileVersion.split('.')[0], 10);
+  if (!/^\d+(?:\.\d+)*$/.test(lockfileVersion)) {
+    return {
+      packageManager: 'pnpm', lockfileVersion: 'unknown', filePath, relPath, packages: [],
+      malformed: true, error: `Invalid lockfileVersion in ${relPath}`,
+    };
+  }
   if (Number.isNaN(majorVer) || majorVer < 5 || majorVer > 9) {
     return {
       packageManager: 'pnpm',
@@ -109,7 +115,16 @@ export function parsePnpmLock(
     const trimmed = rawLine.trim();
 
     if (indent === 0) {
+      const packageSection = /^(?:packages|snapshots):\s*(.*)$/.exec(trimmed);
+      const inlineValue = packageSection?.[1].replace(/(?:^|\s)#.*$/, '').trim();
+      if (inlineValue && inlineValue !== '{}') {
+        return {
+          packageManager: 'pnpm', lockfileVersion, filePath, relPath, packages: [],
+          unsupported: true, error: `Expected a block mapping for pnpm package inventory in ${relPath}`,
+        };
+      }
       topSection = trimmed.endsWith(':') ? trimmed.slice(0, -1) : null;
+      if (inlineValue === '') topSection = trimmed.slice(0, trimmed.indexOf(':'));
       currentKey = null;
       subSection = null;
       continue;

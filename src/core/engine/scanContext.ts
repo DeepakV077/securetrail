@@ -10,6 +10,8 @@ import { EnvironmentScannerConfig } from '../../scanners/environment/types';
 import { DependencyScannerConfig } from '../../scanners/dependencies/types';
 import { SastScannerConfig } from '../../scanners/sast/types';
 import { RiskAssessmentResult } from '../../risk/types';
+import { FileOutcomes, summarizeFileOutcomes } from './fileCoverage';
+import type { AcquireSource } from './sourceAcquisition';
 
 export type ScannerStatus = 'success' | 'partial' | 'timedOut' | 'cancelled' | 'failed' | 'skipped';
 
@@ -27,9 +29,12 @@ export interface ScannerCoverageSummary {
   timedOutFiles?: number;
   cancelledFiles?: number;
   isComplete: boolean;
+  fileOutcomes?: ReturnType<typeof summarizeFileOutcomes>;
 }
 
 export interface ScannerOutput {
+  /** Complete inventory of this scanner's observed file outcomes, keyed by normalized path. */
+  fileOutcomes?: FileOutcomes;
   findings: RawFinding[];
   diagnostics?: ScannerDiagnostic[];
   /** Known secret literals discovered by this scanner to ensure full redaction. */
@@ -65,6 +70,9 @@ export interface ScanSharedCache {
 }
 
 export interface ScanContext {
+  acquireSource?: AcquireSource;
+  /** Register the active file inventory for snapshotting on an interrupted scan. */
+  registerFileOutcomes?: (snapshot: (interruption: 'timedOut' | 'cancelled' | 'failed') => FileOutcomes) => void;
   projectRoot: string;
   config: SecureTrailConfig;
   framework?: Framework;
@@ -111,6 +119,7 @@ export interface ScannerExecutionResult {
 }
 
 export interface ScanCoverageSummary {
+  fileOutcomes?: ReturnType<typeof summarizeFileOutcomes>;
   discoveredFiles: number;
   analyzedFiles: number;
   unsupportedFiles?: number;

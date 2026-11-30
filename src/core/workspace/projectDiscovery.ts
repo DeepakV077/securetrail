@@ -2,10 +2,9 @@
 // Discovers project boundaries in single-package repositories and monorepos
 // (backend/frontend pairs, npm/yarn workspaces, nested packages).
 
-import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeRelativePath } from '../findings/fingerprint';
-import { resolveCanonicalPath } from '../../utils/filesystem/safeFs';
+import { readFileSafe, resolveCanonicalPath, resolveWithinRoot } from '../../utils/filesystem/safeFs';
 
 export interface ProjectScope {
   projectRoot: string;
@@ -15,9 +14,11 @@ export interface ProjectScope {
   files: string[];
 }
 
-function readPackageMeta(manifestPath: string): { name?: string; hasWorkspaces: boolean } {
+function readPackageMeta(manifestPath: string, root: string): { name?: string; hasWorkspaces: boolean } {
   try {
-    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as unknown;
+    const result = readFileSafe(manifestPath, root);
+    if (result.content === undefined) return { hasWorkspaces: false };
+    const raw = JSON.parse(result.content) as unknown;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return { hasWorkspaces: false };
     }
@@ -60,8 +61,12 @@ export function discoverProjects(
     const norm = filePath.replace(/\\/g, '/');
     if (norm.includes('/node_modules/')) continue;
 
-    const dir = resolveCanonicalPath(path.dirname(filePath), dirCache);
-    manifestDirs.set(dir, readPackageMeta(filePath));
+    try {
+      const manifest = resolveWithinRoot(absRoot, filePath);
+      manifestDirs.set(path.dirname(manifest), readPackageMeta(manifest, absRoot));
+    } catch {
+      // Out-of-scope manifests cannot establish project boundaries.
+    }
   }
 
   // Single-project or no-package.json repository
