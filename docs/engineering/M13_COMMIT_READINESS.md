@@ -70,3 +70,7 @@ The initial six-group proposal combined filesystem trust and exact outcomes in s
 5. **`docs: record Phase A evidence and operating limits`** — `.gitignore`, `README.md`, `AGENTS.md`, and `docs/engineering/{MATURITY_ROADMAP,IMPLEMENTATION_STATUS,M13_COMMIT_READINESS}.md`. Keep generated `coverage/` excluded from every group.
 
 The grouping is proposed, not staged. Before commit authorization, review the entire staged diff against this inventory, confirm the coverage exclusion, run `git diff --cached --check`, and ensure the approved owner exception text stays paired with the failed original relative-gate results.
+
+## Gate B execution result
+
+The five reviewed groups were committed locally in the order recorded in the implementation ledger. The CI/reporting commit subject received an authorized message-only BOM correction; its tree and parent hashes remained identical. No remote push, tag, release or version change was made. The full serial coverage gate passed 377 tests across 61 suites with 84.13% statements, 71.83% branches, 85.34% functions and 86.73% lines. Lint, build, strict source JSON/SARIF, online dependency scan, Action smoke tests, production audit and package dry run passed locally. The original 15% performance gate remains unmet with only the owner's scoped synthetic budget exception. Hosted CI is pending an owner-authorized push. Filesystem replacement races, synchronous analysis stalls, graph memory retention and realistic paired benchmarks remain unresolved.

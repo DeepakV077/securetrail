@@ -228,4 +228,24 @@ The candidate remained 124% slower with 20% higher peak RSS at concurrency 1, an
 
 The measured Windows costs exceed the 15% runtime and peak RSS targets. Live containment checks and the expanded analyzer and coverage paths remain in the candidate. The profile prioritized removing duplicate root resolution over isolating parsing in workers. Worker isolation remains an unmeasured option. The [owner review](M13_COMMIT_READINESS.md) records the performance acceptance and hosted verification gates.
 
-The next action is owner review of the Phase A diff and decision on the proposed absolute budget exception. The original 15% relative gate remains failed. An approved commit and push can then run the hosted OS and Node matrix, strict online self-scan, and code-scanning upload. M14 remains queued.
+The M13.7 absolute synthetic budget exception is owner-approved as scoped above. The original 15% relative gate remains failed. Hosted verification still requires an owner-approved push; M14 remains queued.
+
+### Gate B local execution
+
+On 2026-11-30 the owner authorized local Phase A commits and message-only encoding corrections for unpublished Phase A HEAD commits. Five commits now contain the reviewed implementation groups:
+
+| Commit | Subject |
+| --- | --- |
+| `f68530de5a2828a914ff0886d0b3c5f8504c9ab3` | `fix(security): harden filesystem and git metadata trust` |
+| `4947577fd1e8fa444253be19fd2bd6081793158c` | `feat(scanner): expand detection and dependency inventory` |
+| `2899c14d60b7a0067e4b753111fecb2ccfa03aa2` | `feat(ci): validate complete reports and SARIF publication` |
+| `b170701e97133b99f02e4b02826b9a3621de736a` | `test(perf): add reproducible M13 benchmark tooling` |
+| `b8ed3783685d36fc14c1f679809bab6e972ab88f` | `docs: record Phase A evidence and operating limits` |
+
+The CI/reporting subject was corrected from an accidental UTF-8 BOM. The amendment preserved its tree `1a1a3d02b398d86ecda005043a2bf426daaf2b21` and parent `4947577fd1e8fa444253be19fd2bd6081793158c`. No push, tag, release or package version change occurred. Generated `coverage/` remains ignored and untracked.
+
+Final local verification was run against the committed production source. `npm.cmd run lint` and `npm.cmd run build` exited 0. A parallel Jest coverage run exited 1 with two timeout failures (375/377); both affected suites passed unchanged in an in-band diagnostic (22/22), and the complete in-band coverage run then exited 0: 61/61 suites and 377/377 tests. Coverage was 84.13% statements, 71.83% branches, 85.34% functions and 86.73% lines, above the unchanged thresholds.
+
+The strict source JSON scan exited 0 with complete coverage, zero findings and valid JSON schema. The strict source SARIF scan and official SARIF schema validation both exited 0. Local Action smoke tests passed 8/8. The first strict online dependency scan was incomplete because the sandbox could not reach OSV; the authorized network retry exited 0 with complete coverage and no scan diagnostics (9 nonblocking inventory findings). Production `npm.cmd audit --omit=dev` exited 0 with zero vulnerabilities using a temporary cache. `npm.cmd pack --dry-run` exited 0 with 246 package files at version 1.2.1; validator and benchmark development files and the vendored SARIF schema were excluded. Initial audit/package attempts hit sandbox network or default-cache errors and were repeated successfully with the temporary cache/network access.
+
+Hosted CI remains pending. The original 15% performance regression target remains unmet despite the scoped owner-approved synthetic absolute budget exception. Runtime responsiveness, AST/graph memory, realistic paired workload measurements and portable filesystem race limitations remain open follow-up work.
