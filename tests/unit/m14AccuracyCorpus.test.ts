@@ -168,4 +168,42 @@ describe('M14 frozen accuracy corpus', () => {
     expect(authSnapshot.records).toHaveLength(9);
     expect(buildAuthentic().manifest).toEqual(authManifest);
   });
+
+  test('protects all hash-locked benchmark manifests and advisory snapshots from Git text normalization', () => {
+    const { execFileSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '../..');
+    const gitattributes = fs.readFileSync(path.join(repoRoot, '.gitattributes'), 'utf8');
+    expect(gitattributes).toContain('schemas/vendor/sarif-schema-2.1.0.json -text');
+    expect(gitattributes).toContain('benchmarks/accuracy/manifest/*.json -text');
+    expect(gitattributes).toContain('benchmarks/accuracy/advisory-snapshot/*.json -text');
+
+    const v1SuppLock = JSON.parse(fs.readFileSync(path.join(accuracyRoot, 'manifest/secrets-format-supplement-v1.lock.json'), 'utf8'));
+    const v11SuppLock = JSON.parse(fs.readFileSync(path.join(accuracyRoot, 'manifest/secrets-format-supplement-v1.1.lock.json'), 'utf8'));
+    const authLock = JSON.parse(fs.readFileSync(path.join(accuracyRoot, 'manifest/authentic-deps-v1.lock.json'), 'utf8'));
+
+    const lockedArtifacts: Array<[string, string]> = [
+      ['benchmarks/accuracy/manifest/v1.json', lock.manifestSha256],
+      ['benchmarks/accuracy/advisory-snapshot/v1.json', lock.advisorySnapshotSha256],
+      ['benchmarks/accuracy/manifest/authentic-deps-v1.json', authLock.manifestSha256],
+      ['benchmarks/accuracy/advisory-snapshot/authentic-osv-v1.json', authLock.advisorySnapshotSha256],
+      ['benchmarks/accuracy/manifest/secrets-format-supplement-v1.json', v1SuppLock.manifestSha256],
+      ['benchmarks/accuracy/manifest/secrets-format-supplement-v1.1.json', v11SuppLock.manifestSha256],
+    ];
+
+    for (const [relativePath, expectedSha256] of lockedArtifacts) {
+      const actualSha256 = createHash('sha256').update(fs.readFileSync(path.join(repoRoot, relativePath))).digest('hex');
+      expect(actualSha256).toBe(expectedSha256);
+    }
+
+    if (fs.existsSync(path.join(repoRoot, '.git'))) {
+      const attrOutput = execFileSync(
+        'git',
+        ['check-attr', 'text', '--', ...lockedArtifacts.map(([relativePath]) => relativePath)],
+        { cwd: repoRoot, encoding: 'utf8', windowsHide: true }
+      );
+      for (const [relativePath] of lockedArtifacts) {
+        expect(attrOutput).toContain(`${relativePath}: text: unset`);
+      }
+    }
+  });
 });
