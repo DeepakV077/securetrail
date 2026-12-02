@@ -1,0 +1,30 @@
+{
+  "pinSetVersion": 1,
+  "policy": "Local-only execution. No scanner or advisory database is downloaded by the benchmark harness.",
+  "tools": {
+    "gitleaks": {
+      "version": "8.30.1",
+      "release": "https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1",
+      "ruleSetVersion": "bundled-defaults@8.30.1",
+      "capabilities": ["secrets"]
+    },
+    "semgrep-ce": {
+      "version": "1.187.0",
+      "release": "https://github.com/semgrep/semgrep/releases/tag/v1.187.0",
+      "ruleSetVersion": "explicit-local-rule-config-required",
+      "capabilities": ["sast"]
+    },
+    "trivy": {
+      "version": "0.76.2",
+      "release": "https://github.com/aquasecurity/trivy/releases/tag/v0.76.2",
+      "ruleSetVersion": "explicit-local-db-snapshot-required",
+      "capabilities": ["secrets", "dependencies"]
+    },
+    "osv-scanner": {
+      "version": "2.7.1",
+      "release": "https://github.com/google/osv-scanner/releases/tag/v2.7.1",
+      "ruleSetVersion": "explicit-local-db-snapshot-required",
+      "capabilities": ["dependencies"]
+    }
+  }
+}

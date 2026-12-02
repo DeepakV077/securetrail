@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://securetrail.dev/schemas/accuracy-manifest-v1.schema.json",
+  "title": "SecureTrail accuracy benchmark manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "corpusVersion", "scenarios"],
+  "properties": {
+    "manifestVersion": { "const": 1 },
+    "corpusVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "advisorySnapshotVersion": { "type": "string", "minLength": 1 },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/scenario" }
+    }
+  },
+  "definitions": {
+    "findingIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "file", "line"],
+      "properties": {
+        "category": { "type": "string", "minLength": 1 },
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 },
+        "advisoryIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+      }
+    },
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "content"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "content": { "type": "string" },
+        "vcsStatus": { "enum": ["tracked", "ignored"] }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "split", "scanner", "language", "framework", "vulnerability", "evaluationCategory", "expectedFindings", "expectedAbsenceOfFindings", "severityRationale", "groundTruthExplanation", "capability", "fixtures"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "split": { "enum": ["development", "held-out"] },
+        "scanner": { "enum": ["secrets", "sast", "dependencies", "environment"] },
+        "language": { "type": "string", "minLength": 1 },
+        "framework": { "type": ["string", "null"] },
+        "vulnerability": { "type": "string", "minLength": 1 },
+        "evaluationCategory": { "type": "string", "minLength": 1 },
+        "dependencyScope": { "enum": ["direct", "transitive", "inventory", "unsupported"] },
+        "advisoryResponse": { "enum": ["complete", "partial", "unavailable"] },
+        "expectedFindings": { "type": "array", "items": { "$ref": "#/definitions/findingIdentity" } },
+        "expectedAbsenceOfFindings": { "type": ["string", "null"] },
+        "severityRationale": { "type": "string", "minLength": 20 },
+        "groundTruthExplanation": { "type": "string", "minLength": 30 },
+        "capability": { "enum": ["supported", "unsupported"] },
+        "unsupportedReason": { "type": "string", "minLength": 10 },
+        "fixtures": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/fixture" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "capability": { "const": "unsupported" } } }, "then": { "required": ["unsupportedReason"] } },
+        { "if": { "properties": { "capability": { "const": "supported" } } }, "then": { "not": { "required": ["unsupportedReason"] } } },
+        { "if": { "properties": { "expectedFindings": { "maxItems": 0 } } }, "then": { "properties": { "expectedAbsenceOfFindings": { "type": "string", "minLength": 20 } } } },
+        { "if": { "properties": { "expectedFindings": { "minItems": 1 } } }, "then": { "properties": { "expectedAbsenceOfFindings": { "type": "null" } } } }
+      ]
+    }
+  }
+}
