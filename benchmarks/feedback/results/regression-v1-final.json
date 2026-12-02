@@ -1,0 +1,4320 @@
+{
+  "schemaVersion": 1,
+  "corpusId": "securetrail-real-world-feedback-synthetic-repro-v1",
+  "createdAt": "2026-12-02T07:30:52.479Z",
+  "security": {
+    "targetCodeExecuted": false,
+    "fixtureSourceUploaded": false,
+    "onlineAdvisoryLookup": false,
+    "fixtureValues": "synthetic-only"
+  },
+  "artifacts": {
+    "publishedVersion": "1.2.1",
+    "publishedTarballSha512": "sha512-4gVPy8KUUH+SzopLMsSlt75A6uHhjvQoGV+ZPexuowkHHpaGf6aSa9fyJk1ppLRdFueJULyfwcYKPtlvoQVUCw==",
+    "publishedPackageJsonSha256": "45eb8bfcb17eaf03cc9f389f9a4b8e8711679e7603655d3e093461d435b904b5",
+    "developmentHead": "53fa2585abf217af09d692d61ef486330106b2f6",
+    "developmentVersion": "1.2.1",
+    "fixtureManifestSha256": "3bb3d87d276381c828ed94317fdb025077044d342315a876b84be663725b645f",
+    "reproduction": "node benchmarks/feedback/run-v1.js --published-cli <published-package>/dist/cli.js --development-cli dist/cli.js --package-tarball <securetrail-1.2.1.tgz>"
+  },
+  "controls": [
+    {
+      "file": "controls/secrets/positive.env",
+      "purpose": "positive control"
+    },
+    {
+      "file": "controls/secrets/negative.env",
+      "purpose": "negative control"
+    },
+    {
+      "file": "controls/sast/positive.js",
+      "purpose": "positive control"
+    },
+    {
+      "file": "controls/sast/negative.js",
+      "purpose": "negative control"
+    },
+    {
+      "file": "controls/environment/positive.env",
+      "purpose": "positive control"
+    },
+    {
+      "file": "controls/environment/negative.env.example",
+      "purpose": "negative control"
+    },
+    {
+      "file": "controls/dependencies/positive/requirements.txt",
+      "purpose": "positive control"
+    },
+    {
+      "file": "controls/dependencies/negative/requirements.txt",
+      "purpose": "negative control"
+    }
+  ],
+  "scans": {
+    "published": {
+      "secrets": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "secrets",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 1,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 30,
+            "analyzedFiles": 30,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 5,
+          "findings": [
+            {
+              "ruleId": "SEC-SECRET-013",
+              "scanner": "secrets",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "10c6a23bc3d21608df74f41d9173be1217cae1dacf34f06b2a9f9665922006f6",
+              "recommendation": "34890b0be93cf1ecb2cede151cb57b6b01016d391eaf67c7749d51a9fe26c127"
+            },
+            {
+              "ruleId": "SEC-SECRET-014",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "59c39aa6c275b41658df5a1f1bf278c094a04674d29d71aaaced7ca81128bc8c",
+              "recommendation": "c9b4869a97e4626a0796da23b46f8ca2dba2ddd0ab0496fc96451ebb08211e82"
+            },
+            {
+              "ruleId": "SEC-SECRET-018",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/config.toml",
+              "line": 2,
+              "fingerprint": "e8a994fcb3a3dcfc983cebee571913c9c2bad271cd03015a917f1d41a2e7f882",
+              "recommendation": "0f640fceafb725adee1c3174d077e73b08521384a68f62e9453946c10c1507ba"
+            },
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            },
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "supabase/tests/scratch-auth.ts",
+              "line": 1,
+              "fingerprint": "764551d39fbb01e2ba4439edcd1039c90514bf03864a6230b2274a8eb357feef",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ],
+          "diagnosticsCount": 0
+        }
+      },
+      "environment": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "environment",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 1,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 11,
+            "analyzedFiles": 11,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 9,
+          "findings": [
+            {
+              "ruleId": "ENV-022",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "c95cdb3332e9a8a445fda6cbffffa418fbd5f115e47450465348f0e0124f2a3c",
+              "recommendation": "4efa3f379bdd7a9ecf6f624353460cf4eab3e1aaf971911df8a2ba1e94d5155c"
+            },
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env",
+              "line": 1,
+              "fingerprint": "02651696a9f72463d1cb2b40c1aaa780a570392f89239737ed05b53fb07b355a",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 1,
+              "fingerprint": "0f83bfa8153fb4c98e2c2901a3bbe30fca54c22436dc8b70bb202edfb39fbbb8",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-004",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "dde647c63b046a2f3a8dc175e45f3b8f5388e4a1b576f0c33f25a80a6e63167c",
+              "recommendation": "ca8238bf68f936b8f6da94e84ef313c1bc507036b6422e4b6d37bfa14c966298"
+            },
+            {
+              "ruleId": "ENV-019",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "3004180e676291ffc6600d1fbcf39e903c2e86d2965feb6b4b338ada46740b43",
+              "recommendation": "8963ec699eecf1c35c775af454b78c23b0f6f5db847e7649688e2e6d69118b38"
+            },
+            {
+              "ruleId": "ENV-023",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "medium",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "ca152e3523a98966fd8d9ceb3ff8c736cfaaa423518437245d6c9d870a57e3e9",
+              "recommendation": "acbab63f789c437be47621c6e9bdff4d9c3bbf4eedd3523b2de76e80e1ab8b21"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 1,
+              "fingerprint": "9228433a568bf4e5ee746541fc5a62f48498e3bc9b2edbcd68920582c3f5780b",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "922dada2b2e1b5929c3647b51b98a04b2d6acc1ebdff466a937aa2e39c3bdafc",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ],
+          "diagnosticsCount": 0
+        }
+      },
+      "sast": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "sast",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 1,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 14,
+            "analyzedFiles": 7,
+            "unsupportedFiles": 7,
+            "isComplete": false
+          },
+          "totalFindings": 1,
+          "findings": [
+            {
+              "ruleId": "SAST-001",
+              "scanner": "sast",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "controls/sast/positive.js",
+              "line": 1,
+              "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+              "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+            }
+          ],
+          "diagnosticsCount": 7
+        }
+      },
+      "dependencies": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "dependencies",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 0,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 1,
+          "findings": [
+            {
+              "ruleId": "DEP-014",
+              "scanner": "dependencies",
+              "severity": "low",
+              "confidence": "high",
+              "file": "nextjs/package-lock.json",
+              "line": 1,
+              "fingerprint": "1aa42ccf98a83625923a2995bb9b8a111ae69b3afb76bbfe256443a076904a86",
+              "recommendation": "3f3b05bd3aff3fc351d45ba3a2972a4c7a2e98ff42b80e08c9460ef8f4e0c5bb"
+            }
+          ],
+          "diagnosticsCount": 1
+        }
+      }
+    },
+    "development": {
+      "secrets": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "secrets",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 1,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 30,
+            "analyzedFiles": 30,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 5,
+          "findings": [
+            {
+              "ruleId": "SEC-SECRET-013",
+              "scanner": "secrets",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "10c6a23bc3d21608df74f41d9173be1217cae1dacf34f06b2a9f9665922006f6",
+              "recommendation": "34890b0be93cf1ecb2cede151cb57b6b01016d391eaf67c7749d51a9fe26c127"
+            },
+            {
+              "ruleId": "SEC-SECRET-014",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "59c39aa6c275b41658df5a1f1bf278c094a04674d29d71aaaced7ca81128bc8c",
+              "recommendation": "c9b4869a97e4626a0796da23b46f8ca2dba2ddd0ab0496fc96451ebb08211e82"
+            },
+            {
+              "ruleId": "SEC-SECRET-018",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/config.toml",
+              "line": 2,
+              "fingerprint": "e8a994fcb3a3dcfc983cebee571913c9c2bad271cd03015a917f1d41a2e7f882",
+              "recommendation": "0f640fceafb725adee1c3174d077e73b08521384a68f62e9453946c10c1507ba"
+            },
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            },
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "supabase/tests/scratch-auth.ts",
+              "line": 1,
+              "fingerprint": "764551d39fbb01e2ba4439edcd1039c90514bf03864a6230b2274a8eb357feef",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ],
+          "diagnosticsCount": 0
+        }
+      },
+      "environment": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "environment",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 1,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 11,
+            "analyzedFiles": 11,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 9,
+          "findings": [
+            {
+              "ruleId": "ENV-022",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "c95cdb3332e9a8a445fda6cbffffa418fbd5f115e47450465348f0e0124f2a3c",
+              "recommendation": "4efa3f379bdd7a9ecf6f624353460cf4eab3e1aaf971911df8a2ba1e94d5155c"
+            },
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env",
+              "line": 1,
+              "fingerprint": "02651696a9f72463d1cb2b40c1aaa780a570392f89239737ed05b53fb07b355a",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 1,
+              "fingerprint": "0f83bfa8153fb4c98e2c2901a3bbe30fca54c22436dc8b70bb202edfb39fbbb8",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-004",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "dde647c63b046a2f3a8dc175e45f3b8f5388e4a1b576f0c33f25a80a6e63167c",
+              "recommendation": "ca8238bf68f936b8f6da94e84ef313c1bc507036b6422e4b6d37bfa14c966298"
+            },
+            {
+              "ruleId": "ENV-019",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "3004180e676291ffc6600d1fbcf39e903c2e86d2965feb6b4b338ada46740b43",
+              "recommendation": "8963ec699eecf1c35c775af454b78c23b0f6f5db847e7649688e2e6d69118b38"
+            },
+            {
+              "ruleId": "ENV-023",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "medium",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "ca152e3523a98966fd8d9ceb3ff8c736cfaaa423518437245d6c9d870a57e3e9",
+              "recommendation": "acbab63f789c437be47621c6e9bdff4d9c3bbf4eedd3523b2de76e80e1ab8b21"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 1,
+              "fingerprint": "9228433a568bf4e5ee746541fc5a62f48498e3bc9b2edbcd68920582c3f5780b",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "922dada2b2e1b5929c3647b51b98a04b2d6acc1ebdff466a937aa2e39c3bdafc",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ],
+          "diagnosticsCount": 0
+        }
+      },
+      "sast": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "sast",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 1,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 7,
+            "analyzedFiles": 7,
+            "unsupportedFiles": 7,
+            "isComplete": false
+          },
+          "totalFindings": 1,
+          "findings": [
+            {
+              "ruleId": "SAST-001",
+              "scanner": "sast",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "controls/sast/positive.js",
+              "line": 1,
+              "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+              "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+            }
+          ],
+          "diagnosticsCount": 7
+        }
+      },
+      "dependencies": {
+        "invocation": [
+          "node",
+          "<CLI>",
+          "scan",
+          "<synthetic-root>",
+          "--scanner",
+          "dependencies",
+          "--offline",
+          "--ignore-project-config",
+          "--format",
+          "json"
+        ],
+        "report": {
+          "exitCode": 0,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 5,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 1,
+          "findings": [
+            {
+              "ruleId": "DEP-014",
+              "scanner": "dependencies",
+              "severity": "low",
+              "confidence": "high",
+              "file": "nextjs/package-lock.json",
+              "line": 1,
+              "fingerprint": "1aa42ccf98a83625923a2995bb9b8a111ae69b3afb76bbfe256443a076904a86",
+              "recommendation": "3f3b05bd3aff3fc351d45ba3a2972a4c7a2e98ff42b80e08c9460ef8f4e0c5bb"
+            }
+          ],
+          "diagnosticsCount": 4
+        }
+      }
+    }
+  },
+  "focusedPythonScans": {
+    "published": {
+      "pythonDependencies": {
+        "exitCode": 0,
+        "status": "success",
+        "scannerStatus": "success",
+        "complete": true,
+        "coverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "totalFindings": 0,
+        "findings": [],
+        "diagnosticsCount": 0
+      },
+      "pythonEnvironment": {
+        "exitCode": 0,
+        "status": "success",
+        "scannerStatus": "success",
+        "complete": true,
+        "coverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "totalFindings": 0,
+        "findings": [],
+        "diagnosticsCount": 0
+      },
+      "pythonSast": {
+        "exitCode": 0,
+        "status": "partial",
+        "scannerStatus": "partial",
+        "complete": false,
+        "coverage": {
+          "eligibleFiles": 5,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 5,
+          "isComplete": false
+        },
+        "totalFindings": 0,
+        "findings": [],
+        "diagnosticsCount": 5
+      }
+    },
+    "development": {
+      "pythonDependencies": {
+        "exitCode": 0,
+        "status": "success",
+        "scannerStatus": "success",
+        "complete": true,
+        "coverage": {
+          "eligibleFiles": 1,
+          "analyzedFiles": 1,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "totalFindings": 0,
+        "findings": [],
+        "diagnosticsCount": 1
+      },
+      "pythonEnvironment": {
+        "exitCode": 0,
+        "status": "success",
+        "scannerStatus": "success",
+        "complete": true,
+        "coverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "totalFindings": 0,
+        "findings": [],
+        "diagnosticsCount": 0
+      },
+      "pythonSast": {
+        "exitCode": 0,
+        "status": "partial",
+        "scannerStatus": "partial",
+        "complete": false,
+        "coverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 5,
+          "isComplete": false
+        },
+        "totalFindings": 0,
+        "findings": [],
+        "diagnosticsCount": 5
+      }
+    }
+  },
+  "feedback": [
+    {
+      "id": "RF1-01",
+      "category": "secrets",
+      "originalObservation": "Public local Supabase anon JWT-like demo value was reported as critical.",
+      "expectedBehavior": "A public local-development identifier must not be described as a production service-role credential; privileged service-role material remains a secret.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-014",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "59c39aa6c275b41658df5a1f1bf278c094a04674d29d71aaaced7ca81128bc8c",
+              "recommendation": "c9b4869a97e4626a0796da23b46f8ca2dba2ddd0ab0496fc96451ebb08211e82"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 1,
+              "fingerprint": "0f83bfa8153fb4c98e2c2901a3bbe30fca54c22436dc8b70bb202edfb39fbbb8",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-004",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "dde647c63b046a2f3a8dc175e45f3b8f5388e4a1b576f0c33f25a80a6e63167c",
+              "recommendation": "ca8238bf68f936b8f6da94e84ef313c1bc507036b6422e4b6d37bfa14c966298"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-014",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "59c39aa6c275b41658df5a1f1bf278c094a04674d29d71aaaced7ca81128bc8c",
+              "recommendation": "c9b4869a97e4626a0796da23b46f8ca2dba2ddd0ab0496fc96451ebb08211e82"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 1,
+              "fingerprint": "0f83bfa8153fb4c98e2c2901a3bbe30fca54c22436dc8b70bb202edfb39fbbb8",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-004",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "dde647c63b046a2f3a8dc175e45f3b8f5388e4a1b576f0c33f25a80a6e63167c",
+              "recommendation": "ca8238bf68f936b8f6da94e84ef313c1bc507036b6422e4b6d37bfa14c966298"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "supabase/.env.local",
+        "observedPublished": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-014",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "59c39aa6c275b41658df5a1f1bf278c094a04674d29d71aaaced7ca81128bc8c",
+              "recommendation": "c9b4869a97e4626a0796da23b46f8ca2dba2ddd0ab0496fc96451ebb08211e82"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 1,
+              "fingerprint": "0f83bfa8153fb4c98e2c2901a3bbe30fca54c22436dc8b70bb202edfb39fbbb8",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-004",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "dde647c63b046a2f3a8dc175e45f3b8f5388e4a1b576f0c33f25a80a6e63167c",
+              "recommendation": "ca8238bf68f936b8f6da94e84ef313c1bc507036b6422e4b6d37bfa14c966298"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-014",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "59c39aa6c275b41658df5a1f1bf278c094a04674d29d71aaaced7ca81128bc8c",
+              "recommendation": "c9b4869a97e4626a0796da23b46f8ca2dba2ddd0ab0496fc96451ebb08211e82"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 1,
+              "fingerprint": "0f83bfa8153fb4c98e2c2901a3bbe30fca54c22436dc8b70bb202edfb39fbbb8",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            },
+            {
+              "ruleId": "ENV-004",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env.local",
+              "line": 2,
+              "fingerprint": "dde647c63b046a2f3a8dc175e45f3b8f5388e4a1b576f0c33f25a80a6e63167c",
+              "recommendation": "ca8238bf68f936b8f6da94e84ef313c1bc507036b6422e4b6d37bfa14c966298"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "critical must be contextualized",
+        "observedPublished": [
+          {
+            "ruleId": "SEC-SECRET-014",
+            "severity": "high",
+            "confidence": "medium"
+          },
+          {
+            "ruleId": "ENV-001",
+            "severity": "high",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-004",
+            "severity": "high",
+            "confidence": "high"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "SEC-SECRET-014",
+            "severity": "high",
+            "confidence": "medium"
+          },
+          {
+            "ruleId": "ENV-001",
+            "severity": "high",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-004",
+            "severity": "high",
+            "confidence": "high"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M15/M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-02",
+      "category": "secrets",
+      "originalObservation": "TOML env(NAME) substitutions were reported as secrets.",
+      "expectedBehavior": "A runtime environment reference is not a literal credential.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-018",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/config.toml",
+              "line": 2,
+              "fingerprint": "e8a994fcb3a3dcfc983cebee571913c9c2bad271cd03015a917f1d41a2e7f882",
+              "recommendation": "0f640fceafb725adee1c3174d077e73b08521384a68f62e9453946c10c1507ba"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-018",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/config.toml",
+              "line": 2,
+              "fingerprint": "e8a994fcb3a3dcfc983cebee571913c9c2bad271cd03015a917f1d41a2e7f882",
+              "recommendation": "0f640fceafb725adee1c3174d077e73b08521384a68f62e9453946c10c1507ba"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "supabase/config.toml",
+        "observedPublished": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-018",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/config.toml",
+              "line": 2,
+              "fingerprint": "e8a994fcb3a3dcfc983cebee571913c9c2bad271cd03015a917f1d41a2e7f882",
+              "recommendation": "0f640fceafb725adee1c3174d077e73b08521384a68f62e9453946c10c1507ba"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-018",
+              "scanner": "secrets",
+              "severity": "high",
+              "confidence": "medium",
+              "file": "supabase/config.toml",
+              "line": 2,
+              "fingerprint": "e8a994fcb3a3dcfc983cebee571913c9c2bad271cd03015a917f1d41a2e7f882",
+              "recommendation": "0f640fceafb725adee1c3174d077e73b08521384a68f62e9453946c10c1507ba"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "none",
+        "observedPublished": [
+          {
+            "ruleId": "SEC-SECRET-018",
+            "severity": "high",
+            "confidence": "medium"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "SEC-SECRET-018",
+            "severity": "high",
+            "confidence": "medium"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "Synthetic evidence confirms SEC-SECRET-018 classifies a literal TOML env(NAME) reference as a high-severity, medium-confidence secret; likely a generic assignment-pattern false positive.",
+      "responsibleMilestone": "M15",
+      "status": "STILL REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-03",
+      "category": "secrets",
+      "originalObservation": "Commented configuration placeholders were reported as secrets.",
+      "expectedBehavior": "Commented example placeholders must not be treated as active credentials.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "supabase/.env.example",
+        "observedPublished": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "none",
+        "observedPublished": [
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M15",
+      "status": "NOT REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-04",
+      "category": "secrets",
+      "originalObservation": "Base64 encoded synthetic application data was reported as a secret.",
+      "expectedBehavior": "Encoding alone does not establish credential semantics.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "supabase/src/demo-data.ts",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "none",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M15",
+      "status": "NOT REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-05",
+      "category": "secrets",
+      "originalObservation": "Development-only seed passwords were reported as production secrets.",
+      "expectedBehavior": "A seeded password can be security relevant, but development scope and placeholder context must affect confidence and remediation.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "supabase/seeds/dev-seed.sql",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "low or medium, context dependent",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M15/M18/M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-06",
+      "category": "secrets",
+      "originalObservation": "Test and scratch credential context was reported inconsistently.",
+      "expectedBehavior": "Equivalent synthetic values in test/scratch paths should have stable context-aware confidence.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "supabase/tests/scratch-auth.ts",
+              "line": 1,
+              "fingerprint": "764551d39fbb01e2ba4439edcd1039c90514bf03864a6230b2274a8eb357feef",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "supabase/tests/scratch-auth.ts",
+              "line": 1,
+              "fingerprint": "764551d39fbb01e2ba4439edcd1039c90514bf03864a6230b2274a8eb357feef",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "supabase/tests/scratch-auth.ts",
+        "observedPublished": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "supabase/tests/scratch-auth.ts",
+              "line": 1,
+              "fingerprint": "764551d39fbb01e2ba4439edcd1039c90514bf03864a6230b2274a8eb357feef",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "supabase/tests/scratch-auth.ts",
+              "line": 1,
+              "fingerprint": "764551d39fbb01e2ba4439edcd1039c90514bf03864a6230b2274a8eb357feef",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "context dependent",
+        "observedPublished": [
+          {
+            "ruleId": "SEC-SECRET-017",
+            "severity": "low",
+            "confidence": "low"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "SEC-SECRET-017",
+            "severity": "low",
+            "confidence": "low"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "Synthetic evidence confirms SEC-SECRET-017 flags test/scratch password literals at low severity and low confidence; reviewer-specific remediation text still needs review.",
+      "responsibleMilestone": "M15/M19",
+      "status": "STILL REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-07",
+      "category": "environment",
+      "originalObservation": ".env.example was reported with an incorrect runtime-file classification.",
+      "expectedBehavior": "Example/template files must be distinguished from loaded runtime environment files.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "environment",
+        "file": "supabase/.env.example",
+        "observedPublished": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "supabase/.env.example",
+              "line": 2,
+              "fingerprint": "9a8fc88f5c7f4f7e9793219ebf6080a3c57abceb2f3573073ca31eefed07c4f0",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "informational or none",
+        "observedPublished": [
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M18",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-08",
+      "category": "environment",
+      "originalObservation": "A nonempty environment value was displayed as empty.",
+      "expectedBehavior": "Value-state reporting must distinguish set/nonempty from empty without exposing the value.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env",
+              "line": 1,
+              "fingerprint": "02651696a9f72463d1cb2b40c1aaa780a570392f89239737ed05b53fb07b355a",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env",
+              "line": 1,
+              "fingerprint": "02651696a9f72463d1cb2b40c1aaa780a570392f89239737ed05b53fb07b355a",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "environment",
+        "file": "supabase/.env",
+        "observedPublished": {
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env",
+              "line": 1,
+              "fingerprint": "02651696a9f72463d1cb2b40c1aaa780a570392f89239737ed05b53fb07b355a",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "environment": [
+            {
+              "ruleId": "ENV-001",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "supabase/.env",
+              "line": 1,
+              "fingerprint": "02651696a9f72463d1cb2b40c1aaa780a570392f89239737ed05b53fb07b355a",
+              "recommendation": "c794abbecf5a3d1aacdc6d04fff419f4cb0a4c2358a31a8a6cd4dd432010ba2c"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "informational",
+        "observedPublished": [
+          {
+            "ruleId": "ENV-001",
+            "severity": "high",
+            "confidence": "high"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "ENV-001",
+            "severity": "high",
+            "confidence": "high"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M18",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-09",
+      "category": "sast",
+      "originalObservation": "A localhost test fallback produced noise.",
+      "expectedBehavior": "A fixed localhost fallback in browser/client code is not SSRF by itself.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-022",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "c95cdb3332e9a8a445fda6cbffffa418fbd5f115e47450465348f0e0124f2a3c",
+              "recommendation": "4efa3f379bdd7a9ecf6f624353460cf4eab3e1aaf971911df8a2ba1e94d5155c"
+            },
+            {
+              "ruleId": "ENV-019",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "3004180e676291ffc6600d1fbcf39e903c2e86d2965feb6b4b338ada46740b43",
+              "recommendation": "8963ec699eecf1c35c775af454b78c23b0f6f5db847e7649688e2e6d69118b38"
+            },
+            {
+              "ruleId": "ENV-023",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "medium",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "ca152e3523a98966fd8d9ceb3ff8c736cfaaa423518437245d6c9d870a57e3e9",
+              "recommendation": "acbab63f789c437be47621c6e9bdff4d9c3bbf4eedd3523b2de76e80e1ab8b21"
+            }
+          ]
+        },
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "environment": [
+            {
+              "ruleId": "ENV-022",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "c95cdb3332e9a8a445fda6cbffffa418fbd5f115e47450465348f0e0124f2a3c",
+              "recommendation": "4efa3f379bdd7a9ecf6f624353460cf4eab3e1aaf971911df8a2ba1e94d5155c"
+            },
+            {
+              "ruleId": "ENV-019",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "3004180e676291ffc6600d1fbcf39e903c2e86d2965feb6b4b338ada46740b43",
+              "recommendation": "8963ec699eecf1c35c775af454b78c23b0f6f5db847e7649688e2e6d69118b38"
+            },
+            {
+              "ruleId": "ENV-023",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "medium",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "ca152e3523a98966fd8d9ceb3ff8c736cfaaa423518437245d6c9d870a57e3e9",
+              "recommendation": "acbab63f789c437be47621c6e9bdff4d9c3bbf4eedd3523b2de76e80e1ab8b21"
+            }
+          ]
+        },
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "nextjs/src/client-api.ts",
+        "observedPublished": {
+          "environment": [
+            {
+              "ruleId": "ENV-022",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "c95cdb3332e9a8a445fda6cbffffa418fbd5f115e47450465348f0e0124f2a3c",
+              "recommendation": "4efa3f379bdd7a9ecf6f624353460cf4eab3e1aaf971911df8a2ba1e94d5155c"
+            },
+            {
+              "ruleId": "ENV-019",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "3004180e676291ffc6600d1fbcf39e903c2e86d2965feb6b4b338ada46740b43",
+              "recommendation": "8963ec699eecf1c35c775af454b78c23b0f6f5db847e7649688e2e6d69118b38"
+            },
+            {
+              "ruleId": "ENV-023",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "medium",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "ca152e3523a98966fd8d9ceb3ff8c736cfaaa423518437245d6c9d870a57e3e9",
+              "recommendation": "acbab63f789c437be47621c6e9bdff4d9c3bbf4eedd3523b2de76e80e1ab8b21"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "environment": [
+            {
+              "ruleId": "ENV-022",
+              "scanner": "environment",
+              "severity": "high",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "c95cdb3332e9a8a445fda6cbffffa418fbd5f115e47450465348f0e0124f2a3c",
+              "recommendation": "4efa3f379bdd7a9ecf6f624353460cf4eab3e1aaf971911df8a2ba1e94d5155c"
+            },
+            {
+              "ruleId": "ENV-019",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "high",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "3004180e676291ffc6600d1fbcf39e903c2e86d2965feb6b4b338ada46740b43",
+              "recommendation": "8963ec699eecf1c35c775af454b78c23b0f6f5db847e7649688e2e6d69118b38"
+            },
+            {
+              "ruleId": "ENV-023",
+              "scanner": "environment",
+              "severity": "medium",
+              "confidence": "medium",
+              "file": "nextjs/src/client-api.ts",
+              "line": 1,
+              "fingerprint": "ca152e3523a98966fd8d9ceb3ff8c736cfaaa423518437245d6c9d870a57e3e9",
+              "recommendation": "acbab63f789c437be47621c6e9bdff4d9c3bbf4eedd3523b2de76e80e1ab8b21"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "none absent a server-side fetch sink",
+        "observedPublished": [
+          {
+            "ruleId": "ENV-022",
+            "severity": "high",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-019",
+            "severity": "medium",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-023",
+            "severity": "medium",
+            "confidence": "medium"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "ENV-022",
+            "severity": "high",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-019",
+            "severity": "medium",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-023",
+            "severity": "medium",
+            "confidence": "medium"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "Synthetic evidence shows ENV-022 high is emitted for a NEXT_PUBLIC variable despite a localhost default; whether that is false positive depends on intended fallback contract.",
+      "responsibleMilestone": "M16/M19",
+      "status": "STILL REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-10",
+      "category": "dependencies",
+      "originalObservation": "Development dependency exposure was calibrated as production risk.",
+      "expectedBehavior": "Development-only dependencies must be identified as such; dependency vulnerability remains reported with scope.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 0
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 0
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "dependencies",
+        "file": "nextjs/package.json",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "severity based on dependency/advisory, exposure contextual",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 5,
+          "analyzedFiles": 5,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/dependencies/positive/requirements.txt",
+            "findings": []
+          },
+          {
+            "file": "controls/dependencies/negative/requirements.txt",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/dependencies/positive/requirements.txt",
+            "findings": []
+          },
+          {
+            "file": "controls/dependencies/negative/requirements.txt",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M17/M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-11",
+      "category": "dependencies",
+      "originalObservation": "Maintenance observations were mixed with vulnerability findings.",
+      "expectedBehavior": "Inventory, deprecation and remediation notes must remain distinguishable from confirmed vulnerabilities.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "dependencies": [
+            {
+              "ruleId": "DEP-014",
+              "scanner": "dependencies",
+              "severity": "low",
+              "confidence": "high",
+              "file": "nextjs/package-lock.json",
+              "line": 1,
+              "fingerprint": "1aa42ccf98a83625923a2995bb9b8a111ae69b3afb76bbfe256443a076904a86",
+              "recommendation": "3f3b05bd3aff3fc351d45ba3a2972a4c7a2e98ff42b80e08c9460ef8f4e0c5bb"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 0
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "dependencies": [
+            {
+              "ruleId": "DEP-014",
+              "scanner": "dependencies",
+              "severity": "low",
+              "confidence": "high",
+              "file": "nextjs/package-lock.json",
+              "line": 1,
+              "fingerprint": "1aa42ccf98a83625923a2995bb9b8a111ae69b3afb76bbfe256443a076904a86",
+              "recommendation": "3f3b05bd3aff3fc351d45ba3a2972a4c7a2e98ff42b80e08c9460ef8f4e0c5bb"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 0
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "dependencies",
+        "file": "nextjs/package-lock.json",
+        "observedPublished": {
+          "dependencies": [
+            {
+              "ruleId": "DEP-014",
+              "scanner": "dependencies",
+              "severity": "low",
+              "confidence": "high",
+              "file": "nextjs/package-lock.json",
+              "line": 1,
+              "fingerprint": "1aa42ccf98a83625923a2995bb9b8a111ae69b3afb76bbfe256443a076904a86",
+              "recommendation": "3f3b05bd3aff3fc351d45ba3a2972a4c7a2e98ff42b80e08c9460ef8f4e0c5bb"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "dependencies": [
+            {
+              "ruleId": "DEP-014",
+              "scanner": "dependencies",
+              "severity": "low",
+              "confidence": "high",
+              "file": "nextjs/package-lock.json",
+              "line": 1,
+              "fingerprint": "1aa42ccf98a83625923a2995bb9b8a111ae69b3afb76bbfe256443a076904a86",
+              "recommendation": "3f3b05bd3aff3fc351d45ba3a2972a4c7a2e98ff42b80e08c9460ef8f4e0c5bb"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "informational for maintenance",
+        "observedPublished": [
+          {
+            "ruleId": "DEP-014",
+            "severity": "low",
+            "confidence": "high"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "DEP-014",
+            "severity": "low",
+            "confidence": "high"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 5,
+          "analyzedFiles": 5,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/dependencies/positive/requirements.txt",
+            "findings": []
+          },
+          {
+            "file": "controls/dependencies/negative/requirements.txt",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/dependencies/positive/requirements.txt",
+            "findings": []
+          },
+          {
+            "file": "controls/dependencies/negative/requirements.txt",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M17/M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-12",
+      "category": "sast",
+      "originalObservation": "Browser-side relative fetch was classified as SSRF.",
+      "expectedBehavior": "Relative browser fetch without a server-side request sink is not SSRF.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "nextjs/src/client-fetch.ts",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "none",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M16",
+      "status": "NOT REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF1-13",
+      "category": "secrets",
+      "originalObservation": "Risk and remediation recommendations were reported as inappropriate.",
+      "expectedBehavior": "Recommendations must follow the evidence, secret type and development/test scope; do not direct rotation of synthetic values.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "nextjs/src/recommendation.ts",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "evidence dependent",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-01",
+      "category": "secrets",
+      "originalObservation": "A commented placeholder database URI was reported as critical.",
+      "expectedBehavior": "Commented placeholder connection strings are not active credentials.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "flask/config.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "none",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M15/M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-02",
+      "category": "secrets",
+      "originalObservation": "A synthetic Python test password was reported as a live credential.",
+      "expectedBehavior": "Test fixture credentials should be recognized as synthetic/test context and never prompt real rotation.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "flask/tests/test_auth.py",
+        "observedPublished": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "low or none, context dependent",
+        "observedPublished": [
+          {
+            "ruleId": "SEC-SECRET-017",
+            "severity": "low",
+            "confidence": "low"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "SEC-SECRET-017",
+            "severity": "low",
+            "confidence": "low"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "Synthetic evidence confirms SEC-SECRET-017 flags test/scratch password literals at low severity and low confidence; reviewer-specific remediation text still needs review.",
+      "responsibleMilestone": "M15/M19",
+      "status": "STILL REPRODUCIBLE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-03",
+      "category": "environment",
+      "originalObservation": ".env.example value-state reporting was incorrect.",
+      "expectedBehavior": "Template values must not be reported as populated runtime values.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-013",
+              "scanner": "secrets",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "10c6a23bc3d21608df74f41d9173be1217cae1dacf34f06b2a9f9665922006f6",
+              "recommendation": "34890b0be93cf1ecb2cede151cb57b6b01016d391eaf67c7749d51a9fe26c127"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 1,
+              "fingerprint": "9228433a568bf4e5ee746541fc5a62f48498e3bc9b2edbcd68920582c3f5780b",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "922dada2b2e1b5929c3647b51b98a04b2d6acc1ebdff466a937aa2e39c3bdafc",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-013",
+              "scanner": "secrets",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "10c6a23bc3d21608df74f41d9173be1217cae1dacf34f06b2a9f9665922006f6",
+              "recommendation": "34890b0be93cf1ecb2cede151cb57b6b01016d391eaf67c7749d51a9fe26c127"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 1,
+              "fingerprint": "9228433a568bf4e5ee746541fc5a62f48498e3bc9b2edbcd68920582c3f5780b",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "922dada2b2e1b5929c3647b51b98a04b2d6acc1ebdff466a937aa2e39c3bdafc",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "environment",
+        "file": "flask/.env.example",
+        "observedPublished": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-013",
+              "scanner": "secrets",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "10c6a23bc3d21608df74f41d9173be1217cae1dacf34f06b2a9f9665922006f6",
+              "recommendation": "34890b0be93cf1ecb2cede151cb57b6b01016d391eaf67c7749d51a9fe26c127"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 1,
+              "fingerprint": "9228433a568bf4e5ee746541fc5a62f48498e3bc9b2edbcd68920582c3f5780b",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "922dada2b2e1b5929c3647b51b98a04b2d6acc1ebdff466a937aa2e39c3bdafc",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-013",
+              "scanner": "secrets",
+              "severity": "critical",
+              "confidence": "high",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "10c6a23bc3d21608df74f41d9173be1217cae1dacf34f06b2a9f9665922006f6",
+              "recommendation": "34890b0be93cf1ecb2cede151cb57b6b01016d391eaf67c7749d51a9fe26c127"
+            }
+          ],
+          "environment": [
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 1,
+              "fingerprint": "9228433a568bf4e5ee746541fc5a62f48498e3bc9b2edbcd68920582c3f5780b",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            },
+            {
+              "ruleId": "ENV-020",
+              "scanner": "environment",
+              "severity": "info",
+              "confidence": "medium",
+              "file": "flask/.env.example",
+              "line": 2,
+              "fingerprint": "922dada2b2e1b5929c3647b51b98a04b2d6acc1ebdff466a937aa2e39c3bdafc",
+              "recommendation": "c86ebaa0a06ec2e7455c1c240a78918a54380e15070550cb279166d60f549be0"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "informational or none",
+        "observedPublished": [
+          {
+            "ruleId": "SEC-SECRET-013",
+            "severity": "critical",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          },
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "SEC-SECRET-013",
+            "severity": "critical",
+            "confidence": "high"
+          },
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          },
+          {
+            "ruleId": "ENV-020",
+            "severity": "info",
+            "confidence": "medium"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M18",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-04",
+      "category": "environment",
+      "originalObservation": "Python environment-variable access was missed.",
+      "expectedBehavior": "Current supported environment scanning must report Python support limits honestly; os.getenv access is a candidate future capability.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 0
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 0
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "environment",
+        "file": "flask/app/config.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "informational if unsupported",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 11,
+          "analyzedFiles": 11,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/environment/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/environment/negative.env.example",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M18",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-05",
+      "category": "dependencies",
+      "originalObservation": "A Python manifest was reported successfully scanned with zero eligible files.",
+      "expectedBehavior": "Report inventory eligibility and analyzed count accurately; never imply complete dependency analysis when no eligible file was analyzed.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 0
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "success",
+        "exitCode": 0
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 0
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "success",
+          "scannerStatus": "success",
+          "complete": true,
+          "coverage": {
+            "eligibleFiles": 1,
+            "analyzedFiles": 1,
+            "unsupportedFiles": 0,
+            "isComplete": true
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 1
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "dependencies",
+        "file": "flask/requirements.txt",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "coverage state, not finding severity",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 0,
+          "analyzedFiles": 0,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 5,
+          "analyzedFiles": 5,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/dependencies/positive/requirements.txt",
+            "findings": []
+          },
+          {
+            "file": "controls/dependencies/negative/requirements.txt",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/dependencies/positive/requirements.txt",
+            "findings": []
+          },
+          {
+            "file": "controls/dependencies/negative/requirements.txt",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "Published 1.2.1 reports dependency scanner complete with 0 eligible files on the combined synthetic fixture; current build reports 5 eligible and 5 analyzed. The fix appears in development output but should be rerun on an isolated requirements-only root.",
+      "responsibleMilestone": "M17",
+      "status": "FIXED IN CURRENT SOURCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-06",
+      "category": "sast",
+      "originalObservation": "Python SAST coverage was absent or unclear.",
+      "expectedBehavior": "Python SAST is not currently claimed; report the language capability limitation explicitly.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/routes.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "unsupported capability",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-07",
+      "category": "sast",
+      "originalObservation": "A Flask SECRET_KEY fallback may be insecure.",
+      "expectedBehavior": "A constant or weak fallback used for signing is security relevant; confidence depends on whether production can use it.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/config.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "high if production reachable; context dependent",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M16/M18/M19",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-08",
+      "category": "sast",
+      "originalObservation": "Jinja-embedded JavaScript innerHTML use was missed.",
+      "expectedBehavior": "Template-embedded script sink analysis is not currently established for Python/Jinja inputs.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/templates/profile.html",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "unsupported until parser capability exists",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-09",
+      "category": "sast",
+      "originalObservation": "An unvalidated Flask redirect target was missed.",
+      "expectedBehavior": "Untrusted redirect targets require allowlist or canonical validation.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/routes.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "medium/high if reachable",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-10",
+      "category": "sast",
+      "originalObservation": "Unsafe HTML interpolation in a template string was missed.",
+      "expectedBehavior": "Untrusted interpolation into rendered HTML needs contextual encoding.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/routes.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "high if reachable",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-11",
+      "category": "sast",
+      "originalObservation": "Production debug configuration was not identified.",
+      "expectedBehavior": "Debug must be disabled in production; environment-specific overrides must be resolved before assigning severity.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/config.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "high if production enabled",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M18/M19",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-12",
+      "category": "sast",
+      "originalObservation": "CSRF and forwarded-header trust concerns were reported.",
+      "expectedBehavior": "These require framework/configuration context and trusted-proxy boundaries; do not infer exploitability from isolated settings alone.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/security.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "context dependent",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-13",
+      "category": "sast",
+      "originalObservation": "CSV/XLSX formula injection was reported.",
+      "expectedBehavior": "Untrusted cells beginning with spreadsheet formula markers need safe neutralization before export.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/export.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "medium/high if attacker-controlled",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-14",
+      "category": "sast",
+      "originalObservation": "Unsafe document-generation inputs were reported.",
+      "expectedBehavior": "Template, path and markup sinks need separate validation; the original evidence is required to identify which applies.",
+      "publishedPackageResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {},
+        "scannerStatus": "partial",
+        "exitCode": 1
+      },
+      "focusedPythonCoverage": {
+        "published": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 5,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        },
+        "development": {
+          "exitCode": 0,
+          "status": "partial",
+          "scannerStatus": "partial",
+          "complete": false,
+          "coverage": {
+            "eligibleFiles": 0,
+            "analyzedFiles": 0,
+            "unsupportedFiles": 5,
+            "isComplete": false
+          },
+          "totalFindings": 0,
+          "findings": [],
+          "diagnosticsCount": 5
+        }
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "sast",
+        "file": "flask/app/documents.py",
+        "observedPublished": {},
+        "observedDevelopment": {}
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "requires sink-specific evidence",
+        "observedPublished": [],
+        "observedDevelopment": [],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": false,
+        "development": false,
+        "publishedCoverage": {
+          "eligibleFiles": 14,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 7,
+          "analyzedFiles": 7,
+          "unsupportedFiles": 7,
+          "isComplete": false
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/sast/positive.js",
+            "findings": [
+              {
+                "ruleId": "SAST-001",
+                "scanner": "sast",
+                "severity": "critical",
+                "confidence": "high",
+                "file": "controls/sast/positive.js",
+                "line": 1,
+                "fingerprint": "83f372fe5e01c15b914f2b835d904df1f682ad9246afe81e36a5cdd0d55a92e9",
+                "recommendation": "364744113f77e550206f491fd9b55d8cefc1937c88ddc0b11bd7243013db64a1"
+              }
+            ]
+          },
+          {
+            "file": "controls/sast/negative.js",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "Roadmap extension / M16 review",
+      "status": "UNSUPPORTED",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    },
+    {
+      "id": "RF2-15",
+      "category": "risk",
+      "originalObservation": "Recommendations reportedly advised rotating synthetic credentials or ignoring legitimate tests.",
+      "expectedBehavior": "Remediation must not advise rotating synthetic fixture values or suppressing valid tests.",
+      "publishedPackageResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "currentDevelopmentResult": {
+        "findingsByScanner": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "scannerStatus": "success",
+        "exitCode": 1
+      },
+      "reproductionCommand": "node benchmarks/feedback/run-v1.js --published-cli <path> --development-cli dist/cli.js --package-tarball <path>",
+      "findingIdentity": {
+        "primaryScanner": "secrets",
+        "file": "flask/tests/test_auth.py",
+        "observedPublished": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        },
+        "observedDevelopment": {
+          "secrets": [
+            {
+              "ruleId": "SEC-SECRET-017",
+              "scanner": "secrets",
+              "severity": "low",
+              "confidence": "low",
+              "file": "flask/tests/test_auth.py",
+              "line": 2,
+              "fingerprint": "18461f49be75c64e9078d19ed57a9a3d8e0500069adcc97711b75637cb5456cd",
+              "recommendation": "b3a9af3b93c84d00cad582aa04a9d9a3a2f9bcaa5066f783a5b11a93851a5d75"
+            }
+          ]
+        }
+      },
+      "severityAndConfidence": {
+        "expectedSeverity": "recommendation quality",
+        "observedPublished": [
+          {
+            "ruleId": "SEC-SECRET-017",
+            "severity": "low",
+            "confidence": "low"
+          }
+        ],
+        "observedDevelopment": [
+          {
+            "ruleId": "SEC-SECRET-017",
+            "severity": "low",
+            "confidence": "low"
+          }
+        ],
+        "confidence": "low for reviewer-specific claim until original context is supplied"
+      },
+      "executionCompleteness": {
+        "published": true,
+        "development": true,
+        "publishedCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        },
+        "developmentCoverage": {
+          "eligibleFiles": 30,
+          "analyzedFiles": 30,
+          "unsupportedFiles": 0,
+          "isComplete": true
+        }
+      },
+      "positiveAndNegativeControls": {
+        "published": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ],
+        "development": [
+          {
+            "file": "controls/secrets/positive.env",
+            "findings": []
+          },
+          {
+            "file": "controls/secrets/negative.env",
+            "findings": []
+          }
+        ]
+      },
+      "rootCause": "REQUIRES ADDITIONAL EVIDENCE: original reviewed repository, sanitized finding identity, scanner configuration and report context were not supplied.",
+      "responsibleMilestone": "M19",
+      "status": "REQUIRES ADDITIONAL EVIDENCE",
+      "statusScope": "This classification applies only to the safe synthetic analogue. The reviewer-specific claim remains unconfirmed without the original sanitized project context."
+    }
+  ]
+}
