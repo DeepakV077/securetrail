@@ -1,0 +1,620 @@
+{
+  "manifestVersion": 1,
+  "corpusVersion": "1.0.0",
+  "advisorySnapshotVersion": "authentic-osv-2026-12-02-v1",
+  "scenarios": [
+    {
+      "id": "auth-npm-ini-vuln",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "package-lock.json",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-qqgx-2p2h-9c37",
+            "CVE-2020-7788"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: ini 1.3.5 is affected by CVE-2020-7788 / GHSA-qqgx-2p2h-9c37 (fixed in 1.3.6). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "ini 1.3.5 is affected by CVE-2020-7788 / GHSA-qqgx-2p2h-9c37 (fixed in 1.3.6).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"ini\": \"1.3.5\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"ini\": \"1.3.5\"\n      }\n    },\n    \"node_modules/ini\": {\n      \"version\": \"1.3.5\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-ini-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: ini 1.3.8 is past the 1.3.6 fix boundary with zero advisories in OSV and Trivy snapshots.",
+      "severityRationale": "Info severity: ini 1.3.8 is past the 1.3.6 fix boundary with zero advisories in OSV and Trivy snapshots. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "ini 1.3.8 is past the 1.3.6 fix boundary with zero advisories in OSV and Trivy snapshots.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"ini\": \"1.3.8\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"ini\": \"1.3.8\"\n      }\n    },\n    \"node_modules/ini\": {\n      \"version\": \"1.3.8\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-path-parse-vuln",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "package-lock.json",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-hj48-42vr-x3v9",
+            "CVE-2021-23343"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: path-parse 1.0.6 (lockfile v2) is affected by CVE-2021-23343 / GHSA-hj48-42vr-x3v9 (fixed in 1.0.7). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "path-parse 1.0.6 (lockfile v2) is affected by CVE-2021-23343 / GHSA-hj48-42vr-x3v9 (fixed in 1.0.7).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"path-parse\": \"1.0.6\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 2,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"path-parse\": \"1.0.6\"\n      }\n    },\n    \"node_modules/path-parse\": {\n      \"version\": \"1.0.6\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-path-parse-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: path-parse 1.0.7 (lockfile v2) is the patched release for CVE-2021-23343.",
+      "severityRationale": "Info severity: path-parse 1.0.7 (lockfile v2) is the patched release for CVE-2021-23343. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "path-parse 1.0.7 (lockfile v2) is the patched release for CVE-2021-23343.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"path-parse\": \"1.0.7\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 2,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"path-parse\": \"1.0.7\"\n      }\n    },\n    \"node_modules/path-parse\": {\n      \"version\": \"1.0.7\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-glob-parent-vuln",
+      "split": "held-out",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "package-lock.json",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-ww39-953v-wcq6",
+            "CVE-2020-28469"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: glob-parent 5.1.1 (lockfile v1) is affected by CVE-2020-28469 / GHSA-ww39-953v-wcq6 (fixed in 5.1.2). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "glob-parent 5.1.1 (lockfile v1) is affected by CVE-2020-28469 / GHSA-ww39-953v-wcq6 (fixed in 5.1.2).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"glob-parent\": \"5.1.1\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 1,\n  \"dependencies\": {\n    \"glob-parent\": {\n      \"version\": \"5.1.1\",\n      \"resolved\": \"https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.1.tgz\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\",\n      \"requires\": {}\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-glob-parent-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: glob-parent 5.1.2 (lockfile v1) is the fixed release for CVE-2020-28469.",
+      "severityRationale": "Info severity: glob-parent 5.1.2 (lockfile v1) is the fixed release for CVE-2020-28469. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "glob-parent 5.1.2 (lockfile v1) is the fixed release for CVE-2020-28469.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"glob-parent\": \"5.1.2\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 1,\n  \"dependencies\": {\n    \"glob-parent\": {\n      \"version\": \"5.1.2\",\n      \"resolved\": \"https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.2.tgz\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\",\n      \"requires\": {}\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-minimist-transitive",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "transitive",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "package-lock.json",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: Transitive minimist 1.2.5 under clean direct package ms 2.1.3 is affected by CVE-2021-44906 / GHSA-xvch-5gv4-984h. Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "Transitive minimist 1.2.5 under clean direct package ms 2.1.3 is affected by CVE-2021-44906 / GHSA-xvch-5gv4-984h.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"ms\": \"2.1.3\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"ms\": \"2.1.3\"\n      }\n    },\n    \"node_modules/ms\": {\n      \"version\": \"2.1.3\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\",\n      \"dependencies\": {\n        \"minimist\": \"1.2.5\"\n      }\n    },\n    \"node_modules/minimist\": {\n      \"version\": \"1.2.5\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-semver-dev",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "package-lock.json",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-c2qf-rxjj-qqgw",
+            "CVE-2022-25883"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: devDependency semver 7.5.1 is affected by CVE-2022-25883 / GHSA-c2qf-rxjj-qqgw (fixed in 7.5.2). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "devDependency semver 7.5.1 is affected by CVE-2022-25883 / GHSA-c2qf-rxjj-qqgw (fixed in 7.5.2).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"devDependencies\": {\n    \"semver\": \"7.5.1\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"devDependencies\": {\n        \"semver\": \"7.5.1\"\n      }\n    },\n    \"node_modules/semver\": {\n      \"version\": \"7.5.1\",\n      \"dev\": true,\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-semver-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: semver 7.6.3 has zero known advisories in OSV and Trivy snapshots.",
+      "severityRationale": "Info severity: semver 7.6.3 has zero known advisories in OSV and Trivy snapshots. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "semver 7.6.3 has zero known advisories in OSV and Trivy snapshots.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"semver\": \"7.6.3\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"semver\": \"7.6.3\"\n      }\n    },\n    \"node_modules/semver\": {\n      \"version\": \"7.6.3\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-npm-json5-workspace",
+      "split": "held-out",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "package-lock.json",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-9c47-m6qq-7p4h",
+            "CVE-2022-46175"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: Workspace lockfile json5 1.0.1 is affected by CVE-2022-46175 / GHSA-9c47-m6qq-7p4h (fixed in 1.0.2). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "Workspace lockfile json5 1.0.1 is affected by CVE-2022-46175 / GHSA-9c47-m6qq-7p4h (fixed in 1.0.2).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-ws\",\n  \"version\": \"1.0.0\",\n  \"workspaces\": [\n    \"packages/app\"\n  ]\n}\n"
+        },
+        {
+          "path": "packages/app/package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"json5\": \"1.0.1\"\n  }\n}\n"
+        },
+        {
+          "path": "package-lock.json",
+          "content": "{\n  \"name\": \"auth-ws\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": {\n      \"name\": \"auth-ws\",\n      \"version\": \"1.0.0\",\n      \"workspaces\": [\n        \"packages/app\"\n      ]\n    },\n    \"packages/app\": {\n      \"name\": \"auth-app\",\n      \"version\": \"1.0.0\",\n      \"dependencies\": {\n        \"json5\": \"1.0.1\"\n      }\n    },\n    \"node_modules/json5\": {\n      \"version\": \"1.0.1\",\n      \"integrity\": \"sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-yarn-minimist-vuln",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "yarn.lock",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: yarn.lock pinned minimist 1.2.5 is affected by CVE-2021-44906 / GHSA-xvch-5gv4-984h. Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "yarn.lock pinned minimist 1.2.5 is affected by CVE-2021-44906 / GHSA-xvch-5gv4-984h.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"minimist\": \"1.2.5\"\n  }\n}\n"
+        },
+        {
+          "path": "yarn.lock",
+          "content": "# yarn lockfile v1\n\nminimist@1.2.5:\n  version \"1.2.5\"\n  resolved \"https://registry.yarnpkg.com/minimist/-/minimist-1.2.5.tgz\"\n  integrity sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-yarn-minimist-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: yarn.lock pinned minimist 1.2.8 has zero known advisories.",
+      "severityRationale": "Info severity: yarn.lock pinned minimist 1.2.8 has zero known advisories. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "yarn.lock pinned minimist 1.2.8 has zero known advisories.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"minimist\": \"1.2.8\"\n  }\n}\n"
+        },
+        {
+          "path": "yarn.lock",
+          "content": "# yarn lockfile v1\n\nminimist@1.2.8:\n  version \"1.2.8\"\n  resolved \"https://registry.yarnpkg.com/minimist/-/minimist-1.2.8.tgz\"\n  integrity sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-pnpm-semver-vuln",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "pnpm-lock.yaml",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-c2qf-rxjj-qqgw",
+            "CVE-2022-25883"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: pnpm-lock.yaml v9 semver 7.5.1 is affected by CVE-2022-25883 / GHSA-c2qf-rxjj-qqgw. Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "pnpm-lock.yaml v9 semver 7.5.1 is affected by CVE-2022-25883 / GHSA-c2qf-rxjj-qqgw.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"packageManager\": \"pnpm@9.0.0\",\n  \"dependencies\": {\n    \"semver\": \"7.5.1\"\n  }\n}\n"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "content": "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      semver:\n        specifier: 7.5.1\n        version: 7.5.1\npackages:\n  'semver@7.5.1':\n    resolution: {integrity: sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-pnpm-semver-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "javascript",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: pnpm-lock.yaml v9 semver 7.6.3 has zero known advisories.",
+      "severityRationale": "Info severity: pnpm-lock.yaml v9 semver 7.6.3 has zero known advisories. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "pnpm-lock.yaml v9 semver 7.6.3 has zero known advisories.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"auth-app\",\n  \"version\": \"1.0.0\",\n  \"packageManager\": \"pnpm@9.0.0\",\n  \"dependencies\": {\n    \"semver\": \"7.6.3\"\n  }\n}\n"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "content": "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      semver:\n        specifier: 7.6.3\n        version: 7.6.3\npackages:\n  'semver@7.6.3':\n    resolution: {integrity: sha512-YXV0aGVudGljLWZpeHR1cmUtbG9jay1pbnRlZ3JpdHk=}\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-pypi-pyyaml-vuln",
+      "split": "held-out",
+      "scanner": "dependencies",
+      "language": "python",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "requirements.txt",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-8q59-q68h-6hv4",
+            "CVE-2020-14343",
+            "PYSEC-2021-142"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: PyPI pyyaml 5.3.1 is affected by CVE-2020-14343 / GHSA-8q59-q68h-6hv4 (fixed in 5.4). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "PyPI pyyaml 5.3.1 is affected by CVE-2020-14343 / GHSA-8q59-q68h-6hv4 (fixed in 5.4).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "requirements.txt",
+          "content": "pyyaml==5.3.1\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-pypi-pyyaml-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "python",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: PyPI pyyaml 6.0.2 has zero known advisories in OSV and Trivy snapshots.",
+      "severityRationale": "Info severity: PyPI pyyaml 6.0.2 has zero known advisories in OSV and Trivy snapshots. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "PyPI pyyaml 6.0.2 has zero known advisories in OSV and Trivy snapshots.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "requirements.txt",
+          "content": "pyyaml==6.0.2\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-pypi-requests-norm-vuln",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "python",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "requirements.txt",
+          "line": 1,
+          "advisoryIds": [
+            "GHSA-gc5v-m9x4-r6x2",
+            "CVE-2026-25645",
+            "PYSEC-2026-2275"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: PyPI capitalized Requests 2.32.4 resolves to requests and is affected by CVE-2026-25645 / GHSA-gc5v-m9x4-r6x2 (fixed in 2.33.0). Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "PyPI capitalized Requests 2.32.4 resolves to requests and is affected by CVE-2026-25645 / GHSA-gc5v-m9x4-r6x2 (fixed in 2.33.0).",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "requirements.txt",
+          "content": "Requests==2.32.4\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-pypi-requests-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "python",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: PyPI requests 2.33.0 is the fixed release for CVE-2026-25645 with zero known advisories.",
+      "severityRationale": "Info severity: PyPI requests 2.33.0 is the fixed release for CVE-2026-25645 with zero known advisories. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "PyPI requests 2.33.0 is the fixed release for CVE-2026-25645 with zero known advisories.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "requirements.txt",
+          "content": "requests==2.33.0\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-go-yaml-v3-vuln",
+      "split": "held-out",
+      "scanner": "dependencies",
+      "language": "go",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [
+        {
+          "category": "known-vulnerability",
+          "file": "go.mod",
+          "line": 1,
+          "advisoryIds": [
+            "GO-2022-0603",
+            "GHSA-hp87-p4gw-j4gq",
+            "CVE-2022-28948"
+          ]
+        }
+      ],
+      "expectedAbsenceOfFindings": null,
+      "severityRationale": "High severity: Go gopkg.in/yaml.v3 pseudo-version v3.0.0-20210107192922-496545a6307b is affected by GO-2022-0603 / CVE-2022-28948. Verified in authentic OSV and Trivy advisory snapshots.",
+      "groundTruthExplanation": "Go gopkg.in/yaml.v3 pseudo-version v3.0.0-20210107192922-496545a6307b is affected by GO-2022-0603 / CVE-2022-28948.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "go.mod",
+          "content": "module example.invalid/authapp\n\ngo 1.20\n\nrequire gopkg.in/yaml.v3 v3.0.0-20210107192922-496545a6307b\n"
+        }
+      ]
+    },
+    {
+      "id": "auth-go-yaml-v3-clean",
+      "split": "development",
+      "scanner": "dependencies",
+      "language": "go",
+      "framework": null,
+      "vulnerability": "known-vulnerability",
+      "evaluationCategory": "known-vulnerability",
+      "dependencyScope": "direct",
+      "advisoryResponse": "complete",
+      "expectedFindings": [],
+      "expectedAbsenceOfFindings": "No advisory finding is expected: Go gopkg.in/yaml.v3 v3.0.1 is the fixed release for GO-2022-0603 with zero known advisories.",
+      "severityRationale": "Info severity: Go gopkg.in/yaml.v3 v3.0.1 is the fixed release for GO-2022-0603 with zero known advisories. Verified clean against authentic OSV and Trivy snapshots.",
+      "groundTruthExplanation": "Go gopkg.in/yaml.v3 v3.0.1 is the fixed release for GO-2022-0603 with zero known advisories.",
+      "capability": "supported",
+      "fixtures": [
+        {
+          "path": "go.mod",
+          "content": "module example.invalid/authapp\n\ngo 1.20\n\nrequire gopkg.in/yaml.v3 v3.0.1\n"
+        }
+      ]
+    }
+  ]
+}

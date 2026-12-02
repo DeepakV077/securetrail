@@ -1,0 +1,400 @@
+{
+  "adapter": {
+    "id": "securetrail",
+    "name": "SecureTrail",
+    "version": "1.2.1",
+    "ruleSetVersion": "sha256:b6af10a5e75c682ddbe1313e7738a3882a5da0bbb2c05316e9f1494187abde67",
+    "capabilities": [
+      "secrets",
+      "sast",
+      "dependencies",
+      "environment"
+    ],
+    "configuration": {
+      "offline": true,
+      "mode": "pinned-advisory-snapshot",
+      "snapshotVersion": "authentic-osv-2026-12-02-v1"
+    }
+  },
+  "execution": {
+    "operatingSystem": "win32",
+    "runtime": "v24.5.0",
+    "command": "node benchmarks/accuracy/run-competitors.js deps",
+    "configuration": {
+      "offline": true,
+      "mode": "pinned-advisory-snapshot",
+      "snapshotVersion": "authentic-osv-2026-12-02-v1",
+      "split": "all"
+    },
+    "advisorySnapshot": "authentic-osv-2026-12-02-v1"
+  },
+  "scenarios": [
+    {
+      "scenarioId": "auth-go-yaml-v3-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-go-yaml-v3-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GO-2022-0603",
+            "CVE-2022-28948",
+            "GHSA-hp87-p4gw-j4gq"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GO-2022-0603",
+            "CVE-2022-28948",
+            "GHSA-hp87-p4gw-j4gq"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-glob-parent-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-glob-parent-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-ww39-953v-wcq6",
+            "BIT-gulp-2020-28469",
+            "CVE-2020-28469"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-ww39-953v-wcq6",
+            "BIT-gulp-2020-28469",
+            "CVE-2020-28469"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-ini-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-ini-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-qqgx-2p2h-9c37",
+            "CVE-2020-7788",
+            "SNYK-JS-INI-1048974"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-qqgx-2p2h-9c37",
+            "CVE-2020-7788",
+            "SNYK-JS-INI-1048974"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-json5-workspace",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-minimist-transitive",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-path-parse-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-path-parse-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-hj48-42vr-x3v9",
+            "CVE-2021-23343"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-hj48-42vr-x3v9",
+            "CVE-2021-23343"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-semver-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-semver-dev",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-c2qf-rxjj-qqgw",
+            "CVE-2022-25883"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-c2qf-rxjj-qqgw",
+            "CVE-2022-25883"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-pnpm-semver-clean",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "auth-pnpm-semver-vuln",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "auth-pypi-pyyaml-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pypi-pyyaml-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-8q59-q68h-6hv4",
+            "CVE-2020-14343",
+            "PYSEC-2021-142"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-8q59-q68h-6hv4",
+            "CVE-2020-14343",
+            "PYSEC-2021-142"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-pypi-requests-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pypi-requests-norm-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-gc5v-m9x4-r6x2",
+            "CVE-2026-25645",
+            "PYSEC-2026-2275"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-gc5v-m9x4-r6x2",
+            "CVE-2026-25645",
+            "PYSEC-2026-2275"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-yarn-minimist-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-yarn-minimist-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "GHSA-xvch-5gv4-984h",
+            "CVE-2021-44906"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,642 @@
+{
+  "snapshotVersion": "authentic-osv-2026-12-02-v1",
+  "license": "CC-BY-4.0",
+  "sources": {
+    "npm": {
+      "source": "https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip",
+      "license": "CC-BY-4.0",
+      "sha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab",
+      "sizeBytes": 223070900
+    },
+    "pypi": {
+      "source": "https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip",
+      "license": "CC-BY-4.0",
+      "sha256": "00146175b6ad34b1e2c65d578611c8ad7141311e791588d5a38dfd9a7e00ebbb",
+      "sizeBytes": 38396742
+    },
+    "go": {
+      "source": "https://osv-vulnerabilities.storage.googleapis.com/Go/all.zip",
+      "license": "CC-BY-4.0",
+      "sha256": "2f3a2e6c7caa62695596ac396544e50c31c9f0109f96683adae10a2aab823c4e",
+      "sizeBytes": 13127342
+    }
+  },
+  "records": [
+    {
+      "ecosystem": "npm",
+      "packageName": "ini",
+      "version": "1.3.5",
+      "provenance": {
+        "osvId": "GHSA-qqgx-2p2h-9c37",
+        "modified": "2026-09-10T03:49:13.836088947Z",
+        "published": "2020-12-10T16:53:45Z",
+        "sourceArchiveSha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab"
+      },
+      "advisory": {
+        "id": "GHSA-qqgx-2p2h-9c37",
+        "aliases": [
+          "CVE-2020-7788",
+          "SNYK-JS-INI-1048974"
+        ],
+        "summary": "ini before 1.3.6 vulnerable to Prototype Pollution via ini.parse",
+        "ecosystem": "npm",
+        "packageName": "ini",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.3.6"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.3.6"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2020-7788",
+          "https://github.com/npm/ini/commit/56d2805e07ccd94e2ba0984ac9240ff02d44b6f1",
+          "https://github.com/npm/ini",
+          "https://lists.debian.org/debian-lts-announce/2020/12/msg00032.html",
+          "https://snyk.io/vuln/SNYK-JS-INI-1048974"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "path-parse",
+      "version": "1.0.6",
+      "provenance": {
+        "osvId": "GHSA-hj48-42vr-x3v9",
+        "modified": "2025-01-14T08:57:22.791123Z",
+        "published": "2021-08-10T15:33:47Z",
+        "sourceArchiveSha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab"
+      },
+      "advisory": {
+        "id": "GHSA-hj48-42vr-x3v9",
+        "aliases": [
+          "CVE-2021-23343"
+        ],
+        "summary": "Regular Expression Denial of Service in path-parse",
+        "ecosystem": "npm",
+        "packageName": "path-parse",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.0.7"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.0.7"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2021-23343",
+          "https://github.com/jbgutierrez/path-parse/issues/8",
+          "https://github.com/jbgutierrez/path-parse/pull/10",
+          "https://github.com/jbgutierrez/path-parse/commit/eca63a7b9a473bf6978a2f5b7b3343662d1506f7",
+          "https://github.com/jbgutierrez/path-parse"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "glob-parent",
+      "version": "5.1.1",
+      "provenance": {
+        "osvId": "GHSA-ww39-953v-wcq6",
+        "modified": "2025-01-14T08:57:10.357296Z",
+        "published": "2021-06-07T21:56:34Z",
+        "sourceArchiveSha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab"
+      },
+      "advisory": {
+        "id": "GHSA-ww39-953v-wcq6",
+        "aliases": [
+          "BIT-gulp-2020-28469",
+          "CVE-2020-28469"
+        ],
+        "summary": "glob-parent vulnerable to Regular Expression Denial of Service in enclosure regex",
+        "ecosystem": "npm",
+        "packageName": "glob-parent",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "4.0.0"
+              },
+              {
+                "fixed": "5.1.2"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "5.1.2"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2020-28469",
+          "https://github.com/gulpjs/glob-parent/pull/36",
+          "https://github.com/gulpjs/glob-parent/pull/36/commits/c6db86422a9731d4f3d332ce4a81c27ea6b0ee46",
+          "https://github.com/gulpjs/glob-parent/commit/4a80667c69355c76a572a5892b0f133c8e1f457e",
+          "https://github.com/gulpjs/glob-parent"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "minimist",
+      "version": "1.2.5",
+      "provenance": {
+        "osvId": "GHSA-xvch-5gv4-984h",
+        "modified": "2026-03-13T22:11:59.523514Z",
+        "published": "2022-03-18T00:01:09Z",
+        "sourceArchiveSha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab"
+      },
+      "advisory": {
+        "id": "GHSA-xvch-5gv4-984h",
+        "aliases": [
+          "CVE-2021-44906"
+        ],
+        "summary": "Prototype Pollution in minimist",
+        "ecosystem": "npm",
+        "packageName": "minimist",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "1.0.0"
+              },
+              {
+                "fixed": "1.2.6"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.2.6"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2021-44906",
+          "https://github.com/minimistjs/minimist/issues/11",
+          "https://github.com/substack/minimist/issues/164",
+          "https://github.com/minimistjs/minimist/pull/24",
+          "https://github.com/minimistjs/minimist/commit/34e20b8461118608703d6485326abbb8e35e1703"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "semver",
+      "version": "7.5.1",
+      "provenance": {
+        "osvId": "GHSA-c2qf-rxjj-qqgw",
+        "modified": "2026-09-10T03:50:02.224637541Z",
+        "published": "2023-06-21T06:30:28Z",
+        "sourceArchiveSha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab"
+      },
+      "advisory": {
+        "id": "GHSA-c2qf-rxjj-qqgw",
+        "aliases": [
+          "CVE-2022-25883"
+        ],
+        "summary": "semver vulnerable to Regular Expression Denial of Service",
+        "ecosystem": "npm",
+        "packageName": "semver",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "7.0.0"
+              },
+              {
+                "fixed": "7.5.2"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "7.5.2"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2022-25883",
+          "https://github.com/npm/node-semver/pull/564",
+          "https://github.com/npm/node-semver/pull/585",
+          "https://github.com/npm/node-semver/pull/593",
+          "https://github.com/npm/node-semver/commit/2f8fd41487acf380194579ecb6f8b1bbfe116be0"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "json5",
+      "version": "1.0.1",
+      "provenance": {
+        "osvId": "GHSA-9c47-m6qq-7p4h",
+        "modified": "2026-09-10T03:49:56.250129993Z",
+        "published": "2022-12-29T01:51:03Z",
+        "sourceArchiveSha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab"
+      },
+      "advisory": {
+        "id": "GHSA-9c47-m6qq-7p4h",
+        "aliases": [
+          "CVE-2022-46175"
+        ],
+        "summary": "Prototype Pollution in JSON5 via Parse Method",
+        "ecosystem": "npm",
+        "packageName": "json5",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "2.0.0"
+              },
+              {
+                "fixed": "2.2.2"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.2.2"
+        ],
+        "references": [
+          "https://github.com/json5/json5/security/advisories/GHSA-9c47-m6qq-7p4h",
+          "https://nvd.nist.gov/vuln/detail/CVE-2022-46175",
+          "https://github.com/json5/json5/issues/199",
+          "https://github.com/json5/json5/issues/295",
+          "https://github.com/json5/json5/pull/298"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "pypi",
+      "packageName": "pyyaml",
+      "version": "5.3.1",
+      "provenance": {
+        "osvId": "GHSA-8q59-q68h-6hv4",
+        "modified": "2026-02-04T03:33:10.792778Z",
+        "published": "2021-03-25T21:26:26Z",
+        "sourceArchiveSha256": "00146175b6ad34b1e2c65d578611c8ad7141311e791588d5a38dfd9a7e00ebbb"
+      },
+      "advisory": {
+        "id": "GHSA-8q59-q68h-6hv4",
+        "aliases": [
+          "CVE-2020-14343",
+          "PYSEC-2021-142"
+        ],
+        "summary": "Improper Input Validation in PyYAML",
+        "ecosystem": "pypi",
+        "packageName": "pyyaml",
+        "affectedRanges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "5.4"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [
+          "3.01",
+          "3.02",
+          "3.03",
+          "3.04",
+          "3.05",
+          "3.06",
+          "3.07",
+          "3.08",
+          "3.09",
+          "3.10",
+          "3.11",
+          "3.12",
+          "3.13",
+          "3.13b1",
+          "3.13rc1",
+          "4.2b1",
+          "4.2b2",
+          "4.2b4",
+          "5.1",
+          "5.1.1",
+          "5.1.2",
+          "5.1b1",
+          "5.1b3",
+          "5.1b5",
+          "5.1b7",
+          "5.2",
+          "5.2b1",
+          "5.3",
+          "5.3.1",
+          "5.3b1",
+          "5.4b1",
+          "5.4b2"
+        ],
+        "fixedVersions": [
+          "5.4"
+        ],
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2020-14343",
+          "https://github.com/SeldonIO/seldon-core/issues/2252",
+          "https://github.com/yaml/pyyaml/issues/420",
+          "https://github.com/yaml/pyyaml/issues/420#issuecomment-663673966",
+          "https://github.com/yaml/pyyaml/commit/a001f2782501ad2d24986959f0239a354675f9dc"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "pypi",
+      "packageName": "requests",
+      "version": "2.32.4",
+      "provenance": {
+        "osvId": "GHSA-gc5v-m9x4-r6x2",
+        "modified": "2026-09-10T03:50:39.207922076Z",
+        "published": "2026-03-25T16:56:28Z",
+        "sourceArchiveSha256": "00146175b6ad34b1e2c65d578611c8ad7141311e791588d5a38dfd9a7e00ebbb"
+      },
+      "advisory": {
+        "id": "GHSA-gc5v-m9x4-r6x2",
+        "aliases": [
+          "CVE-2026-25645",
+          "PYSEC-2026-2275"
+        ],
+        "summary": "Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function",
+        "ecosystem": "pypi",
+        "packageName": "requests",
+        "affectedRanges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.33.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [
+          "0.0.1",
+          "0.10.0",
+          "0.10.1",
+          "0.10.2",
+          "0.10.3",
+          "0.10.4",
+          "0.10.6",
+          "0.10.7",
+          "0.10.8",
+          "0.11.1",
+          "0.11.2",
+          "0.12.0",
+          "0.12.01",
+          "0.12.1",
+          "0.13.0",
+          "0.13.1",
+          "0.13.2",
+          "0.13.3",
+          "0.13.4",
+          "0.13.5",
+          "0.13.6",
+          "0.13.7",
+          "0.13.8",
+          "0.13.9",
+          "0.14.0",
+          "0.14.1",
+          "0.14.2",
+          "0.2.0",
+          "0.2.1",
+          "0.2.2",
+          "0.2.3",
+          "0.2.4",
+          "0.3.0",
+          "0.3.1",
+          "0.3.2",
+          "0.3.3",
+          "0.3.4",
+          "0.4.0",
+          "0.4.1",
+          "0.5.0",
+          "0.5.1",
+          "0.6.0",
+          "0.6.1",
+          "0.6.2",
+          "0.6.3",
+          "0.6.4",
+          "0.6.5",
+          "0.6.6",
+          "0.7.0",
+          "0.7.1",
+          "0.7.2",
+          "0.7.3",
+          "0.7.4",
+          "0.7.5",
+          "0.7.6",
+          "0.8.0",
+          "0.8.1",
+          "0.8.2",
+          "0.8.3",
+          "0.8.4",
+          "0.8.5",
+          "0.8.6",
+          "0.8.7",
+          "0.8.8",
+          "0.8.9",
+          "0.9.0",
+          "0.9.1",
+          "0.9.2",
+          "0.9.3",
+          "1.0.0",
+          "1.0.1",
+          "1.0.2",
+          "1.0.3",
+          "1.0.4",
+          "1.1.0",
+          "1.2.0",
+          "1.2.1",
+          "1.2.2",
+          "1.2.3",
+          "2.0.0",
+          "2.0.1",
+          "2.1.0",
+          "2.10.0",
+          "2.11.0",
+          "2.11.1",
+          "2.12.0",
+          "2.12.1",
+          "2.12.2",
+          "2.12.3",
+          "2.12.4",
+          "2.12.5",
+          "2.13.0",
+          "2.14.0",
+          "2.14.1",
+          "2.14.2",
+          "2.15.0",
+          "2.15.1",
+          "2.16.0",
+          "2.16.1",
+          "2.16.2",
+          "2.16.3",
+          "2.16.4",
+          "2.16.5",
+          "2.17.0",
+          "2.17.1",
+          "2.17.2",
+          "2.17.3",
+          "2.18.0",
+          "2.18.1",
+          "2.18.2",
+          "2.18.3",
+          "2.18.4",
+          "2.19.0",
+          "2.19.1",
+          "2.2.0",
+          "2.2.1",
+          "2.20.0",
+          "2.20.1",
+          "2.21.0",
+          "2.22.0",
+          "2.23.0",
+          "2.24.0",
+          "2.25.0",
+          "2.25.1",
+          "2.26.0",
+          "2.27.0",
+          "2.27.1",
+          "2.28.0",
+          "2.28.1",
+          "2.28.2",
+          "2.29.0",
+          "2.3.0",
+          "2.30.0",
+          "2.31.0",
+          "2.32.0",
+          "2.32.1",
+          "2.32.2",
+          "2.32.3",
+          "2.32.4",
+          "2.32.5",
+          "2.4.0",
+          "2.4.1",
+          "2.4.2",
+          "2.4.3",
+          "2.5.0",
+          "2.5.1",
+          "2.5.2",
+          "2.5.3",
+          "2.6.0",
+          "2.6.1",
+          "2.6.2",
+          "2.7.0",
+          "2.8.0",
+          "2.8.1",
+          "2.9.0",
+          "2.9.1",
+          "2.9.2"
+        ],
+        "fixedVersions": [
+          "2.33.0"
+        ],
+        "references": [
+          "https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-25645",
+          "https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7",
+          "https://github.com/psf/requests",
+          "https://github.com/psf/requests/releases/tag/v2.33.0"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "go",
+      "packageName": "gopkg.in/yaml.v3",
+      "version": "v3.0.0-20210107192922-496545a6307b",
+      "provenance": {
+        "osvId": "GO-2022-0603",
+        "modified": "2026-02-04T03:15:39.976408Z",
+        "published": "2022-08-22T18:00:47Z",
+        "sourceArchiveSha256": "2f3a2e6c7caa62695596ac396544e50c31c9f0109f96683adae10a2aab823c4e"
+      },
+      "advisory": {
+        "id": "GO-2022-0603",
+        "aliases": [
+          "CVE-2022-28948",
+          "GHSA-hp87-p4gw-j4gq"
+        ],
+        "summary": "Panic in gopkg.in/yaml.v3",
+        "ecosystem": "go",
+        "packageName": "gopkg.in/yaml.v3",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "3.0.0-20220521103104-8f96da9f5d5e"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "3.0.0-20220521103104-8f96da9f5d5e"
+        ],
+        "references": [
+          "https://github.com/go-yaml/yaml/commit/8f96da9f5d5eff988554c1aae1784627c4bf6754",
+          "https://github.com/go-yaml/yaml/issues/666"
+        ],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    }
+  ]
+}

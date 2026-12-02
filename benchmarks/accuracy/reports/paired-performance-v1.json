@@ -1,0 +1,704 @@
+{
+  "reportVersion": 1,
+  "policy": "Sequential isolated child processes; trial 1 recorded as cold/initial execution, trials 1..3 summarized for median & range.",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.5.0",
+    "cpus": 18,
+    "cpuModel": "Intel(R) Core(TM) Ultra 5 125H",
+    "totalMemoryGiB": 15.4
+  },
+  "workloads": {
+    "startupSecrets": [
+      {
+        "tool": "SecureTrail 1.2.1 (secrets)",
+        "trials": 3,
+        "medianWallMs": 638.96,
+        "minWallMs": 604.11,
+        "maxWallMs": 1404.09,
+        "medianCpuMs": 406.25,
+        "medianPeakRssMiB": 74.8,
+        "maxPeakRssMiB": 75.7,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 638.96,
+            "cpuMs": 359.38,
+            "peakRssMiB": 75.7,
+            "filesAnalyzed": 1,
+            "findings": 0,
+            "status": "success"
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 604.11,
+            "cpuMs": 484.38,
+            "peakRssMiB": 74.8,
+            "filesAnalyzed": 1,
+            "findings": 0,
+            "status": "success"
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1404.09,
+            "cpuMs": 406.25,
+            "peakRssMiB": 74.14,
+            "filesAnalyzed": 1,
+            "findings": 0,
+            "status": "success"
+          }
+        ]
+      },
+      {
+        "tool": "Gitleaks 8.30.1",
+        "trials": 3,
+        "medianWallMs": 738.15,
+        "minWallMs": 645.12,
+        "maxWallMs": 819.83,
+        "medianCpuMs": 468.75,
+        "medianPeakRssMiB": 58.65,
+        "maxPeakRssMiB": 59.25,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 819.83,
+            "cpuMs": 468.75,
+            "peakRssMiB": 59.25,
+            "findings": 0
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 738.15,
+            "cpuMs": 500,
+            "peakRssMiB": 58.65,
+            "findings": 0
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 645.12,
+            "cpuMs": 421.88,
+            "peakRssMiB": 56.69,
+            "findings": 0
+          }
+        ]
+      },
+      {
+        "tool": "Trivy 0.76.2 (secret)",
+        "trials": 3,
+        "medianWallMs": 411.57,
+        "minWallMs": 408.95,
+        "maxWallMs": 601.81,
+        "medianCpuMs": 171.88,
+        "medianPeakRssMiB": 67.59,
+        "maxPeakRssMiB": 67.68,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 601.81,
+            "cpuMs": 171.88,
+            "peakRssMiB": 67.59,
+            "findings": 0
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 408.95,
+            "cpuMs": 125,
+            "peakRssMiB": 67.68,
+            "findings": 0
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 411.57,
+            "cpuMs": 171.88,
+            "peakRssMiB": 67.44,
+            "findings": 0
+          }
+        ]
+      }
+    ],
+    "secrets100": [
+      {
+        "tool": "SecureTrail 1.2.1 (secrets)",
+        "trials": 3,
+        "medianWallMs": 912.38,
+        "minWallMs": 805.59,
+        "maxWallMs": 1091.81,
+        "medianCpuMs": 609.38,
+        "medianPeakRssMiB": 90.83,
+        "maxPeakRssMiB": 91.18,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 1091.81,
+            "cpuMs": 609.38,
+            "peakRssMiB": 91.18,
+            "filesAnalyzed": 100,
+            "findings": 0,
+            "status": "success"
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 912.38,
+            "cpuMs": 562.5,
+            "peakRssMiB": 90.83,
+            "filesAnalyzed": 100,
+            "findings": 0,
+            "status": "success"
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 805.59,
+            "cpuMs": 671.88,
+            "peakRssMiB": 90.74,
+            "filesAnalyzed": 100,
+            "findings": 0,
+            "status": "success"
+          }
+        ]
+      },
+      {
+        "tool": "Gitleaks 8.30.1",
+        "trials": 3,
+        "medianWallMs": 695.3,
+        "minWallMs": 613,
+        "maxWallMs": 1129.19,
+        "medianCpuMs": 500,
+        "medianPeakRssMiB": 61.23,
+        "maxPeakRssMiB": 61.72,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 695.3,
+            "cpuMs": 531.25,
+            "peakRssMiB": 61.23,
+            "findings": 2
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 613,
+            "cpuMs": 484.38,
+            "peakRssMiB": 57.06,
+            "findings": 2
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1129.19,
+            "cpuMs": 500,
+            "peakRssMiB": 61.72,
+            "findings": 2
+          }
+        ]
+      },
+      {
+        "tool": "Trivy 0.76.2 (secret)",
+        "trials": 3,
+        "medianWallMs": 463.21,
+        "minWallMs": 445.63,
+        "maxWallMs": 517.28,
+        "medianCpuMs": 187.5,
+        "medianPeakRssMiB": 72.62,
+        "maxPeakRssMiB": 74.53,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 463.21,
+            "cpuMs": 187.5,
+            "peakRssMiB": 71.61,
+            "findings": 2
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 517.28,
+            "cpuMs": 203.12,
+            "peakRssMiB": 72.62,
+            "findings": 2
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 445.63,
+            "cpuMs": 156.25,
+            "peakRssMiB": 74.53,
+            "findings": 2
+          }
+        ]
+      }
+    ],
+    "startupSast": [
+      {
+        "tool": "SecureTrail 1.2.1 (sast)",
+        "trials": 3,
+        "medianWallMs": 662.86,
+        "minWallMs": 647.19,
+        "maxWallMs": 880.65,
+        "medianCpuMs": 468.75,
+        "medianPeakRssMiB": 75.66,
+        "maxPeakRssMiB": 75.66,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 647.19,
+            "cpuMs": 500,
+            "peakRssMiB": 75.61,
+            "filesAnalyzed": 1,
+            "findings": 0,
+            "status": "success"
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 662.86,
+            "cpuMs": 468.75,
+            "peakRssMiB": 75.66,
+            "filesAnalyzed": 1,
+            "findings": 0,
+            "status": "success"
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 880.65,
+            "cpuMs": 453.12,
+            "peakRssMiB": 75.66,
+            "filesAnalyzed": 1,
+            "findings": 0,
+            "status": "success"
+          }
+        ]
+      },
+      {
+        "tool": "Semgrep CE 1.187.0 (njsscan)",
+        "trials": 3,
+        "medianWallMs": 12277.1,
+        "minWallMs": 9581.44,
+        "maxWallMs": 12931.98,
+        "medianCpuMs": 15.62,
+        "medianPeakRssMiB": 177.3,
+        "maxPeakRssMiB": 180.11,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 9581.44,
+            "cpuMs": 15.62,
+            "peakRssMiB": 180.11,
+            "wrapperPeakRssMiB": 5.62,
+            "semgrepCoreMaxMemMiB": 180.11,
+            "semgrepCoreTimeS": 1.0483040809631348,
+            "filesAnalyzed": 1,
+            "findings": 0
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 12277.1,
+            "cpuMs": 15.62,
+            "peakRssMiB": 172.8,
+            "wrapperPeakRssMiB": 5.62,
+            "semgrepCoreMaxMemMiB": 172.8,
+            "semgrepCoreTimeS": 1.4191718101501465,
+            "filesAnalyzed": 1,
+            "findings": 0
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 12931.98,
+            "cpuMs": 0,
+            "peakRssMiB": 177.3,
+            "wrapperPeakRssMiB": 5.62,
+            "semgrepCoreMaxMemMiB": 177.3,
+            "semgrepCoreTimeS": 2.271348476409912,
+            "filesAnalyzed": 1,
+            "findings": 0
+          }
+        ]
+      }
+    ],
+    "sast100": [
+      {
+        "tool": "SecureTrail 1.2.1 (sast)",
+        "trials": 3,
+        "medianWallMs": 1119.01,
+        "minWallMs": 1116.24,
+        "maxWallMs": 1195.65,
+        "medianCpuMs": 734.38,
+        "medianPeakRssMiB": 97.7,
+        "maxPeakRssMiB": 97.97,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 1116.24,
+            "cpuMs": 750,
+            "peakRssMiB": 97.97,
+            "filesAnalyzed": 100,
+            "findings": 3,
+            "status": "success"
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1195.65,
+            "cpuMs": 734.38,
+            "peakRssMiB": 97.7,
+            "filesAnalyzed": 100,
+            "findings": 3,
+            "status": "success"
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1119.01,
+            "cpuMs": 718.75,
+            "peakRssMiB": 96.34,
+            "filesAnalyzed": 100,
+            "findings": 3,
+            "status": "success"
+          }
+        ]
+      },
+      {
+        "tool": "Semgrep CE 1.187.0 (njsscan)",
+        "trials": 3,
+        "medianWallMs": 11165.38,
+        "minWallMs": 9177.34,
+        "maxWallMs": 13760.02,
+        "medianCpuMs": 15.62,
+        "medianPeakRssMiB": 239.39,
+        "maxPeakRssMiB": 247.86,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 11165.38,
+            "cpuMs": 15.62,
+            "peakRssMiB": 239.39,
+            "wrapperPeakRssMiB": 5.62,
+            "semgrepCoreMaxMemMiB": 239.39,
+            "semgrepCoreTimeS": 1.9238965511322021,
+            "filesAnalyzed": 100,
+            "findings": 3
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 13760.02,
+            "cpuMs": 0,
+            "peakRssMiB": 217.96,
+            "wrapperPeakRssMiB": 5.64,
+            "semgrepCoreMaxMemMiB": 217.96,
+            "semgrepCoreTimeS": 2.7178986072540283,
+            "filesAnalyzed": 100,
+            "findings": 3
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 9177.34,
+            "cpuMs": 15.62,
+            "peakRssMiB": 247.86,
+            "wrapperPeakRssMiB": 5.64,
+            "semgrepCoreMaxMemMiB": 247.86,
+            "semgrepCoreTimeS": 1.4572014808654785,
+            "filesAnalyzed": 100,
+            "findings": 3
+          }
+        ]
+      }
+    ],
+    "startupDeps": [
+      {
+        "tool": "SecureTrail 1.2.1 (authentic-osv)",
+        "trials": 3,
+        "medianWallMs": 1677.86,
+        "minWallMs": 1572.25,
+        "maxWallMs": 1840.45,
+        "medianCpuMs": 406.25,
+        "medianPeakRssMiB": 75.52,
+        "maxPeakRssMiB": 75.96,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 1572.25,
+            "cpuMs": 484.38,
+            "peakRssMiB": 75.52,
+            "findings": 0,
+            "status": "completed"
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1840.45,
+            "cpuMs": 406.25,
+            "peakRssMiB": 75.96,
+            "findings": 0,
+            "status": "completed"
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1677.86,
+            "cpuMs": 359.38,
+            "peakRssMiB": 75.4,
+            "findings": 0,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "tool": "Trivy 0.76.2 (trivy-db:2)",
+        "trials": 3,
+        "medianWallMs": 1478.66,
+        "minWallMs": 1079.75,
+        "maxWallMs": 2194.86,
+        "medianCpuMs": 171.88,
+        "medianPeakRssMiB": 69.44,
+        "maxPeakRssMiB": 70.41,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 2194.86,
+            "cpuMs": 171.88,
+            "peakRssMiB": 66.48,
+            "findings": 0
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1079.75,
+            "cpuMs": 171.88,
+            "peakRssMiB": 69.44,
+            "findings": 0
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1478.66,
+            "cpuMs": 187.5,
+            "peakRssMiB": 70.41,
+            "findings": 0
+          }
+        ]
+      },
+      {
+        "tool": "OSV-Scanner 2.7.1 (all.zip)",
+        "trials": 3,
+        "medianWallMs": 9784.39,
+        "minWallMs": 9501.51,
+        "maxWallMs": 10169.93,
+        "medianCpuMs": 8921.88,
+        "medianPeakRssMiB": 590.04,
+        "maxPeakRssMiB": 593.31,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 9501.51,
+            "cpuMs": 8843.75,
+            "peakRssMiB": 589.61,
+            "findings": 0
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 9784.39,
+            "cpuMs": 8921.88,
+            "peakRssMiB": 590.04,
+            "findings": 0
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 10169.93,
+            "cpuMs": 9203.12,
+            "peakRssMiB": 593.31,
+            "findings": 0
+          }
+        ]
+      }
+    ],
+    "multiEcoDeps": [
+      {
+        "tool": "SecureTrail 1.2.1 (authentic-osv)",
+        "trials": 3,
+        "medianWallMs": 1207.09,
+        "minWallMs": 738.96,
+        "maxWallMs": 2031.91,
+        "medianCpuMs": 406.25,
+        "medianPeakRssMiB": 75.69,
+        "maxPeakRssMiB": 76.34,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 738.96,
+            "cpuMs": 406.25,
+            "peakRssMiB": 76.34,
+            "findings": 4,
+            "status": "completed"
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1207.09,
+            "cpuMs": 406.25,
+            "peakRssMiB": 75.69,
+            "findings": 4,
+            "status": "completed"
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 2031.91,
+            "cpuMs": 500,
+            "peakRssMiB": 75.3,
+            "findings": 4,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "tool": "Trivy 0.76.2 (trivy-db:2)",
+        "trials": 3,
+        "medianWallMs": 714.63,
+        "minWallMs": 522.56,
+        "maxWallMs": 1532.96,
+        "medianCpuMs": 140.62,
+        "medianPeakRssMiB": 66.1,
+        "maxPeakRssMiB": 68.83,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 0,
+            "wallMs": 714.63,
+            "cpuMs": 140.62,
+            "peakRssMiB": 68.83,
+            "findings": 4
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 1532.96,
+            "cpuMs": 156.25,
+            "peakRssMiB": 64.01,
+            "findings": 4
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 0,
+            "wallMs": 522.56,
+            "cpuMs": 140.62,
+            "peakRssMiB": 66.1,
+            "findings": 4
+          }
+        ]
+      },
+      {
+        "tool": "OSV-Scanner 2.7.1 (all.zip)",
+        "trials": 3,
+        "medianWallMs": 12849.7,
+        "minWallMs": 12404.85,
+        "maxWallMs": 13799.92,
+        "medianCpuMs": 12078.12,
+        "medianPeakRssMiB": 598.91,
+        "maxPeakRssMiB": 605.43,
+        "samples": [
+          {
+            "trial": 1,
+            "policy": "cold",
+            "exitCode": 1,
+            "wallMs": 12404.85,
+            "cpuMs": 12187.5,
+            "peakRssMiB": 594.98,
+            "findings": 4
+          },
+          {
+            "trial": 2,
+            "policy": "warm",
+            "exitCode": 1,
+            "wallMs": 13799.92,
+            "cpuMs": 11578.12,
+            "peakRssMiB": 598.91,
+            "findings": 4
+          },
+          {
+            "trial": 3,
+            "policy": "warm",
+            "exitCode": 1,
+            "wallMs": 12849.7,
+            "cpuMs": 12078.12,
+            "peakRssMiB": 605.43,
+            "findings": 4
+          }
+        ]
+      }
+    ]
+  }
+}

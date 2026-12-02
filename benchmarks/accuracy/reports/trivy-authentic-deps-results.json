@@ -1,0 +1,247 @@
+{
+  "adapter": {
+    "id": "trivy-deps",
+    "name": "Trivy (Dependencies)",
+    "version": "0.76.2",
+    "ruleSetVersion": "trivy-db-v2@2026-12-02",
+    "capabilities": [
+      "dependencies"
+    ],
+    "configuration": {
+      "offline": true,
+      "mode": "fs-vuln-offline",
+      "databaseSnapshot": "trivy-db:2@2026-12-02"
+    }
+  },
+  "execution": {
+    "operatingSystem": "win32",
+    "runtime": "v24.5.0",
+    "command": "node benchmarks/accuracy/run-competitors.js deps",
+    "configuration": {
+      "offline": true,
+      "mode": "fs-vuln-offline",
+      "databaseSnapshot": "trivy-db:2@2026-12-02",
+      "split": "all"
+    },
+    "advisorySnapshot": "trivy-db:2@2026-12-02"
+  },
+  "scenarios": [
+    {
+      "scenarioId": "auth-go-yaml-v3-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-go-yaml-v3-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2022-28948",
+            "ghsa-hp87-p4gw-j4gq"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-glob-parent-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-glob-parent-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2020-28469",
+            "ghsa-ww39-953v-wcq6"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-ini-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-ini-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2020-7788",
+            "ghsa-qqgx-2p2h-9c37"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-json5-workspace",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2022-46175",
+            "ghsa-9c47-m6qq-7p4h"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-minimist-transitive",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2021-44906",
+            "ghsa-xvch-5gv4-984h"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-path-parse-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-path-parse-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2021-23343",
+            "ghsa-hj48-42vr-x3v9"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-npm-semver-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-npm-semver-dev",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pnpm-semver-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pnpm-semver-vuln",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pypi-pyyaml-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pypi-pyyaml-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2020-14343",
+            "ghsa-8q59-q68h-6hv4"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-pypi-requests-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-pypi-requests-norm-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2026-25645",
+            "ghsa-gc5v-m9x4-r6x2"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "auth-yarn-minimist-clean",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "auth-yarn-minimist-vuln",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "cve-2021-44906",
+            "ghsa-xvch-5gv4-984h"
+          ]
+        }
+      ]
+    }
+  ]
+}

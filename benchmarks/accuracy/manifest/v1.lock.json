@@ -1,0 +1,15 @@
+{
+  "corpusVersion": "1.0.0",
+  "manifestSha256": "ca46988f8989d39a292147e12918073689295608b44c3d1e0f3ad555678b9dc3",
+  "advisorySnapshotVersion": "synthetic-osv-2026-12-01-v1",
+  "advisorySnapshotSha256": "f594cd1e2febcc0fdabc24c2b7a741c85a302f67fc03f3933ed463e01f03ffe6",
+  "scenarioCounts": {
+    "secrets": 60,
+    "sast": 60,
+    "dependencies": 40,
+    "environment": 40,
+    "total": 200,
+    "development": 160,
+    "held-out": 40
+  }
+}

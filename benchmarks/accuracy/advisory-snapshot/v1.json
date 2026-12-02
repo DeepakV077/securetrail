@@ -1,0 +1,1265 @@
+{
+  "snapshotVersion": "synthetic-osv-2026-12-01-v1",
+  "records": [
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-alpha",
+      "version": "1.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-F06F0B17BD",
+        "aliases": [
+          "GHSA-SYN-F06F0B17BD"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-alpha",
+        "ecosystem": "npm",
+        "packageName": "fixture-alpha",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-bravo",
+      "version": "2.1.0",
+      "advisory": {
+        "id": "OSV-SYNTH-4D540F5B78",
+        "aliases": [
+          "GHSA-SYN-4D540F5B78"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-bravo",
+        "ecosystem": "npm",
+        "packageName": "fixture-bravo",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.3.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.3.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-charlie",
+      "version": "3.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-488F5B84DC",
+        "aliases": [
+          "GHSA-SYN-488F5B84DC"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-charlie",
+        "ecosystem": "npm",
+        "packageName": "fixture-charlie",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "3.1.5"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "3.1.5"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "@fixture/delta",
+      "version": "1.4.0",
+      "advisory": {
+        "id": "OSV-SYNTH-A3ADDC3D3E",
+        "aliases": [
+          "GHSA-SYN-A3ADDC3D3E"
+        ],
+        "summary": "Synthetic benchmark advisory for @fixture/delta",
+        "ecosystem": "npm",
+        "packageName": "@fixture/delta",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.4.8"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.4.8"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-echo",
+      "version": "4.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-D61C1537F7",
+        "aliases": [
+          "GHSA-SYN-D61C1537F7"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-echo",
+        "ecosystem": "npm",
+        "packageName": "fixture-echo",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "4.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "4.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-foxtrot",
+      "version": "0.8.0",
+      "advisory": {
+        "id": "OSV-SYNTH-A56F494AA5",
+        "aliases": [
+          "GHSA-SYN-A56F494AA5"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-foxtrot",
+        "ecosystem": "npm",
+        "packageName": "fixture-foxtrot",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "0.9.1"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "0.9.1"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-golf",
+      "version": "5.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-733BC278AA",
+        "aliases": [
+          "GHSA-SYN-733BC278AA"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-golf",
+        "ecosystem": "npm",
+        "packageName": "fixture-golf",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "5.0.4"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "5.0.4"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-hotel",
+      "version": "1.7.0",
+      "advisory": {
+        "id": "OSV-SYNTH-EC2E9076DB",
+        "aliases": [
+          "GHSA-SYN-EC2E9076DB"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-hotel",
+        "ecosystem": "npm",
+        "packageName": "fixture-hotel",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.8.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.8.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-hotel",
+      "version": "1.7.0",
+      "advisory": {
+        "id": "OSV-SYNTH-EC2E9076DB",
+        "aliases": [
+          "GHSA-SYN-EC2E9076DB"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-hotel",
+        "ecosystem": "npm",
+        "packageName": "fixture-hotel",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.8.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.8.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-india",
+      "version": "1.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-77487E5A8C",
+        "aliases": [
+          "GHSA-SYN-77487E5A8C"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-india",
+        "ecosystem": "npm",
+        "packageName": "fixture-india",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.1.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.1.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-juliet",
+      "version": "2.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-36D9534780",
+        "aliases": [
+          "GHSA-SYN-36D9534780"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-juliet",
+        "ecosystem": "npm",
+        "packageName": "fixture-juliet",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.5.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.5.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-kilo",
+      "version": "3.2.0",
+      "advisory": {
+        "id": "OSV-SYNTH-8DC362C934",
+        "aliases": [
+          "GHSA-SYN-8DC362C934"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-kilo",
+        "ecosystem": "npm",
+        "packageName": "fixture-kilo",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "3.3.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "3.3.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-lima",
+      "version": "1.2.0",
+      "advisory": {
+        "id": "OSV-SYNTH-BB954F7108",
+        "aliases": [
+          "GHSA-SYN-BB954F7108"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-lima",
+        "ecosystem": "npm",
+        "packageName": "fixture-lima",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.2.6"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.2.6"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-mike",
+      "version": "1.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-74CA51DFD5",
+        "aliases": [
+          "GHSA-SYN-74CA51DFD5"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-mike",
+        "ecosystem": "npm",
+        "packageName": "fixture-mike",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.0.9"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.0.9"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-november",
+      "version": "2.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-6F54CEF59A",
+        "aliases": [
+          "GHSA-SYN-6F54CEF59A"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-november",
+        "ecosystem": "npm",
+        "packageName": "fixture-november",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.1.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.1.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-oscar",
+      "version": "3.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-70B264A0BE",
+        "aliases": [
+          "GHSA-SYN-70B264A0BE"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-oscar",
+        "ecosystem": "npm",
+        "packageName": "fixture-oscar",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "3.4.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "3.4.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "@fixture/papa",
+      "version": "0.7.0",
+      "advisory": {
+        "id": "OSV-SYNTH-C1354E93D3",
+        "aliases": [
+          "GHSA-SYN-C1354E93D3"
+        ],
+        "summary": "Synthetic benchmark advisory for @fixture/papa",
+        "ecosystem": "npm",
+        "packageName": "@fixture/papa",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "0.8.2"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "0.8.2"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "pypi",
+      "packageName": "fixture-quebec",
+      "version": "1.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-24848687CA",
+        "aliases": [
+          "GHSA-SYN-24848687CA"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-quebec",
+        "ecosystem": "pypi",
+        "packageName": "fixture-quebec",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.3.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.3.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "pypi",
+      "packageName": "Fixture_Romeo",
+      "version": "2.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-6C1CA2E32A",
+        "aliases": [
+          "GHSA-SYN-6C1CA2E32A"
+        ],
+        "summary": "Synthetic benchmark advisory for Fixture_Romeo",
+        "ecosystem": "pypi",
+        "packageName": "Fixture_Romeo",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "pypi",
+      "packageName": "fixture-sierra",
+      "version": "3.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-DD718B45BC",
+        "aliases": [
+          "GHSA-SYN-DD718B45BC"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-sierra",
+        "ecosystem": "pypi",
+        "packageName": "fixture-sierra",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "3.1.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "3.1.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "go",
+      "packageName": "example.invalid/fixture/tango",
+      "version": "v1.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-E0B41C827A",
+        "aliases": [
+          "GHSA-SYN-E0B41C827A"
+        ],
+        "summary": "Synthetic benchmark advisory for example.invalid/fixture/tango",
+        "ecosystem": "go",
+        "packageName": "example.invalid/fixture/tango",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "v1.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "v1.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "go",
+      "packageName": "example.invalid/fixture/uniform",
+      "version": "v2.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-462974EC08",
+        "aliases": [
+          "GHSA-SYN-462974EC08"
+        ],
+        "summary": "Synthetic benchmark advisory for example.invalid/fixture/uniform",
+        "ecosystem": "go",
+        "packageName": "example.invalid/fixture/uniform",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "v2.1.5"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "v2.1.5"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "go",
+      "packageName": "example.invalid/fixture/victor/v2",
+      "version": "v2.0.0",
+      "advisory": {
+        "id": "OSV-SYNTH-B162ADE8B4",
+        "aliases": [
+          "GHSA-SYN-B162ADE8B4"
+        ],
+        "summary": "Synthetic benchmark advisory for example.invalid/fixture/victor/v2",
+        "ecosystem": "go",
+        "packageName": "example.invalid/fixture/victor/v2",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "v2.0.8"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "v2.0.8"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-alpha",
+      "version": "1.2.0",
+      "advisory": {
+        "id": "OSV-SYNTH-F06F0B17BD",
+        "aliases": [
+          "GHSA-SYN-F06F0B17BD"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-alpha",
+        "ecosystem": "npm",
+        "packageName": "fixture-alpha",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-bravo",
+      "version": "2.3.0",
+      "advisory": {
+        "id": "OSV-SYNTH-4D540F5B78",
+        "aliases": [
+          "GHSA-SYN-4D540F5B78"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-bravo",
+        "ecosystem": "npm",
+        "packageName": "fixture-bravo",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.3.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.3.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-charlie",
+      "version": "3.1.5",
+      "advisory": {
+        "id": "OSV-SYNTH-488F5B84DC",
+        "aliases": [
+          "GHSA-SYN-488F5B84DC"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-charlie",
+        "ecosystem": "npm",
+        "packageName": "fixture-charlie",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "3.1.5"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "3.1.5"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "@fixture/delta",
+      "version": "1.4.8",
+      "advisory": {
+        "id": "OSV-SYNTH-A3ADDC3D3E",
+        "aliases": [
+          "GHSA-SYN-A3ADDC3D3E"
+        ],
+        "summary": "Synthetic benchmark advisory for @fixture/delta",
+        "ecosystem": "npm",
+        "packageName": "@fixture/delta",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.4.8"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.4.8"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-echo",
+      "version": "4.2.0",
+      "advisory": {
+        "id": "OSV-SYNTH-D61C1537F7",
+        "aliases": [
+          "GHSA-SYN-D61C1537F7"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-echo",
+        "ecosystem": "npm",
+        "packageName": "fixture-echo",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "4.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "4.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-golf",
+      "version": "5.0.4",
+      "advisory": {
+        "id": "OSV-SYNTH-733BC278AA",
+        "aliases": [
+          "GHSA-SYN-733BC278AA"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-golf",
+        "ecosystem": "npm",
+        "packageName": "fixture-golf",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "5.0.4"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "5.0.4"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-hotel",
+      "version": "1.8.0",
+      "advisory": {
+        "id": "OSV-SYNTH-EC2E9076DB",
+        "aliases": [
+          "GHSA-SYN-EC2E9076DB"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-hotel",
+        "ecosystem": "npm",
+        "packageName": "fixture-hotel",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.8.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.8.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-india",
+      "version": "1.1.0",
+      "advisory": {
+        "id": "OSV-SYNTH-77487E5A8C",
+        "aliases": [
+          "GHSA-SYN-77487E5A8C"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-india",
+        "ecosystem": "npm",
+        "packageName": "fixture-india",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.1.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.1.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-lima",
+      "version": "1.2.6",
+      "advisory": {
+        "id": "OSV-SYNTH-BB954F7108",
+        "aliases": [
+          "GHSA-SYN-BB954F7108"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-lima",
+        "ecosystem": "npm",
+        "packageName": "fixture-lima",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.2.6"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.2.6"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-mike",
+      "version": "1.0.9",
+      "advisory": {
+        "id": "OSV-SYNTH-74CA51DFD5",
+        "aliases": [
+          "GHSA-SYN-74CA51DFD5"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-mike",
+        "ecosystem": "npm",
+        "packageName": "fixture-mike",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.0.9"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.0.9"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "packageName": "fixture-november",
+      "version": "2.1.0",
+      "advisory": {
+        "id": "OSV-SYNTH-6F54CEF59A",
+        "aliases": [
+          "GHSA-SYN-6F54CEF59A"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-november",
+        "ecosystem": "npm",
+        "packageName": "fixture-november",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.1.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "2.1.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "pypi",
+      "packageName": "fixture-quebec",
+      "version": "1.3.0",
+      "advisory": {
+        "id": "OSV-SYNTH-24848687CA",
+        "aliases": [
+          "GHSA-SYN-24848687CA"
+        ],
+        "summary": "Synthetic benchmark advisory for fixture-quebec",
+        "ecosystem": "pypi",
+        "packageName": "fixture-quebec",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1.3.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "1.3.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    },
+    {
+      "ecosystem": "go",
+      "packageName": "example.invalid/fixture/tango",
+      "version": "v1.2.0",
+      "advisory": {
+        "id": "OSV-SYNTH-E0B41C827A",
+        "aliases": [
+          "GHSA-SYN-E0B41C827A"
+        ],
+        "summary": "Synthetic benchmark advisory for example.invalid/fixture/tango",
+        "ecosystem": "go",
+        "packageName": "example.invalid/fixture/tango",
+        "affectedRanges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "v1.2.0"
+              }
+            ]
+          }
+        ],
+        "affectedVersions": [],
+        "fixedVersions": [
+          "v1.2.0"
+        ],
+        "references": [],
+        "severity": {
+          "normalizedSeverity": "high"
+        }
+      }
+    }
+  ]
+}

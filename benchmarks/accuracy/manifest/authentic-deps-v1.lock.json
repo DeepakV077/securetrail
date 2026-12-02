@@ -1,0 +1,33 @@
+{
+  "corpusVersion": "1.0.0",
+  "manifestSha256": "e2a14f3e1cb21ecad8a72b753ea53b6052bb407d36f2489e5e56debafb3f0c64",
+  "advisorySnapshotVersion": "authentic-osv-2026-12-02-v1",
+  "advisorySnapshotSha256": "3093dddb7da01061c0d0a3666b7086b75bd2d496c585d4eed7a3ec4c693eb692",
+  "sources": {
+    "npm": {
+      "source": "https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip",
+      "license": "CC-BY-4.0",
+      "sha256": "95f8a4b200e8eaeccd89f3d68d4cf6962de8ca4d7337e8a9b5d2972c337e81ab",
+      "sizeBytes": 223070900
+    },
+    "pypi": {
+      "source": "https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip",
+      "license": "CC-BY-4.0",
+      "sha256": "00146175b6ad34b1e2c65d578611c8ad7141311e791588d5a38dfd9a7e00ebbb",
+      "sizeBytes": 38396742
+    },
+    "go": {
+      "source": "https://osv-vulnerabilities.storage.googleapis.com/Go/all.zip",
+      "license": "CC-BY-4.0",
+      "sha256": "2f3a2e6c7caa62695596ac396544e50c31c9f0109f96683adae10a2aab823c4e",
+      "sizeBytes": 13127342
+    }
+  },
+  "scenarioCounts": {
+    "dependencies": 20,
+    "development": 16,
+    "held-out": 4,
+    "vulnerable": 11,
+    "clean": 9
+  }
+}

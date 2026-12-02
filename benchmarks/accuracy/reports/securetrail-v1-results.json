@@ -1,0 +1,2640 @@
+{
+  "adapter": {
+    "id": "securetrail",
+    "name": "SecureTrail",
+    "version": "1.2.1",
+    "ruleSetVersion": "sha256:f53d10f2a13aee7d6d0e26ad0ab881ed38e6620558c82277945603dc8059c942",
+    "capabilities": [
+      "secrets",
+      "sast",
+      "dependencies",
+      "environment"
+    ],
+    "configuration": {
+      "offline": true,
+      "source": "pinned-advisory-snapshot",
+      "snapshotVersion": "synthetic-osv-2026-12-01-v1"
+    }
+  },
+  "execution": {
+    "operatingSystem": "win32",
+    "runtime": "v24.5.0",
+    "command": "node benchmarks/accuracy/run-securetrail.js",
+    "configuration": {
+      "offline": true,
+      "concurrency": 1,
+      "split": "all"
+    },
+    "advisorySnapshot": "synthetic-osv-2026-12-01-v1"
+  },
+  "scenarios": [
+    {
+      "scenarioId": "dep-go-local-replace-unsupported",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "dep-go-patched-release",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-go-vuln-major-version",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-B162ADE8B4",
+            "GHSA-SYN-B162ADE8B4"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-B162ADE8B4",
+            "GHSA-SYN-B162ADE8B4"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-go-vuln-module",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-E0B41C827A",
+            "GHSA-SYN-E0B41C827A"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-E0B41C827A",
+            "GHSA-SYN-E0B41C827A"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-go-vuln-patched-range",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-462974EC08",
+            "GHSA-SYN-462974EC08"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "go.mod",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-462974EC08",
+            "GHSA-SYN-462974EC08"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-malformed-lockfile",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-missing-lockfile",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-alias",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-boundary",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-dev-only",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-lock-v1",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-lock-v2",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-release",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-patched-workspace",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-npm-unresolved-range",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-npm-vuln-dev-scope",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-733BC278AA",
+            "GHSA-SYN-733BC278AA"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-733BC278AA",
+            "GHSA-SYN-733BC278AA"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-direct",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-F06F0B17BD",
+            "GHSA-SYN-F06F0B17BD"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-F06F0B17BD",
+            "GHSA-SYN-F06F0B17BD"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-duplicate-alias",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-EC2E9076DB",
+            "GHSA-SYN-EC2E9076DB"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-EC2E9076DB",
+            "GHSA-SYN-EC2E9076DB"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-lock-v1",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-A56F494AA5",
+            "GHSA-SYN-A56F494AA5"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-A56F494AA5",
+            "GHSA-SYN-A56F494AA5"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-lock-v2",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-D61C1537F7",
+            "GHSA-SYN-D61C1537F7"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-D61C1537F7",
+            "GHSA-SYN-D61C1537F7"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-scoped",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-A3ADDC3D3E",
+            "GHSA-SYN-A3ADDC3D3E"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-A3ADDC3D3E",
+            "GHSA-SYN-A3ADDC3D3E"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-transitive",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-4D540F5B78",
+            "GHSA-SYN-4D540F5B78"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-4D540F5B78",
+            "GHSA-SYN-4D540F5B78"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-npm-vuln-workspace",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-488F5B84DC",
+            "GHSA-SYN-488F5B84DC"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "package-lock.json",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-488F5B84DC",
+            "GHSA-SYN-488F5B84DC"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-pnpm-patched-v6",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-pnpm-patched-v9",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-pnpm-vuln-direct",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-pnpm-vuln-optional",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-pnpm-vuln-peer",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-pnpm-vuln-v9",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "unresolved-version",
+          "location": {
+            "file": "package.json",
+            "startLine": 1
+          }
+        }
+      ],
+      "reason": "SCANNER_COVERAGE_INCOMPLETE"
+    },
+    {
+      "scenarioId": "dep-pypi-patched-release",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-pypi-vuln-normalized-name",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-pypi-vuln-pinned",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-24848687CA",
+            "GHSA-SYN-24848687CA"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-24848687CA",
+            "GHSA-SYN-24848687CA"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-pypi-vuln-transitive-inventory",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-DD718B45BC",
+            "GHSA-SYN-DD718B45BC"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "requirements.txt",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-DD718B45BC",
+            "GHSA-SYN-DD718B45BC"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-python-vcs-unsupported",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "dep-yarn-patched-berry",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-yarn-patched-classic",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "dep-yarn-vuln-berry",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-6F54CEF59A",
+            "GHSA-SYN-6F54CEF59A"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-6F54CEF59A",
+            "GHSA-SYN-6F54CEF59A"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-yarn-vuln-classic",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-74CA51DFD5",
+            "GHSA-SYN-74CA51DFD5"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-74CA51DFD5",
+            "GHSA-SYN-74CA51DFD5"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-yarn-vuln-duplicate",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-70B264A0BE",
+            "GHSA-SYN-70B264A0BE"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-70B264A0BE",
+            "GHSA-SYN-70B264A0BE"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "dep-yarn-vuln-scoped",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "dependencies",
+          "category": "known-vulnerability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-C1354E93D3",
+            "GHSA-SYN-C1354E93D3"
+          ]
+        },
+        {
+          "scanner": "dependencies",
+          "category": "remediation-availability",
+          "location": {
+            "file": "yarn.lock",
+            "startLine": 1
+          },
+          "advisoryIds": [
+            "OSV-SYNTH-C1354E93D3",
+            "GHSA-SYN-C1354E93D3"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-all-required-values-documented",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "env-allow-all-ip-range",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-astro-public-api-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-auth-disabled",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-client-server-env-misuse",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "env-computed-env-known-key",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "env-debug-production",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-014",
+          "location": {
+            "file": ".env.production",
+            "startLine": 2
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-dotenv-development-template",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": ".env.example",
+            "startLine": 2
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-duplicate-env-declarations",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-021",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": ".env.example",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-dynamic-env-unresolved",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "env-env-file-hardcoded-password",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-env-file-ignored",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-env-file-placeholder",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": ".env.example",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-env-file-unignored",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-framework-wrapper-private-env",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-hardcoded-secret-fallback",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-023",
+          "location": {
+            "file": "src/auth.js",
+            "startLine": 1,
+            "startColumn": 13
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-multiple-env-overrides-aligned",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-next-public-payment-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-next-server-only-variable",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-nuxt-public-service-token",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-production-env-nested-public",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": "public/.env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-003",
+          "location": {
+            "file": "public/.env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": "public/.env.production",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-production-localhost-url",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-024",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-public-prefix-safe-analytics",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-react-public-signing-key",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-referenced-key-missing-example",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-019",
+          "location": {
+            "file": "src/db.js",
+            "startLine": 1,
+            "startColumn": 13
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": ".env.example",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-required-reference-absent",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-019",
+          "location": {
+            "file": "src/auth.js",
+            "startLine": 1,
+            "startColumn": 16
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": ".env.example",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-required-value-empty",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-safe-vite-public-origin",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-secure-production-values",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-template-key-not-in-active-env",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-022",
+          "location": {
+            "file": "src/payment.js",
+            "startLine": 1,
+            "startColumn": 14
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-tls-verification-off",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-013",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env.production",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-unused-active-variable",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-unused-example-key",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": ".env.example",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-vite-public-private-key",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-vite-public-server-secret-alias",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-weak-cookie-default",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-016",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-016",
+          "location": {
+            "file": ".env",
+            "startLine": 2
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-wildcard-cors",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-015",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-workspace-backend-key-missing",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-019",
+          "location": {
+            "file": "packages/api/src/server.js",
+            "startLine": 1,
+            "startColumn": 10
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": "packages/api/.env.example",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-020",
+          "location": {
+            "file": "packages/web/.env.example",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-workspace-production-override",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-001",
+          "location": {
+            "file": "packages/api/.env.production",
+            "startLine": 1
+          }
+        },
+        {
+          "scanner": "environment",
+          "category": "env-006",
+          "location": {
+            "file": ".env",
+            "startLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "env-workspace-shared-template",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-constant-command",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-exec-interpolation",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "command-injection",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 25
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-command-injection-execfile-argv",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-execsync-alias",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "command-injection",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 50
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-command-injection-spawn-shell-true",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-dompurify-sanitized",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-inner-html-request",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "cross-site-scripting",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 26
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-react-dangerous-html",
+      "status": "incomplete",
+      "findings": [],
+      "reason": "SAST_PARSE_ERROR"
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-text-content",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-vue-script-template",
+      "status": "incomplete",
+      "findings": [],
+      "reason": "SAST_TEMPLATE_NOT_ANALYZED"
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-eval-request",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "dynamic-code-execution",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 25
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-json-data-parse",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-new-function-body",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "dynamic-code-execution",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 25
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-static-dispatch",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-vm-context",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "dynamic-code-execution",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 25
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-crypto-random-bytes",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-animation",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-nonce",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 31
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-reset-token",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 44
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-session",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 34
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-cookie-http-only-disabled",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-security-configuration",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 29
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-cors-explicit-origin",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-cors-wildcard-credentials",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-security-configuration",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 9
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-strict-cookie-options",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-tls-verification-disabled",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-security-configuration",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 29
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-path-traversal-fixed-resource",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-path-traversal-read-file-request",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "path-traversal",
+          "location": {
+            "file": "fixture.ts",
+            "startLine": 1,
+            "startColumn": 30
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-path-traversal-send-file-request",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "path-traversal",
+          "location": {
+            "file": "fixture.ts",
+            "startLine": 1,
+            "startColumn": 39
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-path-traversal-svelte-server-route",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "path-traversal",
+          "location": {
+            "file": "fixture.svelte",
+            "startLine": 2,
+            "startColumn": 89
+          }
+        }
+      ],
+      "reason": "SAST_TEMPLATE_NOT_ANALYZED"
+    },
+    {
+      "scenarioId": "sast-path-traversal-validated-enum",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-assign-proto-key",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-explicit-key-rejection",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-nested-merge",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-null-prototype-dictionary",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-object-assign-json",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-astro-frontmatter-url",
+      "status": "incomplete",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "server-side-request-forgery",
+          "location": {
+            "file": "fixture.astro",
+            "startLine": 3,
+            "startColumn": 7
+          }
+        }
+      ],
+      "reason": "SAST_TEMPLATE_NOT_ANALYZED"
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-axios-url-alias",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "server-side-request-forgery",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 63
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-fetch-request-url",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "server-side-request-forgery",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 31
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-fixed-origin-path",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "server-side-request-forgery",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 31
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-static-health-check",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-body-alias-flow",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "sql-injection",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 71
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-sql-injection-constant-query",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-cross-module-flow",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "sql-injection",
+          "location": {
+            "file": "src/sink.ts",
+            "startLine": 1,
+            "startColumn": 96
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-sql-injection-parameterized-query",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-request-concatenation",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "sql-injection",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 31
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-json-parse",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-node-serialize",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-deserialization",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 25
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-yaml-safe-schema",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-yaml-unsafe-alias",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-deserialization",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 54
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-yaml-unsafe-load",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-deserialization",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 25
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-allowlisted-redirect",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-redirect",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 97
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-fixed-relative-redirect",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-redirect-function-parameter",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-redirect-query",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-redirect",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 29
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-window-location",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-aes-gcm-explicit-iv",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-legacy-create-cipher",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "weak-cryptography",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 37
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-md5-password",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "weak-cryptography",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 33
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-sha1-signature",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "weak-cryptography",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 29
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-sha256-content-checksum",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-anthropic-key",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-aws-access-id",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-azure-client-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "cloud/azure.json",
+            "startLine": 1,
+            "startColumn": 4
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-base64-documentation",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-base64-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "crypto/encoded.ts",
+            "startLine": 1,
+            "startColumn": 19
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-bearer-authorization",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-ci-deploy-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "ci/pipeline.yml",
+            "startLine": 1,
+            "startColumn": 15
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-common-lorem-assignment",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-computed-literal-concat",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-database-mongodb-uri",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "config/mongo.ts",
+            "startLine": 1,
+            "startColumn": 14
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-database-mysql-uri",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "config/mysql.json",
+            "startLine": 1,
+            "startColumn": 11
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-database-postgres-uri",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "config/database.env",
+            "startLine": 1,
+            "startColumn": 14
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-database-redis-uri",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "config/cache.env",
+            "startLine": 1,
+            "startColumn": 11
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-docker-build-arg-secret",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-dotenv-production-secret",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-duplicate-occurrences",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-empty-secret-setting",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-encrypted-secret-blob",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-environment-reference-only",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-example-domain-uri",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "docs/database.md",
+            "startLine": 1,
+            "startColumn": 14
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-fake-jwt-documentation",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-gcp-service-account-secret",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-generic-api-token",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-generic-client-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "config/oauth.yaml",
+            "startLine": 1,
+            "startColumn": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-git-object-hash",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-github-pat",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-gitlab-project-token",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-hash-password-example",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-hex-signing-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "crypto/key.ts",
+            "startLine": 1,
+            "startColumn": 23
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-jwt-inline",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-jwt-template-literal",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-long-random-build-id",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-masked-config-value",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-multiline-doc-placeholder",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "docs/configuration.md",
+            "startLine": 1,
+            "startColumn": 14
+          }
+        },
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "docs/configuration.md",
+            "startLine": 1,
+            "startColumn": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-multiline-secret-assignment",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-npm-publish-token",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-openai-key",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-password-assignment",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "legacy/auth.ts",
+            "startLine": 1,
+            "startColumn": 7
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-placeholder-change-me",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-placeholder-your-key",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-private-key-marker",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "keys/fixture.pem",
+            "startLine": 1,
+            "startColumn": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-public-client-id",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-public-key-only",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-public-map-key-allowlist",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-public-project-id",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-redacted-log-entry",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-runtime-fragment-construction",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sec-safe-secret-manager-call",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-sendgrid-api-key",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-sha256-checksum",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-slack-bot-token",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-slack-webhook",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-ssh-private-key-marker",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "keys/deploy.txt",
+            "startLine": 1,
+            "startColumn": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-stripe-live-secret",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-supabase-service-role",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-test-fixture-secret",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "secrets",
+          "category": "credential-exposure",
+          "location": {
+            "file": "tests/fixtures/payment.ts",
+            "startLine": 1,
+            "startColumn": 7
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sec-test-random-secret",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-twilio-auth-token",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-version-string",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sec-yaml-deployment-secret",
+      "status": "completed",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "adapter": {
+    "id": "semgrep-ce",
+    "name": "Semgrep CE",
+    "version": "1.187.0",
+    "ruleSetVersion": "njsscan-lgpl3@7cf982f07d1b",
+    "capabilities": [
+      "sast"
+    ],
+    "configuration": {
+      "offline": true,
+      "mode": "local-njsscan-rules"
+    }
+  },
+  "execution": {
+    "operatingSystem": "win32",
+    "runtime": "v24.5.0",
+    "command": "node benchmarks/accuracy/run-competitors.js sast",
+    "configuration": {
+      "offline": true,
+      "mode": "local-njsscan-rules",
+      "split": "all"
+    },
+    "advisorySnapshot": null
+  },
+  "scenarios": [
+    {
+      "scenarioId": "sast-command-injection-constant-command",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-exec-interpolation",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-execfile-argv",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-execsync-alias",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-command-injection-spawn-shell-true",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-dompurify-sanitized",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-inner-html-request",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-react-dangerous-html",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-text-content",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-cross-site-scripting-vue-script-template",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-eval-request",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-json-data-parse",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-new-function-body",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-static-dispatch",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-dynamic-code-execution-vm-context",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-crypto-random-bytes",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-animation",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 27
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-nonce",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 31
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-reset-token",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 44
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-randomness-math-random-session",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "insecure-randomness",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 34
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-cookie-http-only-disabled",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-cors-explicit-origin",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-cors-wildcard-credentials",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-strict-cookie-options",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-insecure-security-configuration-tls-verification-disabled",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-path-traversal-fixed-resource",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-path-traversal-read-file-request",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-path-traversal-send-file-request",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-path-traversal-svelte-server-route",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-path-traversal-validated-enum",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-assign-proto-key",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-explicit-key-rejection",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-nested-merge",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-null-prototype-dictionary",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-prototype-pollution-object-assign-json",
+      "status": "unsupported",
+      "capability": "unsupported",
+      "findings": [],
+      "reason": "CAPABILITY_NOT_SUPPORTED"
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-astro-frontmatter-url",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-axios-url-alias",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-fetch-request-url",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-fixed-origin-path",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-server-side-request-forgery-static-health-check",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-body-alias-flow",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-constant-query",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-cross-module-flow",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-parameterized-query",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-sql-injection-request-concatenation",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-json-parse",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-node-serialize",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-yaml-safe-schema",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-yaml-unsafe-alias",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-deserialization-yaml-unsafe-load",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-allowlisted-redirect",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-redirect",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 22
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-fixed-relative-redirect",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-redirect-function-parameter",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-redirect-query",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "unsafe-redirect",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 29
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-unsafe-redirect-window-location",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-aes-gcm-explicit-iv",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-legacy-create-cipher",
+      "status": "completed",
+      "findings": []
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-md5-password",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "weak-cryptography",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 33
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-sha1-signature",
+      "status": "completed",
+      "findings": [
+        {
+          "scanner": "sast",
+          "category": "weak-cryptography",
+          "location": {
+            "file": "fixture.js",
+            "startLine": 1,
+            "startColumn": 29
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "sast-weak-cryptography-sha256-content-checksum",
+      "status": "completed",
+      "findings": []
+    }
+  ]
+}
